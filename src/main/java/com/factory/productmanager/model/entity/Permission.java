@@ -50,7 +50,8 @@ public enum Permission {
     VIEW_SPECTROMETRY("مشاهده کوانتومتری"),
     CREATE_SPECTROMETRY_TEST("ثبت آزمون کوانتومتری"),
     EDIT_SPECTROMETRY_TEST("ویرایش آزمون کوانتومتری"),
-    DELETE_SPECTROMETRY_TEST("حذف آزمون کوانتومتری");
+    DELETE_SPECTROMETRY_TEST("حذف آزمون کوانتومتری"),
+    MANAGE_PRODUCTION_LINE_CHANGES("ثبت و ویرایش تغییرات خط تولید");
 
     private final String label;
 

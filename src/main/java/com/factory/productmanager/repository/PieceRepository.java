@@ -1,5 +1,6 @@
 package com.factory.productmanager.repository;
 
+import com.factory.productmanager.model.dto.ProductionLineChangeDto;
 import com.factory.productmanager.model.dto.SpectrometryDto.PieceOption;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceStage;
@@ -15,6 +16,15 @@ import java.util.UUID;
 
 @Repository
 public interface PieceRepository extends JpaRepository<Piece, UUID>, PieceRepositoryCustom {
+    @Query("""
+            select new com.factory.productmanager.model.dto.ProductionLineChangeDto$PieceOption(
+                p.id, p.pieceNumber, d.pieceName, d.rowNum, p.archivedAt is not null)
+            from Piece p join p.pieceDefinition d
+            where d.project.id = :projectId
+            order by d.rowNum, p.pieceNumber
+            """)
+    List<ProductionLineChangeDto.PieceOption> findProductionLineChangeOptions(UUID projectId);
+
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Piece p where p.id = :id")
     Optional<Piece> lockById(@Param("id") UUID id);
