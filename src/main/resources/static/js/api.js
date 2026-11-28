@@ -198,6 +198,16 @@ const ProjectAPI = {
     archivePieces: (id) => apiRequest(`/projects/${id}/archive-pieces`, "POST"),
 };
 
+const productionLineChangePath = projectId => `/projects/${encodeURIComponent(projectId)}/production-line-changes`;
+
+const ProductionLineChangeAPI = {
+    list: (projectId, page) => apiRequest(`${productionLineChangePath(projectId)}?${trackingQueryString({ page })}`),
+    options: projectId => apiRequest(`${productionLineChangePath(projectId)}/options`),
+    create: (projectId, change) => apiRequest(productionLineChangePath(projectId), "POST", change),
+    update: (projectId, id, update) => apiRequest(
+        `${productionLineChangePath(projectId)}/${encodeURIComponent(id)}`, "PUT", update),
+};
+
 /* ===========================
    PieceDefinition API
    =========================== */

@@ -1,5 +1,7 @@
 # Project overview
 
+Update 2026-11-28: The [production line change history](PRODUCTION_LINE_CHANGES.md) adds a project-scoped register of changes for existing pieces.
+
 Update 2026-11-23: [Spectrometry](SPECTROMETRY.md) adds optional chemical composition results, bulk entry, history and selectable trend analysis for existing cast pieces.
 
 Update 2026-11-08: manual production movement uses the existing normal next step or permissioned single/bulk status correction in either direction. This retires the separate stage-skip action. See [stage movement access](STAGE_MOVEMENT_ACCESS.md).

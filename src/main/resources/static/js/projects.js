@@ -9,6 +9,7 @@
    =========================== */
 
 async function loadProjects() {
+    ProjectProductionChanges.collapse();
     const tbody = document.getElementById("projects-table-body");
     showTableLoader(tbody, 5);
     try {
@@ -35,7 +36,7 @@ function renderProjectsTable(projects) {
             <td>${escapeHtml(p.name)}</td>
             <td>${formatDate(p.createdAt)}</td>
             <td>${p.pieceCount}</td>
-            <td class="row-actions">${
+            <td><div class="row-actions">${
                 [
                     hasPermission("MANAGE_PIECES")
                         ? `<button class="btn btn-danger btn-archive-project-pieces" data-id="${p.id}">بایگانی قطعات</button>`
@@ -44,8 +45,9 @@ function renderProjectsTable(projects) {
                         ? `<button class="btn btn-edit btn-edit-project" data-id="${p.id}" data-code="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}">ویرایش</button>
                            <button class="btn btn-danger btn-delete-project" data-id="${p.id}">حذف</button>`
                         : "",
+                    ProjectProductionChanges.trigger(p),
                 ].filter(Boolean).join(" ")
-            }</td>
+            }</div></td>
         </tr>
     `
         )
@@ -54,13 +56,13 @@ function renderProjectsTable(projects) {
     // کلیک روی ردیف -> رفتن به جزئیات پروژه
     tbody.querySelectorAll("tr[data-project-id]").forEach((row) => {
         row.addEventListener("click", (e) => {
-            if (
-                e.target.classList.contains("btn-delete-project") ||
-                e.target.classList.contains("btn-edit-project") ||
-                e.target.classList.contains("btn-archive-project-pieces")
-            ) {
+            const changesButton = e.target.closest(".btn-project-production-changes");
+            if (changesButton) {
+                ProjectProductionChanges.toggle(changesButton);
                 return;
             }
+            if (e.target.closest("button")) return;
+            ProjectProductionChanges.collapse();
             openProjectDetail(row.dataset.projectId);
         });
     });

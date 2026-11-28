@@ -1,5 +1,7 @@
 # Database structure
 
+Update 2026-11-28: V48 adds [production line change history](PRODUCTION_LINE_CHANGES.md) with a piece foreign key, a responsible-user snapshot, and optional end date.
+
 Update 2026-11-15 (V46): `radiography_defects` stores the entry mode in `entry_mode` (default `STRUCTURED`) and multiline text in nullable `free_text`. Type and status are nullable for `FREE_TEXT`; status is always null for those entries. V46 upgrades existing MySQL schemas and preserves existing rows. The runtime Hibernate mapping creates the new columns in update mode; the existing MySQL startup repair relaxes legacy type and status constraints when required. V46 can also be applied explicitly before deploying an upgraded application. The synthetic MySQL fixture reflects the same schema.
 
 

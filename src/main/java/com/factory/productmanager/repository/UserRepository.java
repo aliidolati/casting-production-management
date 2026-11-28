@@ -1,5 +1,6 @@
 package com.factory.productmanager.repository;
 
+import com.factory.productmanager.model.dto.ProductionLineChangeDto;
 import com.factory.productmanager.model.dto.UserDirectoryResponse;
 import com.factory.productmanager.model.dto.UserRefResponse;
 import com.factory.productmanager.model.entity.Permission;
@@ -22,6 +23,15 @@ public interface UserRepository extends JpaRepository<User, UUID> {
     Optional<User> lockForPerformance(@Param("id") UUID id);
 
     Optional<User> findByUsername(String username);
+
+    @Query("""
+            select new com.factory.productmanager.model.dto.ProductionLineChangeDto$ResponsibleOption(
+                u.id, coalesce(nullif(trim(u.fullName), ''), u.username), u.username)
+            from User u
+            where u.disabled = false
+            order by lower(coalesce(nullif(trim(u.fullName), ''), u.username)), u.username
+            """)
+    List<ProductionLineChangeDto.ResponsibleOption> findProductionLineChangeResponsibles();
 
     @Query("""
             SELECT new com.factory.productmanager.model.dto.UserDirectoryResponse(
