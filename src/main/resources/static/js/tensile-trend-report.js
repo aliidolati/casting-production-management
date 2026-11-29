@@ -3,7 +3,7 @@
  *
  * همه‌ی محاسبات روند (رگرسیون خطی، شیب، R²، درصد تغییر، جهت، داده‌ی پرت، میانگین متحرک) در Backend انجام
  * می‌شود (GET /api/dashboard/tensile-trend-report). این فایل فقط نتیجه را نمایش می‌دهد: کارت‌های خلاصه،
- * متن تحلیل، جدول‌ها و سه نمودار هم‌محور (UTS / YS / EL) که محور زمانی مشترک دارند.
+ * متن تحلیل، جدول‌ها و نمودارهای UTS / YS / EL / Q با محور زمانی مشترک.
  *
  * نمودارها روی canvas و با همان توکن‌های تم (--chart-*) رسم می‌شوند تا با Dark/Light هماهنگ بمانند.
  * توابع niceTicks / formatTick از tensile-quality-report.js استفاده می‌شوند (آن فایل زودتر بارگذاری می‌شود).
@@ -14,6 +14,7 @@ const TREND_PARAMS = [
     { key: "UTS", title: "UTS", unit: "MPa", colorToken: "--chart-1", fallback: "#6B5EF7" },
     { key: "YS", title: "YS", unit: "MPa", colorToken: "--chart-2", fallback: "#0F766E" },
     { key: "EL", title: "EL", unit: "%", colorToken: "--chart-5", fallback: "#2563EB" },
+    { key: "Q", title: "Q", unit: "", colorToken: "--chart-4", fallback: "#BE185D", digits: 6 },
 ];
 
 const TREND_DIRECTIONS = {
@@ -63,9 +64,9 @@ function trendFmtSigned(value, maxDigits = 2) {
 }
 
 /** شیب پارامتری مثل EL خیلی کوچک است؛ رقم اعشار بر اساس بزرگی مقدار انتخاب می‌شود */
-function trendFmtSlope(value) {
+function trendFmtSlope(value, digits) {
     if (value === null || value === undefined) return "—";
-    return trendFmtSigned(value, Math.abs(Number(value)) >= 1 ? 2 : 4);
+    return trendFmtSigned(value, digits ?? (Math.abs(Number(value)) >= 1 ? 2 : 4));
 }
 
 function trendParamMeta(key) {
@@ -183,7 +184,7 @@ function initTensileTrendReportUi() {
     document.addEventListener("themechange", redrawIfVisible);
 }
 
-/** سه نمودار یک‌بار ساخته می‌شوند؛ بعد از هر اجرا فقط رسم دوباره انجام می‌شود */
+/** نمودارها یک‌بار ساخته می‌شوند؛ بعد از هر اجرا فقط رسم دوباره انجام می‌شود */
 function buildTensileTrendChartSkeleton() {
     const container = document.getElementById("tensile-trend-charts");
     if (!container || container.dataset.ready) return;
@@ -194,7 +195,7 @@ function buildTensileTrendChartSkeleton() {
         <figure class="trend-chart" data-param="${param.key}">
             <figcaption class="trend-chart-head">
                 <span class="trend-chart-title">${param.title} Trend</span>
-                <span class="trend-chart-unit">${escapeHtml(param.unit)}</span>
+                ${param.unit ? `<span class="trend-chart-unit">${escapeHtml(param.unit)}</span>` : ""}
                 <span class="trend-chart-badge" data-role="badge"></span>
             </figcaption>
             <canvas role="img" aria-label="نمودار روند ${param.title} در برابر تاریخ تست"></canvas>
@@ -333,9 +334,9 @@ function exportTensileTrendCsv() {
         showToast("ابتدا گزارش را اجرا کنید", "error");
         return;
     }
-    const lines = [["کد پروژه", "نام قطعه", "شماره قطعه", "شماره تست پلیت", "تاریخ تست", "UTS", "YS", "EL"].join(",")];
+    const lines = [["کد پروژه", "نام قطعه", "شماره قطعه", "شماره تست پلیت", "تاریخ تست", "UTS", "YS", "EL", "Q"].join(",")];
     samples.forEach(sample => lines.push([sample.projectCode, sample.pieceName, sample.pieceNumber,
-        sample.sampleLabel, formatDateTime(sample.testedAt), sample.uts, sample.ys, sample.el]
+        sample.sampleLabel, formatDateTime(sample.testedAt), sample.uts, sample.ys, sample.el, sample.q]
         .map(csvEscape).join(",")));
     downloadCsv(`tensile-trend-${new Date().toISOString().slice(0, 10)}.csv`, lines);
 }
@@ -393,10 +394,10 @@ function renderTensileTrendCards(report) {
                 ${series.percentageChange == null ? "—" : `${trendFmtSigned(series.percentageChange, 2)}%`}
             </div>
             <dl class="trend-card-stats">
-                <div><dt>میانگین</dt><dd dir="ltr">${trendFmt(series.average, 2)} ${escapeHtml(meta.unit)}</dd></div>
-                <div><dt>اولین مقدار</dt><dd dir="ltr">${trendFmt(series.firstValue, 2)}</dd></div>
-                <div><dt>آخرین مقدار</dt><dd dir="ltr">${trendFmt(series.lastValue, 2)}</dd></div>
-                <div><dt>شیب روند</dt><dd dir="ltr">${hasTrend ? `${trendFmtSlope(series.slope)} ${escapeHtml(series.slopeUnit)}` : "—"}</dd></div>
+                <div><dt>میانگین</dt><dd dir="ltr">${trendFmt(series.average, meta.digits)} ${escapeHtml(meta.unit)}</dd></div>
+                <div><dt>اولین مقدار</dt><dd dir="ltr">${trendFmt(series.firstValue, meta.digits)}</dd></div>
+                <div><dt>آخرین مقدار</dt><dd dir="ltr">${trendFmt(series.lastValue, meta.digits)}</dd></div>
+                <div><dt>شیب روند</dt><dd dir="ltr">${hasTrend ? `${trendFmtSlope(series.slope, meta.digits)} ${escapeHtml(series.slopeUnit)}` : "—"}</dd></div>
                 <div><dt>R²</dt><dd dir="ltr">${hasTrend ? trendFmt(series.r2, 2) : "—"}
                     ${hasTrend && series.r2 != null ? `<span class="trend-strength" data-level="${strength.level}">${strength.text}</span>` : ""}</dd></div>
                 <div><dt>تعداد نقاط</dt><dd>${trendFmt(series.pointCount, 0)}</dd></div>
@@ -467,18 +468,22 @@ function renderTensileTrendSummary(report) {
 function renderTensileTrendTables(report) {
     const compare = document.getElementById("tensile-trend-compare-body");
     if (compare) {
-        compare.innerHTML = report.series.map((s) => `
+        compare.innerHTML = report.series.map((s) => {
+            const { digits } = trendParamMeta(s.parameter);
+            return `
             <tr>
                 <td><strong>${escapeHtml(s.parameter)}</strong></td>
-                <td dir="ltr">${trendFmt(s.firstValue, 2)}</td>
-                <td dir="ltr">${trendFmt(s.lastValue, 2)}</td>
+                <td dir="ltr">${trendFmt(s.firstValue, digits)}</td>
+                <td dir="ltr">${trendFmt(s.lastValue, digits)}</td>
                 <td dir="ltr">${s.percentageChange == null ? "—" : `${trendFmtSigned(s.percentageChange, 2)}%`}</td>
-            </tr>`).join("");
+            </tr>`;
+        }).join("");
     }
 
     const details = document.getElementById("tensile-trend-details-body");
     if (details) {
         details.innerHTML = report.series.map((s) => {
+            const { digits } = trendParamMeta(s.parameter);
             const hasTrend = s.trend !== "INSUFFICIENT_DATA";
             const strength = trendStrengthLabel(s.r2, report);
             return `
@@ -486,8 +491,8 @@ function renderTensileTrendTables(report) {
                 <td><strong>${escapeHtml(s.parameter)}</strong></td>
                 <td>${trendBadgeHtml(s)}</td>
                 <td>${trendFmt(s.pointCount, 0)}</td>
-                <td dir="ltr">${trendFmt(s.average, 2)} ${escapeHtml(s.unit)}</td>
-                <td dir="ltr">${hasTrend ? `${trendFmtSlope(s.slope)} ${escapeHtml(s.slopeUnit)}` : "—"}</td>
+                <td dir="ltr">${trendFmt(s.average, digits)} ${escapeHtml(s.unit)}</td>
+                <td dir="ltr">${hasTrend ? `${trendFmtSlope(s.slope, digits)} ${escapeHtml(s.slopeUnit)}` : "—"}</td>
                 <td dir="ltr">${hasTrend ? trendFmt(s.r2, 2) : "—"}${hasTrend && s.r2 != null ? ` (${strength.text})` : ""}</td>
                 <td>${hasTrend ? TREND_CONFIDENCE_LABELS[s.confidence] || "—" : "—"}</td>
                 <td dir="ltr">${trendFmt(s.stableThresholdPercent, 2)}%</td>
@@ -525,7 +530,7 @@ function trendChartPalette() {
     };
 }
 
-/** دامنه‌ی زمانی مشترک سه نمودار؛ از همه‌ی نمونه‌ها گرفته می‌شود تا نمودارها دقیقاً هم‌تراز باشند */
+/** دامنه‌ی زمانی مشترک نمودارها؛ از همه‌ی نمونه‌ها گرفته می‌شود تا نمودارها دقیقاً هم‌تراز باشند */
 function trendTimeDomain(report) {
     let min = Infinity;
     let max = -Infinity;
@@ -589,7 +594,8 @@ function trendYDomain(series, options) {
         limit = null;
     }
 
-    const pad = (max - min) * 0.1 || Math.max(Math.abs(max) * 0.05, 1);
+    const minimumPad = series.parameter === "Q" ? 0.01 : 1;
+    const pad = (max - min) * 0.1 || Math.max(Math.abs(max) * 0.05, minimumPad);
     return { min: min - pad, max: max + pad, limit, limitVisible };
 }
 
@@ -641,7 +647,7 @@ function drawTensileTrendChart(series, timeDomain, options, palette) {
     const xSpan = timeDomain.max - timeDomain.min || 1;
     const xToPx = (t) => pad.left + ((t - timeDomain.min) / xSpan) * plotW;
 
-    /* محور زمان (مشترک بین هر سه نمودار) */
+    /* محور زمان مشترک نمودارها */
     ctx.lineWidth = 1;
     ctx.strokeStyle = palette.grid;
     trendTimeTicks(timeDomain, Math.max(2, Math.floor(plotW / 95))).forEach((t) => {
@@ -685,7 +691,7 @@ function drawTensileTrendChart(series, timeDomain, options, palette) {
         ctx.fillStyle = palette.label;
         ctx.textAlign = "right";
         ctx.textBaseline = "middle";
-        ctx.fillText(formatTick(tick), pad.left - 8, y);
+        ctx.fillText(meta.digits ? String(tick) : formatTick(tick), pad.left - 8, y);
     });
 
     ctx.strokeStyle = palette.axis;
@@ -697,7 +703,7 @@ function drawTensileTrendChart(series, timeDomain, options, palette) {
     ctx.save();
     ctx.translate(16, pad.top + plotH / 2);
     ctx.rotate(-Math.PI / 2);
-    ctx.fillText(`${meta.title} (${meta.unit})`, 0, 0);
+    ctx.fillText(meta.unit ? `${meta.title} (${meta.unit})` : meta.title, 0, 0);
     ctx.restore();
 
     ctx.save();
@@ -790,7 +796,7 @@ function drawTensileTrendChart(series, timeDomain, options, palette) {
         TensileTrendState.hits[series.parameter].push({ x: p.x, y: p.y, id: p.id });
     });
 
-    /* نمونه‌ی زیر ماوس در هر سه نمودار هم‌زمان مشخص می‌شود */
+    /* نمونه‌ی زیر ماوس در نمودارها هم‌زمان مشخص می‌شود */
     const hoverId = TensileTrendState.hoverId;
     if (hoverId) {
         const sample = TensileTrendState.samplesById.get(hoverId);
@@ -864,8 +870,9 @@ function showTensileTrendTooltip(event, sampleId, parameter) {
     const valueRow = (param, value) => {
         const meta = trendParamMeta(param);
         const active = param === parameter ? " is-active" : "";
-        return `<div class="trend-tooltip-row${active}"><span>${param}</span><span dir="ltr">${trendFmt(value, 2)} ${escapeHtml(meta.unit)}</span></div>`;
+        return `<div class="trend-tooltip-row${active}"><span>${param}</span><span dir="ltr">${trendFmt(value, meta.digits)} ${escapeHtml(meta.unit)}</span></div>`;
     };
+    const { digits } = trendParamMeta(parameter);
     const where = [sample.projectCode, sample.pieceName, sample.pieceNumber != null ? `#${sample.pieceNumber}` : ""]
         .filter((v) => v !== null && v !== undefined && v !== "")
         .map((v) => escapeHtml(String(v)))
@@ -878,8 +885,9 @@ function showTensileTrendTooltip(event, sampleId, parameter) {
         ${valueRow("UTS", sample.uts)}
         ${valueRow("YS", sample.ys)}
         ${valueRow("EL", sample.el)}
-        ${point.trendValue != null ? `<div class="trend-tooltip-meta">خط روند ${escapeHtml(parameter)}: <span dir="ltr">${trendFmt(point.trendValue, 2)}</span></div>` : ""}
-        ${point.movingAverage != null ? `<div class="trend-tooltip-meta">میانگین متحرک: <span dir="ltr">${trendFmt(point.movingAverage, 2)}</span></div>` : ""}
+        ${valueRow("Q", sample.q)}
+        ${point.trendValue != null ? `<div class="trend-tooltip-meta">خط روند ${escapeHtml(parameter)}: <span dir="ltr">${trendFmt(point.trendValue, digits)}</span></div>` : ""}
+        ${point.movingAverage != null ? `<div class="trend-tooltip-meta">میانگین متحرک: <span dir="ltr">${trendFmt(point.movingAverage, digits)}</span></div>` : ""}
         ${point.outlier ? `<div class="trend-tooltip-outlier">داده پرت (حذف نشده است)</div>` : ""}
     `;
     tip.hidden = false;

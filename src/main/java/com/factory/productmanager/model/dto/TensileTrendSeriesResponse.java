@@ -7,7 +7,7 @@ import com.factory.productmanager.service.trend.TrendInsufficientReason;
 import java.util.List;
 
 /**
- * نتیجه‌ی تحلیل روند برای یک پارامتر (UTS / YS / EL). ساختار برای هر سه پارامتر یکسان است.
+ * نتیجه‌ی تحلیل روند برای یک پارامتر (UTS / YS / EL / Q).
  *
  * @param slope                   شیب خط روند بر حسب «واحد پارامتر در روز» ({@code slopeUnit})
  * @param normalizedChangePercent تغییر کل خط روند در بازه به‌صورت درصد از میانگین؛ معیار تشخیص Stable

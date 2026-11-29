@@ -121,7 +121,7 @@ Validation for that addition: **154 Maven tests passed**, plus six existing Java
 | Heat treatment | Implemented: substages plus a separate furnace-batch operation log and optional tensile-disposition link |
 | Machining | Rough machining substages and `CNC_SAMPLE` tracking exist; no dedicated CNC execution, tooling, machine scheduling, or machining measurements module found |
 | Tensile testing | Implemented: UTS, YS, EL, HB, multiple samples/tests, threshold flags, automatic approval, manual disposition and stage routing |
-| Quality analytics | Implemented: quality-index scatter plot, UTS/YS/EL trends, operational dashboard, defect/stage/welding reports and CSV exports |
+| Quality analytics | Implemented: quality-index scatter plot, UTS/YS/EL/Q trends, operational dashboard, defect/stage/welding reports and CSV exports |
 | General tasks | Implemented: assignment, priorities, deadlines, comments, checklists, audit activities, profiles/statistics, reminders |
 | Broad ERP/MES functions | No separate inventory, purchasing, costing, alloy/heat chemistry, furnace telemetry, or equipment integration implementation found |
 

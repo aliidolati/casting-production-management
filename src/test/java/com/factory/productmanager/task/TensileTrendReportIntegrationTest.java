@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * تست یکپارچه‌ی گزارش «روند تست کشش» روی داده‌ی واقعی در دیتابیس تست (H2):
- * کوئری، فیلترها، محاسبه‌ی روند برای سه پارامتر مستقل و قرارداد JSON.
+ * کوئری، فیلترها، محاسبه‌ی روند برای پارامترهای مستقل و قرارداد JSON.
  */
 class TensileTrendReportIntegrationTest extends TaskTestBase {
 
@@ -140,7 +140,7 @@ class TensileTrendReportIntegrationTest extends TaskTestBase {
     void singleTestIsInsufficientData() {
         addTest(0, "C4-1", 310.0, 205.0, 7.5);
         TensileTrendReportResponse report = run(null, null);
-        for (String parameter : List.of("UTS", "YS", "EL")) {
+        for (String parameter : List.of("UTS", "YS", "EL", "Q")) {
             TensileTrendSeriesResponse s = series(report, parameter);
             assertEquals(TrendDirection.INSUFFICIENT_DATA, s.trend());
             assertEquals(TrendInsufficientReason.SINGLE_POINT, s.insufficientReason());
@@ -161,6 +161,7 @@ class TensileTrendReportIntegrationTest extends TaskTestBase {
         TensileTrendSeriesResponse uts = series(report, "UTS");
         assertEquals(302.0, uts.firstValue());
         assertEquals(305.0, uts.lastValue());
+        assertEquals(4, series(report, "Q").pointCount());
     }
 
     @Test
@@ -174,6 +175,7 @@ class TensileTrendReportIntegrationTest extends TaskTestBase {
         assertEquals(2, report.sampleCount());
         assertEquals(300.0, series(report, "UTS").firstValue());
         assertEquals(320.0, series(report, "UTS").lastValue());
+        assertEquals(2, series(report, "Q").pointCount());
     }
 
     @Test
@@ -185,6 +187,38 @@ class TensileTrendReportIntegrationTest extends TaskTestBase {
         assertEquals(3, report.sampleCount());
         assertEquals(3, series(report, "UTS").pointCount());
         assertEquals(2, series(report, "EL").pointCount());
+    }
+
+    @Test
+    void qualityTrendUsesOnlySamplesWithDefinedQualityIndex() {
+        addTest(0, "C4-1", null, 200.0, 5.8);
+        addTest(1, "C4-1", 300.0, 200.0, null);
+        addTest(2, "C4-1", 300.0, null, 5.8);
+        addTest(3, "C4-1", 300.0, 562.5, 5.8);
+        addTest(4, "C4-1", 300.0, 250.0, 5.01);
+        addTest(5, "C4-1", 300.0, 570.0, 5.8);
+        addTest(8, "C4-1", 300.0, 250.0, 5.02);
+
+        TensileTrendReportResponse report = run(null, null);
+        TensileTrendSeriesResponse q = series(report, "Q");
+        assertEquals(7, report.sampleCount());
+        assertEquals(6, series(report, "UTS").pointCount());
+        assertEquals(6, series(report, "YS").pointCount());
+        assertEquals(6, series(report, "EL").pointCount());
+        assertEquals(3, q.pointCount());
+        assertEquals(List.of(0.25, 0.2505, 0.251),
+                q.points().stream().map(point -> point.value()).toList());
+        assertEquals(report.samples().get(0).sampleId(), q.points().get(0).sampleId());
+        assertEquals(new BigDecimal("0.250500"), report.samples().get(4).q());
+        assertNull(report.samples().get(1).q());
+        assertNull(report.samples().get(2).q());
+        assertNull(report.samples().get(3).q());
+        assertNull(report.samples().get(5).q());
+        assertEquals(0.2505, q.average());
+        assertEquals(0.2505, q.points().get(1).trendValue());
+        assertNull(q.points().get(1).movingAverage());
+        assertEquals(0.2505, q.points().get(2).movingAverage());
+        assertNull(q.limits().min());
     }
 
     @Test
@@ -252,14 +286,18 @@ class TensileTrendReportIntegrationTest extends TaskTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sampleCount").value(6))
                 .andExpect(jsonPath("$.samples.length()").value(6))
-                .andExpect(jsonPath("$.series.length()").value(3))
+                .andExpect(jsonPath("$.samples[0].q").value(0.387931))
+                .andExpect(jsonPath("$.series.length()").value(4))
                 .andExpect(jsonPath("$.series[0].parameter").value("UTS"))
                 .andExpect(jsonPath("$.series[0].trend").value("INCREASING"))
                 .andExpect(jsonPath("$.series[0].points.length()").value(6))
                 .andExpect(jsonPath("$.series[1].parameter").value("YS"))
                 .andExpect(jsonPath("$.series[1].trend").value("STABLE"))
                 .andExpect(jsonPath("$.series[2].parameter").value("EL"))
-                .andExpect(jsonPath("$.series[2].trend").value("DECREASING"));
+                .andExpect(jsonPath("$.series[2].trend").value("DECREASING"))
+                .andExpect(jsonPath("$.series[3].parameter").value("Q"))
+                .andExpect(jsonPath("$.series[3].trend").value("DECREASING"))
+                .andExpect(jsonPath("$.series[3].points[0].value").value(0.387931));
 
         call(get("/api/dashboard/tensile-trend-report")
                         .param("dateFrom", BASE.plusDays(5).toString())
