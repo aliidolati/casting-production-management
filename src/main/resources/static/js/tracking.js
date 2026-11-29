@@ -18,7 +18,7 @@ const STAGE_ICON_RADIOGRAPHY = `
 </svg>`;
 
 const STAGE_ICON_TENSILE = `<img class="stage-icon-img" src="img/icon-tensile.png" alt="" draggable="false">`;
-const STAGE_ICON_WELDING = `<img class="stage-icon-img" src="img/icon-welding.png" alt="" draggable="false">`;
+const STAGE_ICON_WELDING = `<i class="fi fi-rr-welding stage-stroke-icon" aria-hidden="true"></i>`;
 
 function stageStrokeIcon(inner) {
     return `<svg class="stage-icon-svg stage-stroke-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
@@ -39,7 +39,7 @@ const STAGE_DEFINITIONS = [
     { key: "CASTING", icon: STAGE_ICON_CASTING, label: "ذوب‌ریزی" },
     { key: "ROUGH_MACHINING", icon: STAGE_ICON_ROUGH, label: "خشن‌تراشی" },
     { key: "RADIOGRAPHY", icon: STAGE_ICON_RADIOGRAPHY, label: "رادیوگرافی", custom: true },
-    { key: "WELDING", icon: STAGE_ICON_WELDING, label: "جوشکاری", custom: true },
+    { key: "WELDING", icon: STAGE_ICON_WELDING, label: "جوشکاری" },
     { key: "HEAT_TREATMENT", icon: STAGE_ICON_HEAT, label: "عملیات حرارتی" },
     { key: "TENSILE", icon: STAGE_ICON_TENSILE, label: "تست کشش", custom: true },
     { key: "SHOT_BLASTING", icon: STAGE_ICON_BLAST, label: "شات‌بلاست" },

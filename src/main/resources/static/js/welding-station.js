@@ -31,9 +31,7 @@ function canSendToWelding(piece) {
 }
 
 function renderWeldingSendIcon() {
-    const icon = typeof STAGE_ICON_WELDING !== "undefined"
-        ? STAGE_ICON_WELDING
-        : `<svg class="profile-icon-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>`;
+    const icon = `<i class="fi fi-rr-welding stage-stroke-icon" aria-hidden="true"></i>`;
     return `<button type="button" class="profile-action-icon profile-action-welding" id="btn-send-to-welding" title="ارسال به جوشکاری" aria-label="ارسال به جوشکاری">${icon}</button>`;
 }
 

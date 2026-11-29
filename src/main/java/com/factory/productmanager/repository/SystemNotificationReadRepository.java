@@ -12,6 +12,8 @@ import java.util.UUID;
 @Repository
 public interface SystemNotificationReadRepository extends JpaRepository<SystemNotificationRead, UUID> {
 
+    void deleteByNotificationId(UUID notificationId);
+
     boolean existsByNotificationIdAndUserId(UUID notificationId, UUID userId);
 
     Optional<SystemNotificationRead> findByNotificationIdAndUserId(UUID notificationId, UUID userId);

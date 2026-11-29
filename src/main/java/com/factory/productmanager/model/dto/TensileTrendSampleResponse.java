@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-/** اطلاعات یک نمونه تست کشش (برای tooltip و نمایش هم‌زمان هر سه پارامتر). */
+/** اطلاعات یک نمونه تست کشش (برای تحلیل پارامترها و tooltip مشترک). */
 public record TensileTrendSampleResponse(
         UUID sampleId,
         UUID tensileTestId,
@@ -15,6 +15,7 @@ public record TensileTrendSampleResponse(
         Integer pieceNumber,
         BigDecimal uts,
         BigDecimal ys,
-        BigDecimal el
+        BigDecimal el,
+        BigDecimal q
 ) {
 }

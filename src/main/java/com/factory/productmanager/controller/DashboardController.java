@@ -136,7 +136,7 @@ public class DashboardController {
         ));
     }
 
-    /** گزارش «روند تست کشش»: تحلیل روند UTS / YS / EL در بازه‌ی زمانی. */
+    /** گزارش «روند تست کشش»: تحلیل روند UTS / YS / EL / Q در بازه‌ی زمانی. */
     @GetMapping("/tensile-trend-report")
     public ResponseEntity<TensileTrendReportResponse> getTensileTrendReport(
             @RequestParam(required = false) UUID projectId,

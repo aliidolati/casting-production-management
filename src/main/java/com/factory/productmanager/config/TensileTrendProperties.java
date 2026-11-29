@@ -23,7 +23,7 @@ public class TensileTrendProperties {
     private double stableThresholdPercent = 2.0;
 
     /**
-     * بازنویسی آستانه‌ی Stable برای هر پارامتر (کلید: UTS / YS / EL)؛ پارامتر بدون مقدار،
+     * بازنویسی آستانه‌ی Stable برای هر پارامتر (کلید: UTS / YS / EL / Q)؛ پارامتر بدون مقدار،
      * از {@link #stableThresholdPercent} استفاده می‌کند. EL معمولاً نوسان نسبی بیشتری دارد.
      */
     private Map<String, Double> stableThresholdPercentByParameter = new HashMap<>();

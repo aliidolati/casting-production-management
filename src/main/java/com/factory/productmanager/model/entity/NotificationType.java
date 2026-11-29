@@ -24,5 +24,8 @@ public enum NotificationType {
     /** گردش‌کار رادیوگرافی: مدیر گزارش را رد کرد */
     RADIOGRAPHY_REJECTED,
     /** گردش‌کار رادیوگرافی: تأیید نهایی و انتقال قطعه */
-    RADIOGRAPHY_APPROVED
+    RADIOGRAPHY_APPROVED,
+
+    /** پیام عمومی ثبت‌شده توسط مدیر */
+    MANAGER_ANNOUNCEMENT
 }

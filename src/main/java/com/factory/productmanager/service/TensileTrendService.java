@@ -31,8 +31,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * گزارش «روند تست کشش»: برای UTS / YS / EL در یک بازه‌ی زمانی، خط روند، جهت، شیب، R²، درصد تغییر
- * و ... را محاسبه می‌کند. منطق ریاضی در {@link TrendAnalyzer} است و برای هر سه پارامتر مشترک است.
+ * گزارش «روند تست کشش»: برای UTS / YS / EL / Q در یک بازه‌ی زمانی، خط روند، جهت، شیب، R²، درصد تغییر
+ * و ... را محاسبه می‌کند. منطق ریاضی در {@link TrendAnalyzer} است و برای همه‌ی پارامترها مشترک است.
  *
  * <p>مبنای زمان هر نقطه، زمان ثبت تست (tensile_tests.created_at) است؛ همان مبنایی که گزارش
  * Quality Index و فیلتر تاریخ آن استفاده می‌کند.
@@ -105,7 +105,7 @@ public class TensileTrendService {
         List<TensileTrendSampleResponse> samples = rows.stream().map(TensileTrendService::toSample).toList();
         List<TensileTrendSeriesResponse> series = new ArrayList<>();
         for (TensileParameter parameter : TensileParameter.values()) {
-            series.add(buildSeries(parameter, rows, definition, window, stableThresholdPercentOverride));
+            series.add(buildSeries(parameter, samples, definition, window, stableThresholdPercentOverride));
         }
 
         return new TensileTrendReportResponse(
@@ -123,18 +123,20 @@ public class TensileTrendService {
 
     private TensileTrendSeriesResponse buildSeries(
             TensileParameter parameter,
-            List<TensileTrendSampleRow> allRows,
+            List<TensileTrendSampleResponse> allSamples,
             PieceDefinition definition,
             int movingAverageWindow,
             Double thresholdOverride
     ) {
-        List<TensileTrendSampleRow> rows = allRows.stream().filter(r -> parameter.valueOf(r) != null).toList();
+        List<TensileTrendSampleResponse> samples = allSamples.stream()
+                .filter(sample -> parameter.valueOf(sample) != null)
+                .toList();
 
-        List<TrendPoint> trendPoints = new ArrayList<>(rows.size());
-        List<Double> values = new ArrayList<>(rows.size());
-        for (TensileTrendSampleRow row : rows) {
-            double value = parameter.valueOf(row).doubleValue();
-            trendPoints.add(new TrendPoint(toDays(row.testedAt()), value));
+        List<TrendPoint> trendPoints = new ArrayList<>(samples.size());
+        List<Double> values = new ArrayList<>(samples.size());
+        for (TensileTrendSampleResponse sample : samples) {
+            double value = parameter.valueOf(sample).doubleValue();
+            trendPoints.add(new TrendPoint(toDays(sample.testedAt()), value));
             values.add(value);
         }
 
@@ -145,20 +147,22 @@ public class TensileTrendService {
         TrendResult result = TrendAnalyzer.analyze(trendPoints, config);
         List<Double> movingAverage = TrendAnalyzer.movingAverage(values, movingAverageWindow);
 
-        List<TensileTrendPointResponse> points = new ArrayList<>(rows.size());
+        int summaryScale = parameter == TensileParameter.Q ? 6 : 2;
+        int pointScale = parameter == TensileParameter.Q ? 6 : 3;
+        List<TensileTrendPointResponse> points = new ArrayList<>(samples.size());
         int outlierCount = 0;
-        for (int i = 0; i < rows.size(); i++) {
-            TensileTrendSampleRow row = rows.get(i);
+        for (int i = 0; i < samples.size(); i++) {
+            TensileTrendSampleResponse sample = samples.get(i);
             boolean outlier = result.outliers().get(i);
             if (outlier) {
                 outlierCount++;
             }
             points.add(new TensileTrendPointResponse(
-                    row.sampleId(),
-                    row.testedAt(),
+                    sample.sampleId(),
+                    sample.testedAt(),
                     values.get(i),
-                    result.fittedValues().isEmpty() ? null : round(result.fittedValues().get(i), 3),
-                    round(movingAverage.get(i), 3),
+                    result.fittedValues().isEmpty() ? null : round(result.fittedValues().get(i), pointScale),
+                    round(movingAverage.get(i), pointScale),
                     outlier
             ));
         }
@@ -170,12 +174,12 @@ public class TensileTrendService {
                 parameter.unit(),
                 result.count(),
                 points,
-                round(result.average(), 2),
-                round(result.firstValue(), 2),
-                round(result.lastValue(), 2),
+                round(result.average(), summaryScale),
+                round(result.firstValue(), summaryScale),
+                round(result.lastValue(), summaryScale),
                 round(result.percentageChange(), 2),
                 round(result.slopePerDay(), 6),
-                parameter.unit() + "/day",
+                (parameter.unit().isEmpty() ? parameter.name() : parameter.unit()) + "/day",
                 round(result.r2(), 4),
                 round(result.normalizedChangePercent(), 2),
                 config.stableThresholdPercent(),
@@ -189,6 +193,7 @@ public class TensileTrendService {
     }
 
     private static TensileTrendSampleResponse toSample(TensileTrendSampleRow row) {
+        TensileQualityIndex.Evaluation quality = TensileQualityIndex.evaluate(row.el(), row.ys());
         return new TensileTrendSampleResponse(
                 row.sampleId(),
                 row.tensileTestId(),
@@ -199,7 +204,8 @@ public class TensileTrendService {
                 row.pieceNumber(),
                 row.uts(),
                 row.ys(),
-                row.el()
+                row.el(),
+                quality == null ? null : quality.q()
         );
     }
 

@@ -51,16 +51,17 @@ test('quality CSV matches the visible range and preserves quoted text, zero and 
     assert.match(view.node('tensile-quality-error').textContent, /حد بالای YS/);
 });
 
-test('trend CSV includes every filtered sample with all three parameters', () => {
+test('trend CSV includes Q and preserves samples whose Q is undefined', () => {
     const view = fixture();
     view.context.formatDateTime = value => `date:${value}`;
     view.run(`TensileTrendState.report = { samples: [
-        {projectCode:'P',pieceName:'قطعه',pieceNumber:7,sampleLabel:'A',testedAt:'2026-01-10T09:00:00',uts:250.25,ys:0,el:null},
-        {projectCode:'P',pieceName:'قطعه',pieceNumber:7,sampleLabel:'B',testedAt:'2026-01-11T09:00:00',uts:null,ys:200,el:5.5}
+        {projectCode:'P',pieceName:'قطعه',pieceNumber:7,sampleLabel:'A',testedAt:'2026-01-10T09:00:00',uts:250.25,ys:0,el:null,q:null},
+        {projectCode:'P',pieceName:'قطعه',pieceNumber:7,sampleLabel:'B',testedAt:'2026-01-11T09:00:00',uts:null,ys:200,el:5.5,q:0.237069}
     ] }; exportTensileTrendCsv();`);
     assert.equal(view.exported().lines.length, 3);
-    assert.equal(view.exported().lines[1], 'P,قطعه,7,A,date:2026-01-10T09:00:00,250.25,0,');
-    assert.equal(view.exported().lines[2], 'P,قطعه,7,B,date:2026-01-11T09:00:00,,200,5.5');
+    assert.match(view.exported().lines[0], /,UTS,YS,EL,Q$/);
+    assert.equal(view.exported().lines[1], 'P,قطعه,7,A,date:2026-01-10T09:00:00,250.25,0,,');
+    assert.equal(view.exported().lines[2], 'P,قطعه,7,B,date:2026-01-11T09:00:00,,200,5.5,0.237069');
 });
 
 test('stage table and CSV include localized substages without claiming unknown exits are current', () => {
