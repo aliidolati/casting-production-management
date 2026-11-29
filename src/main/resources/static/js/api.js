@@ -317,7 +317,7 @@ const TensileTestAPI = {
 };
 
 /* ===========================
-   Notification API (تایید خودکار کشش)
+   Notification API
    =========================== */
 
 const NotificationAPI = {
@@ -326,6 +326,10 @@ const NotificationAPI = {
     markRead: (id) => apiRequest(`/notifications/${id}/read`, "POST"),
     markAllRead: () => apiRequest("/notifications/read-all", "POST"),
     dismiss: (id) => apiRequest(`/notifications/${id}`, "DELETE"),
+    listAnnouncements: (page) => apiRequest(`/notifications/announcements?page=${page}`),
+    sendAnnouncement: (message) => apiRequest("/notifications/announcements", "POST", { message }),
+    editAnnouncement: (id, message) => apiRequest(`/notifications/announcements/${id}`, "PATCH", { message }),
+    deleteAnnouncement: (id) => apiRequest(`/notifications/announcements/${id}`, "DELETE"),
 };
 
 /* ===========================

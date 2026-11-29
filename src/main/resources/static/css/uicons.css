@@ -1,0 +1,24 @@
+/* Flaticon Uicons Regular Rounded 4.0.0, subset for the header and welding. */
+@font-face {
+    font-family: "Flaticon Uicons RR";
+    src: url("../fonts/uicons-regular-rounded-4.woff2") format("woff2");
+    font-display: block;
+}
+
+.fi {
+    display: inline-block;
+    font-family: "Flaticon Uicons RR";
+    font-weight: normal;
+    font-style: normal;
+    line-height: 1;
+}
+
+.fi-rr-dashboard::before { content: "\e639"; }
+.fi-rr-flask::before { content: "\e8b1"; }
+.fi-rr-folder-open::before { content: "\e8eb"; }
+.fi-rr-search-alt::before { content: "\f13b"; }
+.fi-rr-clipboard-list::before { content: "\e4c5"; }
+.fi-rr-list-check::before { content: "\ec32"; }
+.fi-rr-users::before { content: "\f554"; }
+.fi-rr-megaphone::before { content: "\ecd7"; }
+.fi-rr-welding::before { content: "\f5f1"; }

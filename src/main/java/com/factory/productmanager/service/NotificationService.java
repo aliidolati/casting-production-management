@@ -3,6 +3,7 @@ package com.factory.productmanager.service;
 import com.factory.productmanager.exception.ResourceNotFoundException;
 import com.factory.productmanager.model.dto.NotificationFeedResponse;
 import com.factory.productmanager.model.dto.NotificationItemResponse;
+import com.factory.productmanager.model.dto.PageResponse;
 import com.factory.productmanager.model.dto.UnreadCountResponse;
 import com.factory.productmanager.model.entity.NotificationType;
 import com.factory.productmanager.model.entity.Piece;
@@ -46,6 +47,7 @@ public class NotificationService {
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
     private static final int DEFAULT_LIMIT = 40;
     private static final int MAX_LIMIT = 100;
+    private static final int ANNOUNCEMENTS_PAGE_SIZE = 10;
     private final AtomicBoolean backfilled = new AtomicBoolean(false);
 
     private final SystemNotificationRepository notificationRepository;
@@ -87,6 +89,37 @@ public class NotificationService {
 
     public void deleteByTensileTestId(UUID tensileTestId) {
         notificationRepository.deleteByTensileTestId(tensileTestId);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<NotificationItemResponse> listAnnouncements(int page) {
+        var announcements = notificationRepository.findByTypeAndRecipientIsNullOrderByCreatedAtDescIdDesc(
+                NotificationType.MANAGER_ANNOUNCEMENT, PageRequest.of(Math.max(0, page), ANNOUNCEMENTS_PAGE_SIZE));
+        return PageResponse.from(announcements, announcement -> toItem(announcement, false));
+    }
+
+    public NotificationItemResponse sendAnnouncement(String message) {
+        SystemNotification announcement = new SystemNotification();
+        announcement.setType(NotificationType.MANAGER_ANNOUNCEMENT);
+        announcement.setMessage(message.strip());
+        return toItem(notificationRepository.save(announcement), false);
+    }
+
+    public NotificationItemResponse editAnnouncement(UUID id, String message) {
+        SystemNotification announcement = findAnnouncementForUpdate(id);
+        announcement.setMessage(message.strip());
+        return toItem(announcement, false);
+    }
+
+    public void deleteAnnouncement(UUID id) {
+        SystemNotification announcement = findAnnouncementForUpdate(id);
+        readRepository.deleteByNotificationId(id);
+        notificationRepository.delete(announcement);
+    }
+
+    private SystemNotification findAnnouncementForUpdate(UUID id) {
+        return notificationRepository.findBroadcastForUpdate(id, NotificationType.MANAGER_ANNOUNCEMENT)
+                .orElseThrow(() -> new ResourceNotFoundException("اعلان عمومی پیدا نشد"));
     }
 
     @Transactional(readOnly = true)
@@ -217,7 +250,7 @@ public class NotificationService {
         );
     }
 
-    /** اعلان‌های همگانی (کشش) فقط برای ادمین و دارندگان دسترسی تعیین‌تکلیف کشش نمایش داده می‌شوند */
+    /** دسترسی به اعلان تأیید خودکار کشش. پیام عمومی مدیر برای همه قابل مشاهده است. */
     private static boolean canSeeBroadcast(User user) {
         return user.getRole() == Role.MANAGER
                 || (user.getPermissions() != null && user.getPermissions().contains(Permission.REVIEW_TENSILE_TEST));
@@ -228,11 +261,11 @@ public class NotificationService {
      * تا کسی با حدس‌زدن شناسه، اعلان دیگران را نخواند یا علامت‌گذاری نکند.
      */
     private SystemNotification findVisibleNotification(UUID notificationId, User user) {
-        SystemNotification notification = notificationRepository.findById(notificationId)
+        SystemNotification notification = notificationRepository.findForReceipt(notificationId)
                 .orElseThrow(() -> new ResourceNotFoundException("اعلان پیدا نشد"));
         User recipient = notification.getRecipient();
         boolean visible = recipient == null
-                ? canSeeBroadcast(user)
+                ? notification.getType() == NotificationType.MANAGER_ANNOUNCEMENT || canSeeBroadcast(user)
                 : recipient.getId().equals(user.getId());
         if (!visible) {
             throw new ResourceNotFoundException("اعلان پیدا نشد");

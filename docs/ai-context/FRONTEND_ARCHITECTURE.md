@@ -100,7 +100,7 @@ Evidence: [api.js](../../src/main/resources/static/js/api.js), [auth.js](../../s
 | `tensile-trend-report.js` | Canvas UTS/YS/EL/Q charts, fitted/moving-average/outlier series and server statistics |
 | `tasks-common.js`, `tasks.js`, `task-detail.js` | Shared task formatting/lookups, lists/forms, task actions, comments, checklist/activity tabs |
 | `profile.js`, `users.js` | Profile/task statistics/signature, administrator user/permission management |
-| `notes.js`, `notifications.js` | Piece notes; notification bell/feed/read/dismiss and 45-second polling |
+| `notes.js`, `notifications.js` | Piece notes, notification inbox with read/dismiss and 45-second polling, and manager-only announcements panel |
 | `jalali.js`, `persian-datepicker.js` | Gregorian/Jalali conversion and date inputs; API dates remain ISO values |
 | `theme-definitions.js`, `theme-manager.js`, `theme-selector.js` | Persisted theme choice, CSS tokens, `themechange` events; Canvas charts redraw when theme changes |
 

@@ -191,7 +191,7 @@ There is no cycle foreign key. The current-stage display uses the newest persist
 - Task DELETE means cancellation, preserving the record. Collaboration includes own-comment edits, author/manager deletion, checklist structure controlled by managers and completion controlled by assignee/managers. Checklist mutation is blocked for closed tasks. Checklist completion is not a prerequisite for completing the task.
 - Activities record selected task changes. Comment editing does not append a new activity; histories should not be described as a complete immutable change log of every field edit.
 - Workflow-specific task transitions belong to radiography operations rather than ordinary task status APIs.
-- Database notifications are personal for tasks/workflows, broadcast for automatic tensile approvals. Read/dismiss state is per user. The frontend polls every 45 seconds.
+- Task and workflow notifications are personal, automatic tensile approvals reach users with review access, and manager announcements reach all signed-in users. Managers can publish, edit and delete announcements from the megaphone panel. Edits preserve each user's read and dismiss status. Global deletes remove the announcement and its receipts. The frontend polls every 45 seconds.
 - Task deadline reminders run every 30 minutes by default, covering overdue tasks within a seven-day lookback, today and tomorrow. Existence-based deduplication uses recipient/type/task/deadline-derived keys. No external message delivery is implemented.
 
 ## Dashboards and quality analytics
