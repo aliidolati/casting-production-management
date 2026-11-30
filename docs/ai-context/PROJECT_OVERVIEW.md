@@ -1,5 +1,7 @@
 # Project overview
 
+[Aging analysis](AGING_ANALYSIS.md) describes the read-only report linking heat-treatment operations to surrounding tensile tests.
+
 Update 2026-11-28: The [production line change history](PRODUCTION_LINE_CHANGES.md) adds a project-scoped register of changes for existing pieces.
 
 Update 2026-11-23: [Spectrometry](SPECTROMETRY.md) adds optional chemical composition results, bulk entry, history and selectable trend analysis for existing cast pieces.

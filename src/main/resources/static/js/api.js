@@ -46,6 +46,13 @@ const MeltPassportAPI = {
     consumption: (filters) => apiRequest(`/melt-passports/consumption?${trackingQueryString(filters)}`),
 };
 
+const AgingAnalysisAPI = {
+    options: () => apiRequest("/aging-analysis/options"),
+    summary: filters => apiRequest(`/aging-analysis/summary?${trackingQueryString(filters)}`),
+    rows: filters => apiRequest(`/aging-analysis/rows?${trackingQueryString(filters)}`),
+    csv: filters => apiBlob(`/aging-analysis/csv?${trackingQueryString(filters)}`, "no-store"),
+};
+
 const SpectrometryAPI = {
     history: (filters) => apiRequest(`/spectrometry?${trackingQueryString(filters)}`),
     points: (filters) => apiRequest(`/spectrometry/points?${trackingQueryString(filters)}`),

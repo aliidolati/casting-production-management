@@ -84,6 +84,7 @@ function showLoginScreen(message) {
 const PERMISSION_BUTTONS = [
     { id: "nav-btn-dashboard", permission: "VIEW_DASHBOARD" },
     { id: "btn-dashboard-spectrometry", permission: "VIEW_SPECTROMETRY" },
+    { id: "btn-dashboard-aging-analysis", permission: "VIEW_AGING_ANALYSIS" },
     { id: "nav-btn-users", permission: "VIEW_USERS" },
     { id: "btn-add-user", adminOnly: true },
     { id: "nav-btn-tasks-all", permission: "MANAGE_TASKS" },
@@ -120,6 +121,8 @@ function renderCurrentUser() {
 
     document.getElementById("nav-btn-spectrometry")?.classList.toggle("hidden",
         !hasPermission("VIEW_SPECTROMETRY") || hasPermission("VIEW_DASHBOARD"));
+    document.getElementById("nav-btn-aging-analysis")?.classList.toggle("hidden",
+        !hasPermission("VIEW_AGING_ANALYSIS") || hasPermission("VIEW_DASHBOARD"));
 
     // ستون چک‌باکس و نوار عملیات دسته‌جمعی در ردیابی
     const selectAllTh = document.querySelector("#tracking-table thead .checkbox-cell");

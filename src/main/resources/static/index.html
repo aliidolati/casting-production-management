@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="css/radiography-workflow.css?v=3">
     <link rel="stylesheet" href="css/melt-passport.css?v=6">
     <link rel="stylesheet" href="css/spectrometry.css?v=2">
+    <link rel="stylesheet" href="css/aging-analysis.css?v=1">
     <link rel="stylesheet" href="css/production-line-changes.css?v=1">
     <!-- تم باید قبل از اولین رنگ‌آمیزی (هم‌زمان) اعمال شود تا صفحه چشمک نزند -->
     <script src="js/theme-definitions.js?v=20261102-integrated"></script>
@@ -57,6 +58,7 @@
             <nav class="main-nav" aria-label="بخش‌های سامانه">
                 <button class="nav-btn active" data-section="dashboard" id="nav-btn-dashboard"><i class="fi fi-rr-dashboard" aria-hidden="true"></i>داشبورد</button>
                 <button class="nav-btn hidden" data-section="spectrometry" id="nav-btn-spectrometry"><i class="fi fi-rr-flask" aria-hidden="true"></i>کوانتومتری</button>
+                <button class="nav-btn hidden" data-section="aging-analysis" id="nav-btn-aging-analysis"><i class="fi fi-rr-flask" aria-hidden="true"></i>تحلیل پیرسازی</button>
                 <button class="nav-btn" data-section="projects"><i class="fi fi-rr-folder-open" aria-hidden="true"></i>پروژه‌ها</button>
                 <button class="nav-btn" data-section="tracking"><i class="fi fi-rr-search-alt" aria-hidden="true"></i>ردیابی قطعات</button>
                 <button class="nav-btn" data-section="tasks-my" id="nav-btn-tasks-my"><i class="fi fi-rr-clipboard-list" aria-hidden="true"></i>وظایف من</button>
@@ -173,6 +175,7 @@
                     <button type="button" class="dashboard-report-link" role="menuitem" data-tab="tensile-quality-report">گزارش تست کشش</button>
                     <button type="button" class="dashboard-report-link" role="menuitem" data-tab="tensile-trend-report">روند تست کشش</button>
                     <button type="button" class="dashboard-report-link hidden" role="menuitem" id="btn-dashboard-spectrometry">کوانتومتری</button>
+                    <button type="button" class="dashboard-report-link hidden" role="menuitem" id="btn-dashboard-aging-analysis">تحلیل پیرسازی</button>
                 </div>
             </div>
 
@@ -784,6 +787,158 @@
             </div>
         </section>
 
+        <section id="aging-analysis-section" class="content-section aging" aria-labelledby="aging-title" dir="rtl">
+            <div class="aging-heading">
+                <div>
+                    <div class="aging-breadcrumb" id="aging-breadcrumb">داشبورد ‹ گزارش‌ها ‹ تحلیل پیرسازی</div>
+                    <h2 class="section-title" id="aging-title" tabindex="-1">تحلیل پیرسازی</h2>
+                    <p class="form-hint">مقایسه نتایج کشش قبل و بعد از عملیات حرارتی ثبت‌شده</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="aging-back">بازگشت به داشبورد</button>
+            </div>
+
+            <form class="aging-card aging-filters" id="aging-filters">
+                <div class="aging-row aging-between"><h3>فیلترهای گزارش</h3></div>
+                <div class="aging-field-grid">
+                    <label>کد پروژه<input name="projectCode" type="search" list="aging-projects" maxlength="255" placeholder="همه پروژه‌ها"></label>
+                    <label>نام قطعه<input name="partName" type="search" list="aging-parts" maxlength="255" placeholder="همه قطعات"></label>
+                    <label>شماره قطعه<input name="pieceNumber" inputmode="numeric" maxlength="10" placeholder="شماره دقیق"></label>
+                    <label>از تاریخ<input name="dateFrom" type="text"></label>
+                    <label>تا تاریخ<input name="dateTo" type="text"></label>
+                    <label>مرحله عملیات<select name="stage"><option value="">همه مراحل</option></select></label>
+                    <label>حداقل مدت (ساعت)<input name="minHours" inputmode="decimal"></label>
+                    <label>حداکثر مدت (ساعت)<input name="maxHours" inputmode="decimal"></label>
+                </div>
+                <datalist id="aging-projects"></datalist>
+                <datalist id="aging-parts"></datalist>
+                <details class="aging-disclosure">
+                    <summary>فیلترهای پیشرفته</summary>
+                    <div class="aging-field-grid">
+                        <label>نوع عملیات<select name="operationKind"><option value="">همه عملیات</option><option value="AGING">پیرسازی تجویزشده</option><option value="STAGED">عملیات مرحله‌ای</option></select></label>
+                        <label>دمای ثبت‌شده (°C)<input name="temperature" inputmode="decimal"></label>
+                        <label>کوره<select name="furnace"><option value="">همه کوره‌ها</option></select></label>
+                        <label>شماره نوبت<input name="round" inputmode="numeric"></label>
+                        <label>ثبت‌کننده تست کشش<input name="tensileRecorder" maxlength="255"></label>
+                        <label>مسئول تعیین‌تکلیف<input name="reviewer" maxlength="255"></label>
+                        <label>ثبت‌کننده عملیات حرارتی<input name="heatRecorder" maxlength="255"></label>
+                        <label>حداقل YS اولیه<input name="minInitialYs" inputmode="decimal"></label>
+                        <label>حداکثر YS اولیه<input name="maxInitialYs" inputmode="decimal"></label>
+                        <label>حداقل ΔYS<input name="minDeltaYs" inputmode="decimal"></label>
+                        <label>حداکثر ΔYS<input name="maxDeltaYs" inputmode="decimal"></label>
+                        <label>حداقل ΔYS/h<input name="minRateYs" inputmode="decimal"></label>
+                        <label>حداکثر ΔYS/h<input name="maxRateYs" inputmode="decimal"></label>
+                    </div>
+                    <label class="aging-check"><input name="includePrescribed" type="checkbox"> استفاده از مدت تجویزی در صورت نبود مدت ثبت‌شده</label>
+                </details>
+                <div class="aging-row aging-between aging-filter-actions">
+                    <div class="aging-row">
+                        <button class="btn btn-primary btn-sm" type="submit">اعمال فیلترها</button>
+                        <button class="btn btn-secondary btn-sm" type="button" id="aging-reset">پاک کردن فیلترها</button>
+                    </div>
+                    <div class="aging-row">
+                        <label class="aging-check"><input name="unusualOnly" type="checkbox"> فقط موارد غیرمعمول</label>
+                        <label class="aging-check"><input name="includeArchived" type="checkbox"> شامل قطعات بایگانی‌شده</label>
+                    </div>
+                </div>
+            </form>
+
+            <p class="form-error" id="aging-error" role="alert" hidden></p>
+            <p class="form-hint" id="aging-loading" role="status" hidden>در حال آماده‌سازی گزارش…</p>
+            <div id="aging-results" hidden>
+                <section id="aging-cards" class="aging-cards" aria-label="آمار گزارش"></section>
+                <details id="aging-exclusions" class="aging-card aging-disclosure" hidden>
+                    <summary id="aging-exclusion-title"></summary>
+                    <ul id="aging-exclusion-list"></ul>
+                </details>
+                <div class="aging-row aging-between aging-toolbar">
+                    <h3>نمودارهای تحلیل</h3>
+                    <div class="aging-row">
+                        <div class="aging-segments" dir="ltr" id="aging-metrics" aria-label="پارامتر نمودار">
+                            <button type="button" data-metric="YS" aria-pressed="true">YS</button>
+                            <button type="button" data-metric="UTS" aria-pressed="false">UTS</button>
+                            <button type="button" data-metric="EL" aria-pressed="false">EL</button>
+                            <button type="button" data-metric="Q" aria-pressed="false">Q</button>
+                        </div>
+                        <details class="aging-popover">
+                            <summary>تشخیص غیرمعمول <bdi id="aging-method-label">IQR</bdi></summary>
+                            <form id="aging-method" class="aging-card aging-popover-body">
+                                <label>روش تشخیص<select name="method"><option value="IQR">IQR</option><option value="MAD">MAD</option><option value="TREND">انحراف از منحنی روند</option><option value="MANUAL">آستانه دستی</option></select></label>
+                                <div id="aging-manual" hidden>
+                                    <label>بیشتر از این تغییر <span id="aging-manual-unit"></span><input name="manualDelta" inputmode="decimal"></label>
+                                    <label>بیشتر از این سرعت <span id="aging-manual-rate"></span><input name="manualRate" inputmode="decimal"></label>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">اعمال روش</button>
+                            </form>
+                        </details>
+                    </div>
+                </div>
+                <p class="form-hint" id="aging-chart-status" role="status"></p>
+                <div class="aging-charts">
+                    <article class="aging-card aging-chart" data-chart="duration">
+                        <div class="aging-row aging-between"><h4>مدت عملیات و تغییر <bdi data-aging-metric></bdi></h4><div class="aging-row aging-chart-controls"></div></div>
+                        <div class="aging-chart-host"></div><div class="aging-chart-footer"></div>
+                    </article>
+                    <article class="aging-card aging-chart" data-chart="initial">
+                        <div class="aging-row aging-between"><h4><bdi data-aging-metric></bdi> اولیه و میزان تغییر</h4><div class="aging-row aging-chart-controls"></div></div>
+                        <div class="aging-chart-host"></div><div class="aging-chart-footer"></div>
+                    </article>
+                    <article class="aging-card aging-chart aging-wide" data-chart="history">
+                        <div class="aging-row aging-between"><h4>روند تاریخی تغییر <bdi data-aging-metric></bdi></h4>
+                            <div class="aging-row">
+                                <div class="aging-chart-controls"></div>
+                                <label class="aging-inline">بازه <select id="aging-period"><option value="DAY">روزانه</option><option value="WEEK" selected>هفتگی</option><option value="MONTH">ماهانه</option></select></label>
+                            </div>
+                        </div>
+                        <div class="aging-chart-host"></div><div class="aging-chart-footer"></div>
+                    </article>
+                    <article class="aging-card aging-chart" data-chart="compare">
+                        <div class="aging-row aging-between"><h4>مقایسه <bdi data-aging-metric></bdi> قبل و بعد</h4>
+                            <div class="aging-row">
+                                <button type="button" class="btn btn-secondary btn-sm" id="aging-compare-prev">قبلی</button>
+                                <span id="aging-compare-state" class="form-hint" aria-live="polite"></span>
+                                <button type="button" class="btn btn-secondary btn-sm" id="aging-compare-next">بعدی</button>
+                            </div>
+                        </div>
+                        <div class="aging-chart-host"></div><div class="aging-chart-footer"></div>
+                    </article>
+                    <article class="aging-card aging-chart" data-chart="distribution">
+                        <div class="aging-row aging-between"><h4>توزیع تغییر <bdi data-aging-metric></bdi></h4>
+                            <div class="aging-row">
+                                <label class="aging-inline" id="aging-box-group" hidden>گروه‌بندی <select id="aging-group-by"><option value="FURNACE">کوره</option><option value="PROJECT">پروژه</option><option value="DURATION">مدت</option><option value="STAGE">مرحله</option><option value="OPERATION">نوع عملیات</option></select></label>
+                                <div class="aging-segments" id="aging-distribution" aria-label="نوع نمودار توزیع">
+                                    <button type="button" data-distribution="histogram" aria-pressed="true">هیستوگرام</button>
+                                    <button type="button" data-distribution="box" aria-pressed="false">جعبه‌ای</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="aging-chart-host"></div><div class="aging-chart-footer"></div>
+                    </article>
+                </div>
+
+                <section class="aging-card aging-report-table" aria-labelledby="aging-table-title">
+                    <div class="aging-row aging-between">
+                        <div><h3 id="aging-table-title">جدول گزارش تحلیلی</h3><span class="form-hint" id="aging-table-count" aria-live="polite"></span></div>
+                        <div class="aging-row">
+                            <details class="aging-popover"><summary>ستون‌ها</summary><div id="aging-columns" class="aging-card aging-popover-body"></div></details>
+                            <button type="button" class="btn btn-secondary btn-sm" id="aging-export">خروجی CSV</button>
+                        </div>
+                    </div>
+                    <div class="table-container aging-table-scroll" tabindex="0" role="region" aria-label="جدول نوبت‌های معتبر">
+                        <table class="data-table"><thead id="aging-table-head"></thead><tbody id="aging-table-body"></tbody></table>
+                    </div>
+                    <div class="aging-row aging-between aging-table-actions">
+                        <label class="aging-inline">تعداد در صفحه <select id="aging-page-size"><option selected>10</option><option>25</option><option>50</option><option>100</option></select></label>
+                        <div class="aging-row">
+                            <button type="button" class="btn btn-secondary btn-sm" id="aging-prev">قبلی</button>
+                            <span class="form-hint" id="aging-page-label"></span>
+                            <button type="button" class="btn btn-secondary btn-sm" id="aging-next">بعدی</button>
+                        </div>
+                    </div>
+                </section>
+                <div class="aging-tooltip" id="aging-tooltip" role="tooltip" hidden></div>
+            </div>
+        </section>
+
         <section id="spectrometry-section" class="content-section" aria-labelledby="spectrometry-title" dir="rtl">
             <div class="section-header spectrometry-heading">
                 <div>
@@ -1289,12 +1444,12 @@
 
     <script src="js/jalali.js?v=20261102-integrated"></script>
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
-    <script src="js/api.js?v=20261129-announcements"></script>
+    <script src="js/api.js?v=20261130-aging-analysis"></script>
 
-    <script src="js/auth.js?v=20261123-spectrometry"></script>
+    <script src="js/auth.js?v=20261130-aging-analysis"></script>
 
-    <script src="js/app.js?v=20261123-spectrometry"></script>
-    <script src="js/dashboard.js?v=20261123-spectrometry"></script>
+    <script src="js/app.js?v=20261130-aging-analysis"></script>
+    <script src="js/dashboard.js?v=20261130-aging-analysis"></script>
     <script src="js/production-line-changes.js?v=1"></script>
     <script src="js/projects.js?v=20261128-production-line-changes"></script>
     <script src="js/pieces.js?v=20261108-unified-correction"></script>
@@ -1315,6 +1470,8 @@
     <script src="js/tensile-trend-report.js?v=20261129-q-trend"></script>
     <script src="js/spectrometry-charts.js?v=2"></script>
     <script src="js/spectrometry.js?v=2"></script>
+    <script src="js/aging-charts.js?v=1"></script>
+    <script src="js/aging-analysis.js?v=1"></script>
     <script src="js/production-flow.js?v=20261102-integrated"></script>
     <script src="js/tracking.js?v=20261129-uicons"></script>
     <script src="js/notifications.js?v=20261129-announcements"></script>
