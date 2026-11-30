@@ -47,6 +47,7 @@ public enum Permission {
     MANAGE_MELT_MATERIALS("مدیریت کاتالوگ مواد ذوب"),
     ASSIGN_MELT_OPERATOR("تخصیص اپراتور ذوب"),
     APPROVE_MELT_PASSPORT("تأیید شناسنامه ذوب"),
+    VIEW_AGING_ANALYSIS("مشاهده تحلیل پیرسازی"),
     VIEW_SPECTROMETRY("مشاهده کوانتومتری"),
     CREATE_SPECTROMETRY_TEST("ثبت آزمون کوانتومتری"),
     EDIT_SPECTROMETRY_TEST("ویرایش آزمون کوانتومتری"),

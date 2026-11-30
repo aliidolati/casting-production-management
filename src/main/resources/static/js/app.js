@@ -20,6 +20,9 @@ function showSection(sectionId) {
             document.getElementById("spectrometry-section")?.classList.contains("active")) {
         closeSpectrometryPage();
     }
+    if (sectionId !== "aging-analysis-section" && document.getElementById("aging-analysis-section")?.classList.contains("active")) {
+        AgingAnalysis.close();
+    }
     document.querySelectorAll(".content-section").forEach((el) => el.classList.remove("active"));
     document.getElementById(sectionId).classList.add("active");
 }
@@ -343,6 +346,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 loadDashboard();
             } else if (section === "spectrometry") {
                 openSpectrometryPage();
+            } else if (section === "aging-analysis") {
+                AgingAnalysis.open();
             } else if (section === "projects") {
                 showSection("projects-section");
                 loadProjects();

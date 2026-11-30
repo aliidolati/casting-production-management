@@ -828,6 +828,11 @@ document.addEventListener("DOMContentLoaded", () => {
         openSpectrometryPage();
     });
 
+    document.getElementById("btn-dashboard-aging-analysis")?.addEventListener("click", () => {
+        setReportsMenuOpen(false);
+        AgingAnalysis.open();
+    });
+
     initDefectReportUi();
     initOccupancyReportUi();
     initWeldingReportUi();

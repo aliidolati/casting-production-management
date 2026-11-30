@@ -1,0 +1,87 @@
+.aging [hidden] { display: none !important; }
+.aging { --aging-gap: 12px; }
+.aging h3, .aging h4, .aging p { margin-block: 0; }
+.aging h3 { font-size: 1.05rem; }
+.aging h4 { font-size: .99rem; }
+.aging-heading { display: flex; justify-content: space-between; align-items: end; gap: var(--aging-gap); margin-block-end: 18px; }
+.aging-heading .section-title { font-size: clamp(1.6rem, 3vw, 2.15rem); margin-block: .2rem; }
+.aging-breadcrumb { font-size: .8rem; color: var(--color-accent-text); }
+.aging-card { min-width: 0; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface); padding: 14px; }
+.aging-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.aging-between { justify-content: space-between; }
+.aging .btn { min-height: 38px; white-space: nowrap; }
+.aging .form-error, .aging > .form-hint { margin-block: 10px; }
+.aging-field-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px 12px; margin-block: 9px; }
+.aging-field-grid label, .aging-popover label { display: grid; gap: 4px; font-size: .81rem; font-weight: 500; color: var(--color-text-secondary); min-width: 0; }
+.aging :is(input:not([type="checkbox"]), select) { min-width: 0; width: 100%; margin: 0; height: 40px; padding: 0 9px; font: inherit; border-radius: 8px; border: 1px solid var(--color-input-border); color: var(--color-text); background: var(--color-input-bg); }
+.aging [inputmode="decimal"], .aging [inputmode="numeric"] { direction: ltr; text-align: right; }
+.aging .jalali-datepicker-editable input { padding-inline-end: 2rem; }
+.aging-filter-actions { padding-block-start: 10px; border-top: 1px solid var(--color-border-subtle); }
+.aging-check { display: inline-flex !important; align-items: center; gap: 6px; min-height: 38px; font-size: .82rem; color: var(--color-text-secondary); }
+.aging input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--color-accent-text); flex: none; }
+.aging-disclosure { margin-block: 7px; color: var(--color-text-secondary); font-size: .83rem; }
+.aging summary { cursor: pointer; color: var(--color-accent-text); font-weight: 650; }
+.aging-disclosure summary { min-height: 34px; padding-block: 5px; }
+.aging-disclosure ul { margin-block: 6px; padding-inline-start: 22px; }
+.aging-cards { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px; margin-block: var(--aging-gap); }
+.aging-kpi { padding: 10px; }
+.aging-kpi span { display: block; color: var(--color-text-secondary); font-size: .72rem; white-space: nowrap; }
+.aging-kpi strong { display: inline-block; font-size: clamp(1.25rem, 2.1vw, 1.65rem); line-height: 1.3; margin-block-start: 5px; }
+.aging-kpi small { margin-inline-start: 4px; color: var(--color-text-secondary); font-size: .68rem; }
+.aging-kpi:last-child { border-inline-start: 3px solid var(--color-danger); }
+.aging-kpi:last-child strong { color: var(--color-danger-text); }
+.aging-toolbar { margin-block: 12px 8px; }
+.aging #aging-chart-status { margin-block: 0 9px; }
+.aging #aging-chart-status:empty { display: none; }
+.aging-segments { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-hover); }
+.aging-segments button { padding: 6px 9px; min-height: 32px; border: 0; background: transparent; color: var(--color-text-secondary); border-radius: 6px; cursor: pointer; font: inherit; font-size: .79rem; white-space: nowrap; }
+.aging-segments button[aria-pressed="true"] { color: var(--color-accent-text); background: var(--color-accent-soft); font-weight: 700; }
+.aging-popover { position: relative; }
+.aging-popover summary { padding: 7px 10px; border: 1px solid var(--color-border-strong); border-radius: 8px; font-size: .8rem; background: var(--color-surface); white-space: nowrap; }
+.aging-popover-body { position: absolute; z-index: 20; inset-inline-end: 0; inset-block-start: calc(100% + 6px); min-width: 210px; max-width: min(290px, 85vw); box-shadow: var(--shadow-md); }
+.aging-popover-body :is(label, button) { margin-block-end: 5px; }
+.aging-popover-body label { color: var(--color-text); }
+.aging-charts { display: grid; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: var(--aging-gap); }
+.aging-wide { grid-column: 1 / -1; }
+.aging-chart-host { display: grid; align-items: center; min-height: 210px; margin-block-start: 6px; }
+.aging-chart-svg { display: block; width: 100%; height: auto; overflow: hidden; direction: ltr; }
+.aging-chart-svg text { font-family: Vazirmatn, sans-serif; font-size: 13px; fill: var(--chart-label); direction: ltr; unicode-bidi: isolate; }
+.aging-chart-svg .grid { stroke: var(--chart-grid); }
+.aging-chart-svg .zero { stroke: var(--chart-axis); stroke-dasharray: 4 4; }
+.aging-chart-svg .aging-hit { cursor: pointer; outline: none; }
+.aging-chart-svg .aging-hit:focus-visible { stroke: var(--color-text-primary); stroke-width: 3; }
+.aging-chart-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; padding-block-start: 7px; border-top: 1px solid var(--color-border-subtle); min-height: 32px; font-size: .75rem; color: var(--color-text-secondary); }
+.aging-legend { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.aging-legend i { width: 9px; height: 9px; background: var(--aging-key); border-radius: 50%; }
+.aging-legend i.diamond { transform: rotate(45deg); border-radius: 0; width: 7px; height: 7px; }
+.aging-legend i.line { width: 17px; height: 0; background: transparent; border-radius: 0; border-top: 2px solid var(--aging-key); }
+.aging-legend i.dashed { border-top-style: dashed; }
+.aging-inline { display: inline-flex; align-items: center; gap: 6px; font-size: .76rem; white-space: nowrap; }
+.aging-inline select { width: auto; min-height: 32px; height: 32px; }
+.aging-report-table { margin-block-start: var(--aging-gap); }
+.aging-table-scroll { overflow: auto; margin-block: 9px; border: 1px solid var(--color-border); border-radius: 8px; }
+.aging-table-scroll table { width: 100%; white-space: nowrap; font-size: .8rem; }
+.aging-table-scroll :is(th, td) { padding: .48rem .6rem; }
+.aging-table-scroll th button { background: transparent; border: 0; padding: 3px 1px; color: inherit; font: inherit; cursor: pointer; }
+.aging-table-scroll td .btn-link { border: 0; background: none; color: var(--color-accent-text); padding: 4px; cursor: pointer; font: inherit; font-weight: 600; }
+.aging-table-scroll td .btn-link:hover { text-decoration: underline; }
+.aging-table-scroll tr[data-status="UNUSUAL"] td { background: var(--color-danger-soft); }
+.aging-status-UNUSUAL { color: var(--color-danger-text); font-weight: 700; }
+.aging-status-INSUFFICIENT { color: var(--color-text-secondary); }
+.aging-tooltip { position: fixed; z-index: 75; pointer-events: none; max-width: min(330px, calc(100vw - 20px)); border: 1px solid var(--color-border-strong); background: var(--color-surface-elevated); color: var(--color-text); border-radius: 10px; padding: 8px 11px; font-size: .77rem; box-shadow: var(--shadow-md); }
+.aging-tooltip dl, .aging-detail dl { margin: 5px 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+.aging-tooltip dd, .aging-detail dd { margin: 0; }
+.aging-detail .data-table { margin-block: 12px; }
+.aging :is(button, input, select, summary):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+@media (max-width: 1130px) {
+    .aging-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    .aging-field-grid, .aging-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .aging-charts { grid-template-columns: minmax(0, 1fr); }
+    .aging-heading { align-items: start; flex-direction: column; }
+    .aging-chart-host { min-height: 180px; }
+    .aging-report-table .aging-row { align-items: start; }
+    .aging .btn, .aging-segments button, .aging-popover summary { min-height: 44px; }
+    .aging-popover-body { max-width: 230px; }
+}
