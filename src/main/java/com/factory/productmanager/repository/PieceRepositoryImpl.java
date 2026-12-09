@@ -99,6 +99,23 @@ public class PieceRepositoryImpl implements PieceRepositoryCustom {
         Join<PieceDefinition, Project> project = definition.join("project", JoinType.INNER);
 
         List<Predicate> predicates = new ArrayList<>();
+        if (filter.getWatchAccess() != null) {
+            var access = filter.getWatchAccess();
+            var subquery = query.subquery(Integer.class);
+            var watched = subquery.from(com.factory.productmanager.watch.WatchTarget.class);
+            var watch = subquery.from(com.factory.productmanager.watch.WatchDefinition.class);
+            List<Predicate> active = new ArrayList<>(List.of(
+                    cb.equal(watched.get("watchId"), watch.get("id")),
+                    cb.equal(watched.get("pieceId"), piece.get("id")),
+                    cb.isFalse(watched.get("completed")),
+                    cb.equal(watch.get("ownerId"), access.ownerId()),
+                    cb.equal(watch.get("status"), com.factory.productmanager.watch.WatchModel.Status.ACTIVE),
+                    cb.or(cb.isNull(watch.get("expiresAt")), cb.greaterThan(watch.get("expiresAt"), access.now()))));
+            if (!access.chemistry()) active.add(cb.notLike(watch.get("requiredGrants"), "%VIEW_SPECTROMETRY%"));
+            if (!access.aging()) active.add(cb.notLike(watch.get("requiredGrants"), "%VIEW_AGING_ANALYSIS%"));
+            subquery.select(cb.literal(1)).where(active.toArray(Predicate[]::new));
+            predicates.add(cb.exists(subquery));
+        }
         if (!filter.isIncludeArchived()) {
             predicates.add(cb.isNull(piece.get("archivedAt")));
         }

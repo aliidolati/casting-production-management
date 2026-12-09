@@ -12,7 +12,7 @@ import java.util.*;
 
 import static com.factory.productmanager.model.dto.AgingAnalysisDto.*;
 
-final class AgingPairs {
+public final class AgingPairs {
     static final MathContext DECIMALS = MathContext.DECIMAL128;
 
     private AgingPairs() {}
@@ -62,6 +62,11 @@ final class AgingPairs {
                     visitOperations, ordered, possibleVisits, visits, tests, includePrescribed));
         }
         return results;
+    }
+
+    public static List<Row> recordedPairs(List<PieceHeatTreatment> operations, List<TensileTest> tests,
+                                          List<PieceStageHistory> main, List<PieceSubStageHistory> sub) {
+        return match(operations, tests, main, sub, false).stream().map(Matched::row).filter(Objects::nonNull).toList();
     }
 
     private static List<Visit> visits(List<PieceStageHistory> main, List<PieceSubStageHistory> sub) {
@@ -180,7 +185,7 @@ final class AgingPairs {
         return tests.stream().filter(t -> t.getCreatedAt().isBefore(start)).reduce((left, right) -> right);
     }
 
-    static boolean isAging(PieceHeatTreatment operation) {
+    public static boolean isAging(PieceHeatTreatment operation) {
         return operation.getTensileDisposition() != null
                 && operation.getTensileDisposition().getNextStage() == TensileNextStage.AGING;
     }

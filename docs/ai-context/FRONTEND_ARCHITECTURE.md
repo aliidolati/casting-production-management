@@ -126,3 +126,7 @@ There is also `_flow-preview.html`, an auxiliary static preview file. It is not 
 7. **No automated browser coverage found:** Java tests do not validate DOM behavior, print layouts, charts, RTL, keyboard focus, or asset caching. Use the manual scenarios in [development guidelines](DEVELOPMENT_GUIDELINES.md) for future UI changes.
 
 JavaScript syntax checks during this review are recorded in the development document. No UI behavior or frontend code was changed.
+
+## پایش هوشمند قطعات
+
+نقاط ورود پروفایل، ردیابی و داشبورد از `smart-watch.js` و `smart-watch.css` استفاده می‌کنند. جزئیات قرارداد و تست مرورگر در [پایش هوشمند قطعات](SMART_WATCHLIST.md) آمده است.

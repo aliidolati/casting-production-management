@@ -155,6 +155,11 @@ function switchDashboardTab(tabId) {
 
     if (!reportParent) setReportsMenuOpen(false);
 
+    if (tabId === "smart-watch" && typeof loadSmartWatchDashboard === "function") {
+        loadSmartWatchDashboard();
+    }
+
+
     if (tabId === "tensile-quality-report" && typeof openTensileQualityReport === "function") {
         openTensileQualityReport();
     }
@@ -177,6 +182,11 @@ function toggleReportsMenu() {
 }
 
 function initDashboardReportsMenu() {
+    const watchTab = document.getElementById("dashboard-tab-btn-smart-watch");
+    if (watchTab && typeof watchIcon === "function" && !watchTab.querySelector("svg")) {
+        watchTab.insertAdjacentHTML("afterbegin", watchIcon("eye"));
+    }
+
     const reportsBtn = document.getElementById("dashboard-tab-btn-reports");
     reportsBtn?.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -202,6 +212,11 @@ function initDashboardReportsMenu() {
 }
 
 async function loadDashboard() {
+    if (typeof SmartWatchUI !== "undefined" && SmartWatchUI.restrictedDashboard) {
+        if (!hasPermission("VIEW_DASHBOARD")) return;
+        document.getElementById("dashboard-section")?.classList.remove("smart-watch-only");
+        SmartWatchUI.restrictedDashboard = false;
+    }
     // ویجت «وظایف من» مستقل از گزارش‌های داشبورد بارگذاری می‌شود تا خطای یکی دیگری را خراب نکند
     if (typeof loadMyTasksWidget === "function") loadMyTasksWidget();
     setDashboardLoading(true);

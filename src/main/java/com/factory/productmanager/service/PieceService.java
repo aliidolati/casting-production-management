@@ -1345,6 +1345,27 @@ public class PieceService {
             int size,
             boolean includeArchived
     ) {
+        return listTrackingPieces(keyword, pieceName, projectCode, stage, dateFrom, dateTo, radiographySubStage,
+                heatTreatmentSubStage, roughMachiningSubStage, sortBy, sortDir, page, size, includeArchived, null);
+    }
+
+    @Transactional(readOnly = true)
+    public TrackingPageResponse listTrackingPieces(
+            String keyword,
+            String pieceName,
+            String projectCode,
+            PieceStage stage,
+            LocalDate dateFrom,
+            LocalDate dateTo,
+            RadiographySubStage radiographySubStage,
+            HeatTreatmentSubStage heatTreatmentSubStage,
+            RoughMachiningSubStage roughMachiningSubStage,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size,
+            boolean includeArchived, com.factory.productmanager.watch.SmartWatchService.TrackingAccess watchAccess
+    ) {
         int safeSize = Math.min(100, Math.max(1, size));
         int safePage = Math.max(0, page);
         TrackingListFilter filter = trackingFilter(
@@ -1361,7 +1382,7 @@ public class PieceService {
                 sortDir,
                 true,
                 includeArchived
-        );
+        ).toBuilder().watchAccess(watchAccess).build();
         var idPage = pieceRepository.findTrackingPieceIds(
                 filter,
                 org.springframework.data.domain.PageRequest.of(safePage, safeSize)

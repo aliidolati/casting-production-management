@@ -23,6 +23,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PieceController {
 
+    private final com.factory.productmanager.watch.SmartWatchService smartWatches;
     private final PieceService pieceService;
 
     // ساخت قطعه‌ی جدید یک عملیات ساختاری است و فقط باید در اختیار مدیر باشد
@@ -357,7 +358,8 @@ public class PieceController {
             @RequestParam(required = false) String sortDir,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
-            @RequestParam(defaultValue = "false") boolean includeArchived
+            @RequestParam(defaultValue = "false") boolean includeArchived,
+            @RequestParam(defaultValue = "false") boolean watchedByMe, Authentication authentication
     ) {
         return ResponseEntity.ok(pieceService.listTrackingPieces(
                 q,
@@ -373,7 +375,7 @@ public class PieceController {
                 sortDir,
                 page,
                 size,
-                includeArchived
+                includeArchived, watchedByMe ? smartWatches.trackingAccess(authentication.getName()) : null
         ));
     }
 

@@ -65,6 +65,7 @@ const TrackingState = {
     loadSeq: 0,
     activeFilter: "all", // "all" یا یکی از کلیدهای STAGE_DEFINITIONS
     includeArchived: false,
+    watchedByMe: false,
     searchQuery: "", // عبارت جستجوی متنی
     searchDebounceTimer: null, // تایمر برای debounce جستجو
     pieceNameQuery: "",
@@ -83,6 +84,7 @@ function trackingListParams() {
     const params = {
         q: TrackingState.searchQuery,
         includeArchived: TrackingState.includeArchived,
+        watchedByMe: TrackingState.watchedByMe || undefined,
         pieceName: TrackingState.pieceNameQuery,
         projectCode: TrackingState.projectCodeQuery,
         dateFrom: TrackingState.dateFrom,
@@ -141,7 +143,7 @@ async function loadTracking(options = {}) {
     const backlog = document.getElementById("tracking-radiography-backlog");
     backlog.hidden = true;
     const tbody = document.getElementById("tracking-table-body");
-    showTableLoader(tbody, canUseBulkSelection() ? 7 : 6);
+    showTableLoader(tbody, (canUseBulkSelection() || typeof watchEye === "function") ? 7 : 6);
     try {
         const requests = [PieceAPI.listTracking(trackingListParams())];
         if (includeSummary) {
@@ -455,7 +457,7 @@ function renderTrackingTable() {
     updateTrackingSortHeaders();
 
     const filtered = getFilteredPieces();
-    const showBulk = canUseBulkSelection();
+    const showBulk = (canUseBulkSelection() || typeof watchEye === "function");
 
     // انتخاب‌های قبلی که دیگر در نتیجه‌ی فیلتر فعلی نیستند حذف می‌شوند تا انتخاب همیشه معتبر بماند
     const visibleIds = new Set(filtered.filter((p) => !p.archivedAt).map((p) => p.id));
@@ -489,7 +491,8 @@ function renderTrackingTable() {
             (p) => `
         <tr data-piece-id="${p.id}" class="${p.archivedAt ? "archived-piece-row" : ""}">
             ${showBulk ? `<td class="checkbox-cell"><input type="checkbox" class="row-select-checkbox" data-id="${p.id}" ${TrackingState.selectedPieceIds.has(p.id) ? "checked" : ""} ${p.archivedAt ? 'disabled aria-label="قطعه بایگانی‌شده"' : ""} /></td>` : ""}
-            <td>${p.pieceNumber}</td>
+            <td><span class="smart-watch-row-piece">${p.pieceNumber}${typeof watchEye === "function" ?
+                `<span data-watch-row="${p.id}">${watchEye(0, true)}</span>` : ""}</span></td>
             <td>${escapeHtml(p.pieceName)}</td>
             <td><span class="code-num">${escapeHtml(p.projectCode)}</span></td>
             <td>
@@ -525,6 +528,18 @@ function renderTrackingTable() {
     tbody.querySelectorAll("tr[data-piece-id]").forEach((row) => {
         row.addEventListener("click", () => openPieceProfile(row.dataset.pieceId));
     });
+
+    if (typeof watchEye === "function") {
+        const renderedRow = tbody.firstElementChild;
+        tbody.querySelectorAll("[data-watch-row]").forEach((slot) => {
+            slot.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const piece = filtered.find((candidate) => candidate.id === slot.dataset.watchRow);
+                openPieceWatches(piece, false);
+            });
+        });
+        hydrateWatchEyes(filtered, () => renderedRow?.isConnected);
+    }
 
     tbody.querySelectorAll(".row-select-checkbox").forEach((checkbox) => {
         // جلوگیری از باز شدن پروفایل قطعه هنگام کلیک روی چک‌باکس
@@ -633,7 +648,7 @@ function renderBulkActionsBar() {
     const bar = document.getElementById("bulk-actions-bar");
     if (!bar) return;
 
-    if (!canUseBulkSelection()) {
+    if (!(canUseBulkSelection() || typeof watchEye === "function")) {
         bar.style.display = "none";
         return;
     }
@@ -748,6 +763,16 @@ function fillBulkSelects(selectedPieces) {
 }
 
 function setupBulkActionsListeners() {
+    const watchBulk = document.getElementById("btn-bulk-smart-watch");
+    if (watchBulk && typeof watchIcon === "function") {
+        watchBulk.insertAdjacentHTML("afterbegin", watchIcon("eye"));
+        watchBulk.addEventListener("click", () => openSmartWatchEditor(getSelectedPieces()));
+    }
+    const watchedFilter = document.getElementById("tracking-watched-by-me");
+    watchedFilter?.addEventListener("change", () => {
+        TrackingState.watchedByMe = watchedFilter.checked;
+        loadTracking({ resetPage: true, includeSummary: false });
+    });
     const selectAllCheckbox = document.getElementById("select-all-checkbox");
     const stageSelect = document.getElementById("bulk-stage-select");
     const radiographySubstageSelect = document.getElementById("bulk-radiography-substage-select");
@@ -1101,6 +1126,7 @@ function renderPieceProfileModal(
         { size: "xl" }
     );
 
+    if (typeof attachWatchPieceHeader === "function") attachWatchPieceHeader(piece);
     attachDefectsSectionEvents(piece);
     attachWeldingMapIconEvents(piece);
     attachTensileIconEvents(piece);

@@ -126,7 +126,7 @@ function renderCurrentUser() {
 
     // ستون چک‌باکس و نوار عملیات دسته‌جمعی در ردیابی
     const selectAllTh = document.querySelector("#tracking-table thead .checkbox-cell");
-    if (selectAllTh) selectAllTh.style.display = canUseBulkSelection() ? "" : "none";
+    if (selectAllTh) selectAllTh.style.display = canUseBulkSelection() || typeof watchEye === "function" ? "" : "none";
     const bulkBar = document.getElementById("bulk-actions-bar");
     if (bulkBar && !canUseBulkSelection()) bulkBar.style.display = "none";
 

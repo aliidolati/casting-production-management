@@ -1,0 +1,127 @@
+.smart-watch-icon { inline-size: 19px; block-size: 19px; flex: none; vertical-align: middle; }
+.smart-watch-inline, .smart-watch-button, .smart-watch-row-piece {
+    display: inline-flex; gap: .45rem; align-items: center;
+}
+#dashboard-tab-btn-smart-watch { gap: .45rem; }
+#smart-watch-profile-action:not([hidden]) { display: inline-flex; margin-inline-start: auto; margin-inline-end: .6rem; }
+.smart-watch-eye, .smart-watch-icon-action {
+    display: inline-flex; align-items: center; justify-content: center; gap: .32rem;
+    min-inline-size: 44px; min-block-size: 44px; padding: 0 .45rem;
+    color: var(--color-text-secondary); background: var(--color-surface);
+    border: 1px solid var(--color-border-strong); border-radius: var(--radius-sm);
+    cursor: pointer; font: inherit; font-weight: 700;
+}
+.smart-watch-eye.is-watched { color: var(--color-accent-text); background: var(--color-accent-soft); }
+.smart-watch-eye.is-inline { min-inline-size: 32px; min-block-size: 32px; padding: 0; border-color: transparent; }
+.smart-watch-eye.is-inline .smart-watch-icon { inline-size: 17px; block-size: 17px; }
+.smart-watch-eye:hover, .smart-watch-icon-action:hover { background: var(--color-surface-hover); }
+.smart-watch-eye:focus-visible, .smart-watch-icon-action:focus-visible,
+.smart-watch-segment button:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 2px; }
+.smart-watch-dashboard h2 { font-size: 1.35rem; }
+.smart-watch-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .75rem; margin-block: 1rem; }
+.smart-watch-content, .smart-watch-stat {
+    border: 1px solid var(--color-border); border-radius: var(--radius); background: var(--color-surface);
+}
+.smart-watch-stat { display: flex; gap: .65rem; align-items: center; padding: .8rem; }
+.smart-watch-stat strong { display: block; font-size: 1.35rem; line-height: 1.3; }
+.smart-watch-stat small, .smart-watch-timeline small { display: block; color: var(--color-text-secondary); }
+.smart-watch-tile {
+    display: inline-grid; place-items: center; inline-size: 36px; block-size: 36px; flex: none;
+    color: var(--color-accent-text); background: var(--color-accent-soft); border-radius: var(--radius-sm);
+}
+.smart-watch-filters, .smart-watch-form-grid, .smart-watch-rule-fields {
+    display: grid; gap: .65rem; align-items: end;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+}
+.smart-watch-filters { padding: .9rem; border-block-end: 1px solid var(--color-border); }
+.smart-watch-content .table-wrap { margin: 0; border: 0; overflow-x: auto; }
+.smart-watch-table th { white-space: nowrap; }
+.smart-watch-table .smart-watch-rule-cell { min-inline-size: 10rem; max-inline-size: 18rem; overflow-wrap: anywhere; }
+.smart-watch-status {
+    display: inline-flex; gap: .4rem; align-items: center; border-radius: 999px; padding: .18rem .55rem;
+    white-space: nowrap; background: var(--color-surface-active); color: var(--color-text-secondary); font-size: .79rem;
+}
+.smart-watch-status::before { content: ""; inline-size: .42rem; block-size: .42rem; border-radius: 50%; background: currentColor; }
+.smart-watch-status[data-status=ACTIVE] { background: var(--color-accent-soft); color: var(--color-accent-text); }
+.smart-watch-status[data-status=COMPLETED] { background: var(--color-success-soft); color: var(--color-success-text); }
+.smart-watch-status[data-status=EXPIRED] { background: var(--color-warning-soft); color: var(--color-warning-text); }
+.smart-watch-primary { background: var(--gradient-primary); color: var(--color-text-on-accent); border-color: transparent; }
+.smart-watch-primary:hover { background: var(--gradient-primary-hover); color: var(--color-text-on-accent); }
+.smart-watch-field { display: grid; min-inline-size: 0; gap: .22rem; font-weight: 600; font-size: .84rem; }
+.smart-watch-field :is(input, select, textarea) {
+    inline-size: 100%; min-inline-size: 0; min-block-size: 40px; padding: .42rem .56rem;
+    background: var(--color-input-bg); color: var(--color-text-primary); font: inherit; font-weight: 400;
+    border: 1px solid var(--color-input-border); border-radius: var(--radius-sm);
+}
+.smart-watch-field [aria-invalid=true] { border-color: var(--color-danger); }
+.smart-watch-wide { width: min(94vw, 840px); max-width: min(94vw, 840px); }
+.smart-watch-editor, .smart-watch-detail { display: grid; gap: .85rem; }
+.smart-watch-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.smart-watch-fieldset { display: grid; min-inline-size: 0; gap: .45rem; border: 0; padding: 0; margin: 0; }
+.smart-watch-fieldset legend { font-weight: 700; font-size: .84rem; margin-block-end: .35rem; }
+.smart-watch-fieldset[hidden], .smart-watch-editor [hidden], #smart-watch-profile-action[hidden] { display: none; }
+.smart-watch-choices, .smart-watch-actions, .smart-watch-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.smart-watch-choices label {
+    display: inline-flex; align-items: center; gap: .35rem; padding: .42rem .55rem;
+    border: 1px solid var(--color-border); border-radius: var(--radius-sm); cursor: pointer; font-size: .82rem;
+}
+.smart-watch-choices input { accent-color: var(--color-accent); }
+.smart-watch-choices label:has(input:checked) { background: var(--color-accent-soft); color: var(--color-accent-text); }
+.smart-watch-search { display: flex; align-items: end; gap: .45rem; }
+.smart-watch-search label { flex: 1; }
+.smart-watch-target-head, .smart-watch-footer {
+    display: flex; justify-content: space-between; align-items: center; gap: .55rem; flex-wrap: wrap;
+}
+.smart-watch-footer { border-block-start: 1px solid var(--color-border); padding-block-start: .7rem; }
+.smart-watch-footer > div { display: flex; flex-wrap: wrap; gap: .4rem; }
+.smart-watch-footer > span { color: var(--color-text-secondary); font-size: .82rem; }
+.smart-watch-summary, .smart-watch-preview {
+    padding: .63rem .75rem; border-radius: var(--radius-sm); overflow-wrap: anywhere;
+}
+.smart-watch-summary { background: var(--color-accent-soft); color: var(--color-accent-text); }
+.smart-watch-preview { border: 1px solid var(--color-border); }
+.smart-watch-preview small, .smart-watch-rule-heading small {
+    padding: .12rem .45rem; border-radius: 999px; background: var(--color-surface-active); color: var(--color-text-secondary);
+}
+.smart-watch-rule-group {
+    display: grid; gap: .6rem; padding: .65rem; border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm); background: var(--color-surface-hover);
+}
+.smart-watch-rule-group .smart-watch-rule-group { border-inline-start: 3px solid var(--color-accent); }
+.smart-watch-rule { padding: .5rem; border: 1px solid var(--color-border); border-radius: var(--radius-sm); background: var(--color-surface); }
+.smart-watch-rule-heading { display: flex; justify-content: space-between; align-items: center; min-block-size: 34px; }
+.smart-watch-icon-action { min-block-size: 34px; min-inline-size: 34px; }
+.smart-watch-rule-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr)); }
+.smart-watch-segment { display: inline-flex; gap: .18rem; padding: .17rem; background: var(--color-surface-active); border-radius: var(--radius-sm); }
+.smart-watch-segment button { padding: .32rem .48rem; border: 0; background: transparent; color: var(--color-text-primary);
+    border-radius: var(--radius-sm); font: inherit; font-size: .79rem; cursor: pointer; }
+.smart-watch-segment button[aria-pressed=true] { background: var(--color-surface); color: var(--color-accent-text); box-shadow: var(--shadow-border); }
+.smart-watch-definition { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: .6rem; margin: 0; }
+.smart-watch-definition dt, .smart-watch-progress small { color: var(--color-text-secondary); }
+.smart-watch-definition dd { margin: 0; }
+.smart-watch-progress { display: grid; gap: .35rem; padding: .6rem; background: var(--color-surface-hover); border-radius: var(--radius-sm); }
+.smart-watch-progress progress { inline-size: 100%; block-size: 10px; accent-color: var(--color-accent); }
+.smart-watch-existing, .smart-watch-timeline { display: grid; gap: .55rem; list-style: none; margin: .4rem 0; padding: 0; }
+.smart-watch-existing li { display: flex; align-items: center; gap: .45rem; }
+.smart-watch-timeline li { padding: .3rem .6rem; border-inline-start: 2px solid var(--color-accent); overflow-wrap: anywhere; }
+.smart-watch-empty { display: grid; justify-items: center; text-align: center; gap: .2rem; padding: 1.1rem; color: var(--color-text-secondary); }
+.smart-watch-skeleton { display: grid; gap: .7rem; padding: .8rem; }
+.smart-watch-skeleton i { display: block; block-size: 25px; background: var(--color-surface-active); border-radius: var(--radius-sm); }
+.smart-watch-skeleton i:last-child { inline-size: 70%; }
+.notification-item-icon[data-tone=smart-watch] { background: var(--color-accent-soft); color: var(--color-accent-text); }
+.notification-item-text.smart-watch-notice { white-space: normal; display: block; overflow-wrap: anywhere; }
+.smart-watch-notice-link { display: block; color: var(--color-accent-text); font-weight: 700; }
+@media (max-width: 720px) {
+    .smart-watch-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .smart-watch-form-grid { grid-template-columns: 1fr; }
+    .smart-watch-stat { padding: .55rem; }
+    .smart-watch-rule-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .smart-watch-eye, .smart-watch-icon-action { transition: background-color .17s ease, color .17s ease; }
+    .smart-watch-skeleton i { animation: smart-watch-loading 1.3s ease-in-out infinite alternate; }
+    @keyframes smart-watch-loading { from { opacity: .64; } to { opacity: 1; } }
+}
+.notification-item-body:where(a) { text-decoration: none; }
+.smart-watch-only > :not(#dashboard-nav, #dashboard-tab-smart-watch) { display: none; }
+.smart-watch-only #dashboard-nav .dashboard-tab:not([data-tab=smart-watch]) { display: none; }

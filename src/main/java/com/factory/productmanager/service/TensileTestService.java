@@ -287,7 +287,11 @@ public class TensileTestService {
      * پارامتری که آستانه ندارد نادیده گرفته می‌شود، ولی اگر آستانه دارد و مقدارش
      * وارد نشده، نتیجه ناقص محسوب می‌شود و تست برای بررسی دستی می‌ماند.
      */
-    private ThresholdEvaluation evaluateThresholds(TensileTest test, PieceDefinition definition) {
+    public static boolean meetsDefinedMinimums(TensileTest test) {
+        return evaluateThresholds(test, test.getPiece().getPieceDefinition()).passesCompletely();
+    }
+
+    private static ThresholdEvaluation evaluateThresholds(TensileTest test, PieceDefinition definition) {
         Set<String> failures = new LinkedHashSet<>();
         boolean anyThreshold = false;
         boolean anyMissingValue = false;

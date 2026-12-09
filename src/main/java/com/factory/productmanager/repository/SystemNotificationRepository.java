@@ -25,6 +25,11 @@ public interface SystemNotificationRepository extends JpaRepository<SystemNotifi
             (n.recipient.id = :userId OR
              (n.recipient IS NULL AND (:includeBroadcast = true OR
               n.type = com.factory.productmanager.model.entity.NotificationType.MANAGER_ANNOUNCEMENT)))
+            AND (n.type <> com.factory.productmanager.model.entity.NotificationType.SMART_WATCH_MATCHED
+              OR EXISTS (SELECT m.id FROM WatchMatch m WHERE m.notificationId = n.id
+                AND EXISTS (SELECT p.id FROM Piece p WHERE p.id = m.pieceId)
+                AND (:watchSpectrometry = true OR m.requiredGrants NOT LIKE '%VIEW_SPECTROMETRY%')
+                AND (:watchAging = true OR m.requiredGrants NOT LIKE '%VIEW_AGING_ANALYSIS%')))
             """;
 
     boolean existsByTensileTestId(UUID tensileTestId);
@@ -53,7 +58,8 @@ public interface SystemNotificationRepository extends JpaRepository<SystemNotifi
     List<SystemNotification> findVisibleForUser(
             @Param("userId") UUID userId,
             @Param("includeBroadcast") boolean includeBroadcast,
-            Pageable pageable
+            @Param("watchSpectrometry") boolean watchSpectrometry,
+            @Param("watchAging") boolean watchAging, Pageable pageable
     );
 
     @Query("SELECT COUNT(n) FROM SystemNotification n WHERE " + VISIBLE_TO_USER + """
@@ -62,7 +68,8 @@ public interface SystemNotificationRepository extends JpaRepository<SystemNotifi
                 WHERE r.notification = n AND r.user.id = :userId
               )
             """)
-    long countUnreadForUser(@Param("userId") UUID userId, @Param("includeBroadcast") boolean includeBroadcast);
+    long countUnreadForUser(@Param("userId") UUID userId, @Param("includeBroadcast") boolean includeBroadcast,
+            @Param("watchSpectrometry") boolean watchSpectrometry, @Param("watchAging") boolean watchAging);
 
     @Lock(LockModeType.PESSIMISTIC_READ)
     @Query("SELECT n FROM SystemNotification n WHERE " + VISIBLE_TO_USER + """
@@ -74,7 +81,8 @@ public interface SystemNotificationRepository extends JpaRepository<SystemNotifi
             """)
     List<SystemNotification> findUnreadForUser(
             @Param("userId") UUID userId,
-            @Param("includeBroadcast") boolean includeBroadcast
+            @Param("includeBroadcast") boolean includeBroadcast,
+            @Param("watchSpectrometry") boolean watchSpectrometry, @Param("watchAging") boolean watchAging
     );
 
     /** برای جلوگیری از اسپم: اعلان خوانده‌نشده‌ی هم‌نوع برای همین گیرنده و وظیفه (جدیدترین اول) */

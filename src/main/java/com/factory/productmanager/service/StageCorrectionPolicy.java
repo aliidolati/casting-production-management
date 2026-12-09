@@ -31,6 +31,12 @@ public class StageCorrectionPolicy {
                 stage == PieceStage.HEAT_TREATMENT ? (heat == null ? HeatTreatmentSubStage.AWAITING_OPERATIONS : heat) : null,
                 stage == PieceStage.ROUGH_MACHINING ? (rough == null ? RoughMachiningSubStage.DEBURRING : rough) : null);
     }
+    public boolean isEarlier(PieceStage from, PieceStage to) {
+        int start = ROUTE.indexOf(from);
+        int target = ROUTE.indexOf(to);
+        return start >= 0 && target >= 0 && target < start;
+    }
+
     public boolean isNormal(Piece piece, StageCorrectionTarget target) {
         var move = transitions.forwardMove(piece);
         return move != null && target.equals(target(move.getStage(), move.getRadiographySubStage(), move.getHeatTreatmentSubStage(), move.getRoughMachiningSubStage()));

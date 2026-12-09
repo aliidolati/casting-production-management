@@ -66,6 +66,8 @@ function notificationAppearance(type) {
     switch (type) {
         case ANNOUNCEMENT_TYPE:
             return ["اعلان مدیر", "announcement", '<path d="M3 10v4h4l9 4V6l-9 4H3m4 4 2 5m10-11 2-2m-1 6h2m-3 4 2 2"/>'];
+        case "SMART_WATCH_MATCHED":
+            return ["پایش هوشمند", "smart-watch", '<path d="M2 12s3.7-6.5 10-6.5S22 12 22 12s-3.7 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.7"/>'];
         case "TENSILE_AUTO_APPROVED":
             return ["تأیید تست کشش", "success", '<circle cx="12" cy="12" r="8.5"/><path d="m8.5 12 2.5 2.5 4.5-5"/>'];
         case "TASK_DUE_TODAY":
@@ -93,20 +95,33 @@ function renderNotificationList() {
     list.innerHTML = items.map((item) => {
         const [title, tone, icon] = notificationAppearance(item.type);
         const id = escapeHtml(item.id);
+        const watch = item.watch;
+        const link = watch?.pieceLink && /^#\/pieces\/[0-9a-f-]{36}$/i.test(watch.pieceLink) ? watch.pieceLink : "";
+        const itemTag = link ? "a" : "button";
+        const itemAttributes = link ? `href="${escapeHtml(link)}"` : 'type="button"';
+        const watchBody = watch ? `<span class="notification-item-text smart-watch-notice">
+            <strong>${escapeHtml(watch.title)}</strong><br>
+            قطعه ${formatFaNumber(item.pieceNumber)} · ${escapeHtml(item.pieceName)} · <bdi>${escapeHtml(item.projectCode)}</bdi><br>
+            ${escapeHtml(watchConditionLabel(watch.condition))}
+            ${watch.before ? `<br>مقدار قبلی: ${escapeHtml(watchLocationLabel(watch.before))}` : ""}
+            ${watch.after ? `<br>مقدار جدید: ${escapeHtml(watchLocationLabel(watch.after))}` : ""}
+            <br>عامل: ${escapeHtml(watch.actor)} · اولویت ${escapeHtml(WATCH_PRIORITY[watch.priority] || "عادی")}
+            ${watch.endsWatch ? "<br>خاتمه‌یافته پس از تحقق شرط" : ""}</span>` : "";
         return `
             <div class="notification-item">
-                <button type="button" class="notification-item-body" data-notification-id="${id}">
+                <${itemTag} ${itemAttributes} class="notification-item-body" data-notification-id="${id}">
                     <span class="notification-item-icon" data-tone="${tone}" aria-hidden="true">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
                              stroke-linecap="round" stroke-linejoin="round">${icon}</svg>
                     </span>
                     <span class="notification-item-copy">
                         <span class="notification-item-title">${title}</span>
-                        <span class="notification-item-text">${escapeHtml(item.message)}</span>
+                        ${watchBody || `<span class="notification-item-text">${escapeHtml(item.message)}</span>`}
+                        ${item.type === "SMART_WATCH_MATCHED" && item.pieceId ? '<span class="smart-watch-notice-link">مشاهده پروفایل قطعه</span>' : ""}
                         <span class="notification-item-meta">${escapeHtml(formatDateTime(item.createdAt))}</span>
                     </span>
                     ${item.read ? "" : '<span class="notification-item-dot" aria-label="خوانده‌نشده"></span>'}
-                </button>
+                </${itemTag}>
                 <button type="button" class="notification-dismiss" data-notification-id="${id}"
                         title="پنهان کردن برای من" aria-label="پنهان کردن اعلان برای من">×</button>
             </div>`;
@@ -186,13 +201,18 @@ async function onNotificationItemClick(item) {
             await NotificationAPI.markRead(item.id);
             await refreshNotificationCenterAfterWrite();
         } catch (error) {
-            if (item.type === ANNOUNCEMENT_TYPE) showToast(error.message, "error");
+            if (item.type === ANNOUNCEMENT_TYPE || item.type === "SMART_WATCH_MATCHED") showToast(error.message, "error");
+            if (item.type === "SMART_WATCH_MATCHED") return;
         }
     }
 
     if (item.type === ANNOUNCEMENT_TYPE) return;
     if (item.taskId && typeof taskNavigate === "function") {
         taskNavigate(`#/tasks/${item.taskId}`);
+        return;
+    }
+    if (item.watch?.pieceLink && typeof taskNavigate === "function") {
+        taskNavigate(item.watch.pieceLink);
         return;
     }
     if (item.pieceId && typeof openPieceProfile === "function") {
@@ -346,7 +366,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     notificationElement("notification-list").addEventListener("click", (event) => {
-        const button = event.target.closest("button[data-notification-id]");
+        const button = event.target.closest("[data-notification-id]");
+        if (button?.tagName === "A") {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+        }
         if (!button) return;
         const item = NotificationCenterState.items.find((entry) => entry.id === button.dataset.notificationId);
         if (!item) return;

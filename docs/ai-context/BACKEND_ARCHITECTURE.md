@@ -166,3 +166,7 @@ These are source-confirmed observations with inferred consequences; they were no
 6. Heat-treatment routing appears in production policy, tensile aging/re-operation decisions, and welding returns. Logging a furnace operation is a separate concern and currently does not advance the stage.
 
 Preserve existing architecture until focused tests and an authorized implementation task establish the desired change. No fixes were applied during this review.
+
+## پایش هوشمند قطعات
+
+معماری رویداد، جداول افزایشی V49، قرارداد API و محدودیت‌های داده در [پایش هوشمند قطعات](SMART_WATCHLIST.md) مستند شده‌اند.

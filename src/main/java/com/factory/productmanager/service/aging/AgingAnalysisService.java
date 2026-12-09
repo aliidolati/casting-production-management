@@ -59,6 +59,24 @@ public class AgingAnalysisService {
                 .orElseThrow(() -> new ResourceNotFoundException("نوبت معتبر در گزارش پیدا نشد"));
     }
 
+    // The existing report clears its persistence context after each batch.
+    @Transactional(readOnly = true, propagation = org.springframework.transaction.annotation.Propagation.REQUIRES_NEW)
+    public Optional<Measure> unusualIncrease(Row pair, Metric metric) {
+        Filters filters = new Filters();
+        filters.setProjectCode(pair.projectCode());
+        filters.setPartName(pair.partName());
+        filters.setPieceNumber(pair.pieceNumber());
+        filters.setDateFrom(pair.date());
+        filters.setDateTo(pair.date());
+        filters.setIncludeArchived(true);
+        filters.setMetric(metric);
+        filters.setUnusualOnly(true);
+        return report(filters).rows().stream()
+                .filter(row -> row.operationId().equals(pair.operationId()))
+                .map(row -> row.measures().get(metric))
+                .filter(Objects::nonNull).filter(value -> value.delta().signum() > 0).findFirst();
+    }
+
     public void csv(OutputStream output, Filters filters, Sort sort, boolean ascending) throws IOException {
         var rows = sorted(report(filters).rows(), sort, ascending);
         var writer = new OutputStreamWriter(output, StandardCharsets.UTF_8);

@@ -201,3 +201,7 @@ Some scripts are conditional/idempotent; others unconditionally add/drop columns
 Entity indexes cover task assignee/creator/status/priority/deadline/project/piece and common composite deadline filters; collaboration task/time/author lookups; workflow piece/interpreter/status; version/workflow and event/workflow/time; notification recipient/time/task/dedupe. SQL adds further history/test-date indexes. Their presence in production is unverified, particularly SQL-only V27/V28 indexes.
 
 Future validation should use a disposable MySQL database with synthetic data to check empty bootstrap, upgrade from a representative schema, constraints/delete actions, indexes, MySQL collation/enum differences, and startup repair idempotency. Current H2 tests disable Flyway and do not validate this path. No database changes were made in this review.
+
+## V49 پایش هوشمند قطعات
+
+چهار جدول افزایشی برای تنظیمات، اهداف، تحقق و Outbox به اسکیما افزوده می‌شوند. جزئیات و مرزهای مهاجرت در [پایش هوشمند قطعات](SMART_WATCHLIST.md) آمده‌اند.

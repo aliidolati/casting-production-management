@@ -93,6 +93,8 @@ function openModal(title, bodyHtml, options = {}) {
     const overlay = document.getElementById("modal-overlay");
     rememberTrigger("mainTrigger", overlay);
     document.getElementById("modal-title").textContent = title;
+    const watchAction = document.getElementById("smart-watch-profile-action");
+    if (watchAction) watchAction.hidden = true;
     document.getElementById("modal-body").innerHTML = bodyHtml;
     const box = document.getElementById("modal-box");
     box.classList.toggle("modal-box-lg", options.size === "lg");
@@ -139,7 +141,7 @@ function closeNestedModal() {
     overlay.classList.remove("active");
     const body = document.getElementById("nested-modal-body");
     if (body) body.innerHTML = "";
-    document.getElementById("nested-modal-box")?.classList.remove("modal-box-sheet");
+    document.getElementById("nested-modal-box")?.classList.remove("modal-box-sheet", "smart-watch-wide");
     // Standalone confirmations also mark the main overlay inert; clear it before its next opening.
     document.getElementById("modal-overlay")?.removeAttribute("inert");
     restoreTrigger("nestedTrigger");

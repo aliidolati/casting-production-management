@@ -27,5 +27,6 @@ public enum NotificationType {
     RADIOGRAPHY_APPROVED,
 
     /** پیام عمومی ثبت‌شده توسط مدیر */
-    MANAGER_ANNOUNCEMENT
+    MANAGER_ANNOUNCEMENT,
+    SMART_WATCH_MATCHED
 }

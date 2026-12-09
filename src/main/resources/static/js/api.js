@@ -630,3 +630,17 @@ const WeldingMapMarkAPI = {
     create: (pieceId, data) => apiRequest(`/pieces/${pieceId}/welding-marks`, "POST", data),
     delete: (id) => apiRequest(`/welding-marks/${id}`, "DELETE"),
 };
+
+const SmartWatchAPI = {
+    catalog: () => apiRequest("/smart-watches/catalog"),
+    stats: () => apiRequest("/smart-watches/stats"),
+    counts: (ids) => apiRequest("/smart-watches/piece-counts", "POST", ids),
+    list: (filters = {}) => apiRequest("/smart-watches?" + new URLSearchParams(
+        Object.entries(filters).filter(([, value]) => value !== "" && value != null))),
+    create: (settings) => apiRequest("/smart-watches", "POST", settings),
+    update: (id, settings) => apiRequest(`/smart-watches/${id}`, "PUT", settings),
+    action: (id, action) => action === "delete"
+        ? apiRequest(`/smart-watches/${id}`, "DELETE")
+        : apiRequest(`/smart-watches/${id}/${action}`, "POST"),
+    history: (id, offset = 0) => apiRequest(`/smart-watches/${id}/history?offset=${offset}&limit=25`),
+};

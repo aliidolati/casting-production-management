@@ -40,6 +40,15 @@ function handleTaskRoute() {
         }
         return true;
     }
+    if (segs[0] === "pieces" && segs[1] && UUID_PATTERN.test(segs[1])) {
+        if (!document.querySelector(".content-section.active")) {
+            setActiveNavButton("tracking");
+            showSection("tracking-section");
+            loadTracking();
+        }
+        openPieceProfile(segs[1]);
+        return true;
+    }
     if (segs[0] === "profile" && segs[1] && UUID_PATTERN.test(segs[1])) {
         openProfile(segs[1]);
         return true;

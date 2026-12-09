@@ -15,6 +15,7 @@ import com.factory.productmanager.model.entity.SystemNotificationRead;
 import com.factory.productmanager.model.entity.TensileTest;
 import com.factory.productmanager.model.entity.TensileNextStage;
 import com.factory.productmanager.model.entity.User;
+import com.factory.productmanager.watch.WatchNotificationAccess;
 import com.factory.productmanager.repository.SystemNotificationReadRepository;
 import com.factory.productmanager.repository.SystemNotificationRepository;
 import com.factory.productmanager.repository.TensileTestRepository;
@@ -48,6 +49,7 @@ public class NotificationService {
     private static final int DEFAULT_LIMIT = 40;
     private static final int MAX_LIMIT = 100;
     private static final int ANNOUNCEMENTS_PAGE_SIZE = 10;
+    private final WatchNotificationAccess watchAccess;
     private final AtomicBoolean backfilled = new AtomicBoolean(false);
 
     private final SystemNotificationRepository notificationRepository;
@@ -128,18 +130,22 @@ public class NotificationService {
         boolean broadcast = canSeeBroadcast(user);
         int size = normalizeLimit(limit);
         List<SystemNotification> notifications =
-                notificationRepository.findVisibleForUser(user.getId(), broadcast, PageRequest.of(0, size));
+                notificationRepository.findVisibleForUser(user.getId(), broadcast, WatchNotificationAccess.canSeeSpectrometry(user),
+                        WatchNotificationAccess.canSeeAging(user), PageRequest.of(0, size));
         Set<UUID> readIds = readIdsFor(user.getId(), notifications.stream().map(SystemNotification::getId).toList());
         List<NotificationItemResponse> items = notifications.stream()
-                .map(n -> toItem(n, readIds.contains(n.getId())))
+                .map(n -> toItem(n, readIds.contains(n.getId()), user))
+                .filter(item -> item.getType() != NotificationType.SMART_WATCH_MATCHED || item.getWatch() != null)
                 .toList();
-        return new NotificationFeedResponse(notificationRepository.countUnreadForUser(user.getId(), broadcast), items);
+        return new NotificationFeedResponse(notificationRepository.countUnreadForUser(user.getId(), broadcast,
+                WatchNotificationAccess.canSeeSpectrometry(user), WatchNotificationAccess.canSeeAging(user)), items);
     }
 
     @Transactional(readOnly = true)
     public UnreadCountResponse unreadCountForUser(String username) {
         User user = findUser(username);
-        return new UnreadCountResponse(notificationRepository.countUnreadForUser(user.getId(), canSeeBroadcast(user)));
+        return new UnreadCountResponse(notificationRepository.countUnreadForUser(user.getId(), canSeeBroadcast(user),
+                WatchNotificationAccess.canSeeSpectrometry(user), WatchNotificationAccess.canSeeAging(user)));
     }
 
     public void markRead(UUID notificationId, String username) {
@@ -173,7 +179,8 @@ public class NotificationService {
 
     public void markAllRead(String username) {
         User user = findUser(username);
-        List<SystemNotification> unread = notificationRepository.findUnreadForUser(user.getId(), canSeeBroadcast(user));
+        List<SystemNotification> unread = notificationRepository.findUnreadForUser(user.getId(), canSeeBroadcast(user),
+                WatchNotificationAccess.canSeeSpectrometry(user), WatchNotificationAccess.canSeeAging(user));
         LocalDateTime now = LocalDateTime.now();
         for (SystemNotification notification : unread) {
             SystemNotificationRead read = new SystemNotificationRead();
@@ -233,13 +240,19 @@ public class NotificationService {
     }
 
     private NotificationItemResponse toItem(SystemNotification notification, boolean read) {
+        return toItem(notification, read, null);
+    }
+
+    private NotificationItemResponse toItem(SystemNotification notification, boolean read, User viewer) {
         Piece piece = notification.getPiece();
         TensileTest test = notification.getTensileTest();
-        return new NotificationItemResponse(
+        var match = notification.getType() == NotificationType.SMART_WATCH_MATCHED && viewer != null
+                ? watchAccess.visibleMatch(viewer, notification.getId()).orElse(null) : null;
+        var item = new NotificationItemResponse(
                 notification.getId(),
                 notification.getType(),
                 notification.getMessage(),
-                piece == null ? null : piece.getId(),
+                match != null ? match.getPieceId() : piece == null ? null : piece.getId(),
                 notification.getPieceName(),
                 notification.getPieceNumber(),
                 notification.getProjectCode(),
@@ -248,6 +261,8 @@ public class NotificationService {
                 notification.getCreatedAt(),
                 read
         );
+        if (match != null) item.setWatch(watchAccess.detail(match));
+        return item;
     }
 
     /** دسترسی به اعلان تأیید خودکار کشش. پیام عمومی مدیر برای همه قابل مشاهده است. */
@@ -267,7 +282,8 @@ public class NotificationService {
         boolean visible = recipient == null
                 ? notification.getType() == NotificationType.MANAGER_ANNOUNCEMENT || canSeeBroadcast(user)
                 : recipient.getId().equals(user.getId());
-        if (!visible) {
+        if (!visible || notification.getType() == NotificationType.SMART_WATCH_MATCHED
+                && watchAccess.visiblePiece(user, notification.getId()) == null) {
             throw new ResourceNotFoundException("اعلان پیدا نشد");
         }
         return notification;

@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="css/fonts.css?v=48">
     <link rel="stylesheet" href="css/tokens.css?v=1">
     <link rel="stylesheet" href="css/style.css?v=20261129-announcements">
+    <link rel="stylesheet" href="css/smart-watch.css?v=20261209-watch">
     <link rel="stylesheet" href="css/uicons.css?v=4">
     <link rel="stylesheet" href="css/theme-selector.css?v=1">
     <link rel="stylesheet" href="css/tasks.css?v=2">
@@ -163,6 +164,7 @@
                 <div class="dashboard-tabs" role="tablist" aria-label="بخش‌های داشبورد">
                     <button type="button" class="dashboard-tab active" role="tab" id="dashboard-tab-btn-overview" aria-selected="true" aria-controls="dashboard-tab-overview" data-tab="overview">نمای کلی</button>
                     <button type="button" class="dashboard-tab" role="tab" id="dashboard-tab-btn-alerts" aria-selected="false" aria-controls="dashboard-tab-alerts" data-tab="alerts">هشدارها</button>
+                    <button type="button" class="dashboard-tab" role="tab" id="dashboard-tab-btn-smart-watch" aria-selected="false" aria-controls="dashboard-tab-smart-watch" data-tab="smart-watch">پایش هوشمند</button>
                     <button type="button" class="dashboard-tab" id="dashboard-tab-btn-reports" aria-selected="false" aria-controls="dashboard-reports-menu" aria-haspopup="true" aria-expanded="false" data-tab="reports">گزارش‌ها</button>
                 </div>
                 <div class="dashboard-reports-menu hidden" id="dashboard-reports-menu" role="menu" aria-labelledby="dashboard-tab-btn-reports">
@@ -268,6 +270,8 @@
                     </div>
                 </div>
             </div>
+
+            <div class="dashboard-tab-panel" id="dashboard-tab-smart-watch" role="tabpanel" aria-labelledby="dashboard-tab-btn-smart-watch" hidden></div>
 
             <div class="dashboard-tab-panel" id="dashboard-tab-alerts" role="tabpanel" aria-labelledby="dashboard-tab-btn-alerts" hidden>
                 <div class="dashboard-filters dashboard-filters-primary">
@@ -1232,6 +1236,10 @@
                     <input type="checkbox" id="tracking-advanced-search" />
                     <span>جست و جوی پیشرفته</span>
                 </label>
+                <label class="inline-check" for="tracking-watched-by-me">
+                    <input type="checkbox" id="tracking-watched-by-me" />
+                    <span>قطعات تحت نظر من</span>
+                </label>
                 <div class="tracking-table-count" id="tracking-table-count">۰ قطعه</div>
             </div>
 
@@ -1255,6 +1263,7 @@
                     <button class="btn btn-secondary btn-sm" id="btn-bulk-apply-rough-machining-substage">تغییر زیرمرحله خشن‌تراشی</button>
                 </div>
                 <button class="btn btn-secondary btn-sm" id="btn-bulk-stage-correction" style="display: none;">اصلاح وضعیت دسته‌ای</button>
+                <button class="btn btn-secondary btn-sm smart-watch-button" id="btn-bulk-smart-watch" type="button">پایش هوشمند</button>
                 <button class="btn btn-secondary btn-sm" id="btn-bulk-clear-selection">لغو انتخاب</button>
             </div>
 
@@ -1421,6 +1430,7 @@
         <div class="modal-box" id="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title">
             <div class="modal-header">
                 <p id="modal-title">عنوان</p>
+                <span id="smart-watch-profile-action" hidden></span>
                 <button class="modal-close" id="modal-close" type="button" aria-label="بستن"><span aria-hidden="true">&times;</span></button>
             </div>
             <div class="modal-body" id="modal-body">
@@ -1444,12 +1454,12 @@
 
     <script src="js/jalali.js?v=20261102-integrated"></script>
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
-    <script src="js/api.js?v=20261130-aging-analysis"></script>
+    <script src="js/api.js?v=20261209-watch"></script>
 
-    <script src="js/auth.js?v=20261130-aging-analysis"></script>
+    <script src="js/auth.js?v=20261209-watch"></script>
 
-    <script src="js/app.js?v=20261130-aging-analysis"></script>
-    <script src="js/dashboard.js?v=20261130-aging-analysis"></script>
+    <script src="js/app.js?v=20261209-watch"></script>
+    <script src="js/dashboard.js?v=20261209-watch"></script>
     <script src="js/production-line-changes.js?v=1"></script>
     <script src="js/projects.js?v=20261128-production-line-changes"></script>
     <script src="js/pieces.js?v=20261108-unified-correction"></script>
@@ -1473,8 +1483,9 @@
     <script src="js/aging-charts.js?v=1"></script>
     <script src="js/aging-analysis.js?v=1"></script>
     <script src="js/production-flow.js?v=20261102-integrated"></script>
-    <script src="js/tracking.js?v=20261129-uicons"></script>
-    <script src="js/notifications.js?v=20261129-announcements"></script>
+    <script src="js/tracking.js?v=20261209-watch"></script>
+    <script src="js/smart-watch.js?v=20261209-watch"></script>
+    <script src="js/notifications.js?v=20261209-watch"></script>
     <script src="js/users.js?v=20261108-unified-correction"></script>
     <script src="js/tasks-common.js?v=20261102-integrated"></script>
     <script src="js/tasks.js?v=20261102-integrated"></script>
@@ -1486,7 +1497,7 @@
     <script src="js/operational-controls.js?v=20261102-integrated"></script>
 
 
-    <script src="js/task-router.js?v=20261102-integrated"></script>
+    <script src="js/task-router.js?v=20261209-watch"></script>
     <script src="js/theme-selector.js?v=20261102-integrated"></script>
 </body>
 </html>

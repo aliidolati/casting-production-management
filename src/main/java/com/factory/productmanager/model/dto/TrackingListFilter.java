@@ -25,4 +25,5 @@ public class TrackingListFilter {
     private final String sortDir;
     private final boolean includeStageAndSubstage;
     private final boolean includeArchived;
+    private final com.factory.productmanager.watch.SmartWatchService.TrackingAccess watchAccess;
 }
