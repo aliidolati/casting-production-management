@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="css/fonts.css?v=48">
     <link rel="stylesheet" href="css/tokens.css?v=1">
     <link rel="stylesheet" href="css/style.css?v=20261129-announcements">
+    <link rel="stylesheet" href="css/dashboard-experience.css?v=20261210-1">
     <link rel="stylesheet" href="css/smart-watch.css?v=20261209-watch">
     <link rel="stylesheet" href="css/uicons.css?v=4">
     <link rel="stylesheet" href="css/theme-selector.css?v=1">
@@ -165,19 +166,44 @@
                     <button type="button" class="dashboard-tab active" role="tab" id="dashboard-tab-btn-overview" aria-selected="true" aria-controls="dashboard-tab-overview" data-tab="overview">نمای کلی</button>
                     <button type="button" class="dashboard-tab" role="tab" id="dashboard-tab-btn-alerts" aria-selected="false" aria-controls="dashboard-tab-alerts" data-tab="alerts">هشدارها</button>
                     <button type="button" class="dashboard-tab" role="tab" id="dashboard-tab-btn-smart-watch" aria-selected="false" aria-controls="dashboard-tab-smart-watch" data-tab="smart-watch">پایش هوشمند</button>
-                    <button type="button" class="dashboard-tab" id="dashboard-tab-btn-reports" aria-selected="false" aria-controls="dashboard-reports-menu" aria-haspopup="true" aria-expanded="false" data-tab="reports">گزارش‌ها</button>
+                    <button type="button" class="dashboard-tab" role="tab" id="dashboard-tab-btn-reports" aria-selected="false" aria-controls="dashboard-tab-reports" data-tab="reports">گزارش‌ها</button>
                 </div>
-                <div class="dashboard-reports-menu hidden" id="dashboard-reports-menu" role="menu" aria-labelledby="dashboard-tab-btn-reports">
-                    <button type="button" class="dashboard-report-link" role="menuitem" id="btn-melt-register">شناسنامه‌های ذوب</button>
-                    <button type="button" class="dashboard-report-link" role="menuitem" data-tab="defect-report">گزارش عیوب</button>
-                    <button type="button" class="dashboard-report-link" role="menuitem" data-tab="occupancy-report">گزارش مراحل</button>
-                    <button type="button" class="dashboard-report-link hidden" role="menuitem" id="btn-dashboard-furnaces">کوره‌های عملیات حرارتی</button>
-                    <button type="button" class="dashboard-report-link" role="menuitem" data-tab="welding-report">گزارش جوشکاری</button>
-                    <button type="button" class="dashboard-report-link" role="menuitem" data-tab="scrap-report">گزارش قطعات اسقاطی</button>
-                    <button type="button" class="dashboard-report-link" role="menuitem" data-tab="tensile-quality-report">گزارش تست کشش</button>
-                    <button type="button" class="dashboard-report-link" role="menuitem" data-tab="tensile-trend-report">روند تست کشش</button>
-                    <button type="button" class="dashboard-report-link hidden" role="menuitem" id="btn-dashboard-spectrometry">کوانتومتری</button>
-                    <button type="button" class="dashboard-report-link hidden" role="menuitem" id="btn-dashboard-aging-analysis">تحلیل پیرسازی</button>
+            </div>
+
+            <div class="dashboard-tab-panel" id="dashboard-tab-reports" role="tabpanel" aria-labelledby="dashboard-tab-btn-reports" hidden>
+                <div class="report-hub">
+                    <header class="report-hub-header">
+                        <div><h3>مرکز گزارش‌ها</h3><p>دسترسی سریع به گزارش‌های تولید، کنترل کیفیت و تحلیل‌های مهندسی</p></div>
+                        <span id="report-hub-count" class="report-hub-count" aria-live="polite"></span>
+                    </header>
+                    <div class="report-hub-tools">
+                        <input type="search" class="report-hub-search" id="report-hub-search" aria-label="جست‌وجو در گزارش‌ها" placeholder="جست‌وجو در گزارش‌ها..." autocomplete="off">
+                        <div class="report-hub-filters" id="report-hub-filters" role="group" aria-label="دسته‌بندی گزارش‌ها">
+                            <button type="button" class="report-hub-filter" data-filter="all" aria-pressed="true">همه</button>
+                            <button type="button" class="report-hub-filter" data-filter="process" aria-pressed="false">تولید و فرایند</button>
+                            <button type="button" class="report-hub-filter" data-filter="inspection" aria-pressed="false">رادیوگرافی و تعمیرات</button>
+                            <button type="button" class="report-hub-filter" data-filter="metallurgy" aria-pressed="false">خواص مکانیکی و متالورژی</button>
+                            <button type="button" class="report-hub-filter" data-filter="scrap" aria-pressed="false">اسقاط و ضایعات</button>
+                            <button type="button" class="report-hub-filter" data-filter="favorites" aria-pressed="false">علاقه‌مندی‌ها</button>
+                        </div>
+                    </div>
+                    <section id="report-hub-recent" hidden>
+                        <h4>گزارش‌های اخیر</h4>
+                        <div class="report-hub-filters" id="report-hub-recent-list"></div>
+                    </section>
+                    <div class="dashboard-reports-menu" id="dashboard-reports-menu" aria-label="گزارش‌های سامانه">
+                    <button type="button" class="dashboard-report-link" id="btn-melt-register">شناسنامه‌های ذوب</button>
+                    <button type="button" class="dashboard-report-link" data-tab="defect-report">گزارش عیوب</button>
+                    <button type="button" class="dashboard-report-link" data-tab="occupancy-report">گزارش مراحل</button>
+                    <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-furnaces">کوره‌های عملیات حرارتی</button>
+                    <button type="button" class="dashboard-report-link" data-tab="welding-report">گزارش جوشکاری</button>
+                    <button type="button" class="dashboard-report-link" data-tab="scrap-report">گزارش قطعات اسقاطی</button>
+                    <button type="button" class="dashboard-report-link" data-tab="tensile-quality-report">گزارش تست کشش</button>
+                    <button type="button" class="dashboard-report-link" data-tab="tensile-trend-report">روند تست کشش</button>
+                    <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-spectrometry">کوانتومتری</button>
+                    <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-aging-analysis">تحلیل پیرسازی</button>
+                                    </div>
+                    <p id="report-hub-empty" role="status" hidden>گزارشی مطابق جست‌وجو و دسته‌بندی انتخاب‌شده یافت نشد.</p>
                 </div>
             </div>
 
@@ -1459,7 +1485,8 @@
     <script src="js/auth.js?v=20261209-watch"></script>
 
     <script src="js/app.js?v=20261209-watch"></script>
-    <script src="js/dashboard.js?v=20261209-watch"></script>
+    <script src="js/dashboard.js?v=20261210-hub"></script>
+    <script src="js/dashboard-experience.js?v=20261210-1"></script>
     <script src="js/production-line-changes.js?v=1"></script>
     <script src="js/projects.js?v=20261128-production-line-changes"></script>
     <script src="js/pieces.js?v=20261108-unified-correction"></script>

@@ -1,0 +1,146 @@
+/* Dashboard presentation only. All colors follow the active application theme. */
+.main-nav, #dashboard-nav .dashboard-tabs {
+    position: relative; isolation: isolate; border-radius: 16px;
+    background: var(--color-navbar-bg); border: 1px solid var(--color-border);
+}
+.main-nav .nav-btn, #dashboard-nav .dashboard-tab {
+    position: relative; z-index: 1; border-radius: 11px;
+    transition: color 150ms ease, background 150ms ease, transform 150ms ease;
+}
+.main-nav .nav-btn:hover:not(.active), #dashboard-nav .dashboard-tab:hover:not(.active) {
+    background: var(--color-surface-hover); transform: translateY(-1px);
+}
+.main-nav.has-motion-indicator .nav-btn.active,
+#dashboard-nav .dashboard-tabs.has-motion-indicator .dashboard-tab.active {
+    background: transparent; box-shadow: none; color: var(--color-text-on-accent);
+}
+.nav-motion-indicator {
+    position: absolute; pointer-events: none; z-index: 0;
+    top: 0; left: 0; border-radius: 11px; background: var(--gradient-primary);
+    box-shadow: var(--shadow-accent); opacity: 0;
+    transition: transform 250ms cubic-bezier(.2,.8,.2,1), width 250ms ease, height 250ms ease, opacity 120ms ease;
+}
+.nav-motion-indicator.is-visible { opacity: 1; }
+#dashboard-nav .dashboard-tab { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#dashboard-nav .dashboard-tab .dash-icon { width: 18px; height: 18px; flex: none; }
+#dashboard-section .dashboard-tab-panel.active { animation: dashboard-panel-enter 200ms ease-out both; }
+@keyframes dashboard-panel-enter { from { opacity: .35; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+#dashboard-section .stat-card, #dashboard-section .bottleneck-card {
+    border: 1px solid var(--color-border); border-radius: 16px;
+    box-shadow: var(--shadow-border); transform-style: flat; will-change: auto;
+    transition: box-shadow 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+#dashboard-section .stat-card:hover, #dashboard-section .bottleneck-card:hover {
+    transform: translateY(-2px); box-shadow: var(--shadow-md);
+    border-color: var(--color-border-strong);
+}
+#dashboard-section .stat-card-hero {
+    background: linear-gradient(135deg, var(--color-card-bg), var(--color-surface-hover));
+}
+#dashboard-section .stat-card-hero .stat-value { font-variant-numeric: tabular-nums; }
+#dashboard-section .dashboard-panel, #dashboard-section .alert-widget {
+    border: 1px solid var(--color-border); box-shadow: var(--shadow-border); border-radius: 16px;
+}
+#dashboard-section .dashboard-panel-title { letter-spacing: 0; }
+#dashboard-section .dashboard-nav { margin-bottom: 18px; }
+#dashboard-section .dashboard-nav .dashboard-tabs { padding: 6px; }
+#dashboard-section .dashboard-tabs .dashboard-tab { min-width: max-content; }
+#dashboard-section .report-hub { display: grid; gap: 18px; }
+#dashboard-section .report-hub-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 14px; padding: 20px; border: 1px solid var(--color-border);
+    border-radius: 18px; background: linear-gradient(125deg, var(--color-accent-soft), var(--color-surface) 65%);
+}
+.report-hub-header h3 { margin: 0 0 6px; font-size: 21px; }
+.report-hub-header p { margin: 0; color: var(--color-text-secondary); font-size: 13px; }
+.report-hub-count { color: var(--color-text-secondary); font-size: 13px; }
+.report-hub-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.report-hub-search {
+    flex: 1 1 260px; min-width: 0; width: auto; padding: 11px 14px;
+    border: 1px solid var(--color-input-border); border-radius: 12px;
+    background: var(--color-input-bg); color: var(--color-text-primary); font: inherit;
+}
+.report-hub-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.report-hub-filter {
+    border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface);
+    color: var(--color-text-secondary); padding: 9px 13px; font: inherit; cursor: pointer;
+}
+.report-hub-filter[aria-pressed=true] {
+    color: var(--color-accent-text); background: var(--color-accent-soft); border-color: var(--color-accent);
+}
+#dashboard-section #dashboard-reports-menu {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+    margin: 0; padding: 0; background: transparent; box-shadow: none;
+}
+.report-hub-group {
+    --report-accent: var(--color-accent); --report-soft: var(--color-accent-soft);
+    min-width: 0; padding: 15px; border-radius: 16px; border: 1px solid var(--color-border);
+    background: var(--color-surface); box-shadow: var(--shadow-border);
+}
+.report-hub-group[data-category=process] { --report-accent: var(--color-info); --report-soft: var(--color-info-soft); }
+.report-hub-group[data-category=inspection] { --report-accent: var(--color-teal); --report-soft: var(--color-teal-soft); }
+.report-hub-group[data-category=scrap] { --report-accent: var(--color-danger); --report-soft: var(--color-danger-soft); }
+.report-hub-group-head { display: flex; align-items: center; gap: 10px; margin-bottom: 13px; }
+.report-hub-group-head h4 { font-size: 15px; margin: 0; }
+.report-hub-group-head p { font-size: 12px; color: var(--color-text-secondary); margin: 4px 0 0; }
+.report-hub-group-head .report-icon { width: 36px; height: 36px; }
+.report-hub-items { display: grid; gap: 8px; }
+.report-hub-item {
+    display: flex; align-items: stretch; position: relative; min-width: 0;
+    border: 1px solid var(--color-border); border-radius: 12px; overflow: hidden;
+    background: var(--color-card-bg);
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+.report-hub-item:hover, .report-hub-item:focus-within { border-color: var(--report-accent); box-shadow: var(--shadow-border-hover); }
+#dashboard-section .report-hub-item .dashboard-report-link {
+    display: flex; flex: 1; min-width: 0; align-items: center; text-align: start; gap: 10px;
+    padding: 11px; border: 0; border-radius: 0; background: transparent; color: var(--color-text-primary);
+}
+#dashboard-section .report-hub-item .dashboard-report-link.hidden, .report-hub-item[hidden],
+.report-hub-group[hidden], #report-hub-empty[hidden], #report-hub-recent[hidden] { display: none !important; }
+.report-hub-item:hover { transform: translateY(-1px); }
+.report-icon {
+    flex: none; display: inline-grid; place-items: center; width: 42px; height: 42px;
+    background: var(--report-soft); color: var(--report-accent); border-radius: 10px;
+}
+.report-icon svg { width: 22px; height: 22px; }
+.report-icon .fi { font-size: 21px; }
+.report-hub-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.report-hub-copy strong { font-size: 13px; font-weight: 700; }
+.report-hub-copy small { color: var(--color-text-secondary); font-size: 12px; line-height: 1.65; }
+.report-hub-arrow { width: 15px; height: 15px; color: var(--color-text-muted); flex: none; }
+.report-hub-favorite { width: 44px; min-height: 44px; border: 0; border-inline-start: 1px solid var(--color-border-subtle); background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.report-hub-favorite svg { width: 19px; height: 19px; vertical-align: middle; }
+.report-hub-favorite[aria-pressed=true] { color: var(--color-warning); }
+.report-hub-favorite[aria-pressed=true] svg { fill: currentColor; }
+.report-hub-filter:focus-visible, .report-hub-favorite:focus-visible, .report-hub-item button:focus-visible, .report-hub-search:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+#report-hub-empty { text-align: center; padding: 30px 12px; color: var(--color-text-secondary); }
+.report-hub-back { margin-bottom: 12px; }
+#dashboard-section .dashboard-refresh-hint { display: inline-flex; align-items: center; gap: 6px; }
+#dashboard-section .dashboard-refresh-hint::before { content: ""; height: 7px; width: 7px; border-radius: 50%; background: var(--color-text-muted); }
+#dashboard-section .dashboard-refresh-hint[data-fresh=true]::before { background: var(--color-success); }
+@media (max-width: 760px) {
+    #dashboard-section #dashboard-reports-menu { grid-template-columns: minmax(0, 1fr); }
+    .report-hub-header { padding: 15px; }
+    .report-hub-tools { align-items: stretch; }
+    .report-hub-search { flex-basis: 100%; }
+    .report-hub-filters { flex: 1 1 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .main-nav .nav-btn, #dashboard-nav .dashboard-tab,
+    #dashboard-section .dashboard-tab-panel.active, #dashboard-section .stat-card,
+    #dashboard-section .bottleneck-card, .report-hub-item {
+        animation: none !important; transition: none !important; transform: none !important;
+    }
+    .nav-motion-indicator { transition: none !important; }
+}
+
+/* More breathing room for the report that contains the four engineering tools. */
+.report-hub-group[data-category=metallurgy] { grid-column: 1 / -1; }
+.report-hub-group[data-category=metallurgy] .report-hub-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-hub-group[data-category=scrap] { grid-column: 1 / -1; }
+#report-hub-recent h4 { margin: 0 0 8px; color: var(--color-text-secondary); font-size: 13px; }
+#dashboard-section .stat-card-hero .stat-value { display: inline-block; }
+@media (max-width: 760px) {
+    .report-hub-group[data-category=metallurgy] .report-hub-items { grid-template-columns: 1fr; }
+}
