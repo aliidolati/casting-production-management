@@ -211,7 +211,8 @@ function initDashboardMotion() {
                 indicator.classList.add("is-visible"); nav.classList.add("has-motion-indicator");
             });
         }
-        new MutationObserver(update).observe(nav, { subtree: true, attributes: true, attributeFilter: ["class", "hidden"] });
+        const observer = new MutationObserver(update);
+        nav.querySelectorAll(buttonSelector).forEach(button => observer.observe(button, { attributes: true, attributeFilter: ["class", "hidden"] }));
         if (typeof ResizeObserver === "function") {
             const resize = new ResizeObserver(update);
             resize.observe(nav); nav.querySelectorAll(buttonSelector).forEach(button => resize.observe(button));
