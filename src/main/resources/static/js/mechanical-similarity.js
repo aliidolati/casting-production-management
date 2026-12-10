@@ -17,12 +17,13 @@ const MechanicalSimilarity = (() => {
         if(by("status"))by("status").textContent="";
         if(by("target"))by("target").replaceChildren(new Option("ورود دستی مقادیر",""));
         if(by("search-status"))by("search-status").textContent="";
+        if(by("chart-note"))by("chart-note").textContent="";
         for(const k of ["uts","ys","el","hb"])if(by("value-"+k))by("value-"+k).value="";
     }
     async function load(){
         const token=++request;
         rows=[];groups=[];matches=[];targetId=null;page=0;
-        by("target").replaceChildren(new Option("ورود دستی مقادیر",""));by("search-status").textContent="";
+        by("target").replaceChildren(new Option("ورود دستی مقادیر",""));by("search-status").textContent="";by("chart-note").textContent="";
         for(const id of ["summary","groups","common","table","targets","chart","pager"])by(id).replaceChildren();
         by("status").textContent="در حال خواندن نتایج آزمون‌ها…";
         try{
@@ -40,7 +41,7 @@ const MechanicalSimilarity = (() => {
             includedHb=params.hb;rows=data.rows;by("status").textContent="تست‌های انتخاب‌شده: "+n(data.eligibleTests)+" · فاقد نمونه کامل: "+n(data.excludedTests);
             by("summary").textContent=n(rows.length)+" قطعه دارای داده معتبر";
             by("target").replaceChildren(new Option("ورود دستی مقادیر",""));
-            for(const r of rows)by("target").append(new Option(r.project+" / "+r.part+" / "+r.number+" · تست "+r.testIndex,r.pieceId));
+            for(const r of rows)by("target").append(new Option(r.project+" / "+r.definitionRow+" / "+r.part+" / "+r.number+" · تست "+r.testIndex,r.pieceId));
             by("targets").textContent=includedHb?"سختی HB در محاسبه لحاظ می‌شود.":"سختی HB در محاسبه لحاظ نمی‌شود.";
             by("hb-fields").hidden=!includedHb;
             recluster();
@@ -69,6 +70,7 @@ const MechanicalSimilarity = (() => {
     function active(){return mode==="similar"?matches:groups[selected]||[];}
     function chart(){
         const svg=by("chart");svg.replaceChildren();
+        by("chart-note").textContent="";
         if(!rows.length)return;
         const xKey=by("axis-x").value,yKey=by("axis-y").value;
         const xMin=Math.min(...rows.map(r=>r[xKey])),xMax=Math.max(...rows.map(r=>r[xKey]));
@@ -84,11 +86,16 @@ const MechanicalSimilarity = (() => {
         }
         svg.append(el("text",{x:400,y:310,"text-anchor":"middle",fill:"currentColor"},xKey.toUpperCase()),el("text",{x:65,y:22,fill:"currentColor"},yKey.toUpperCase()));
         const activeIds=new Set(active().map(r=>r.pieceId));
+        const stride=Math.max(1,Math.ceil(rows.length/2000));
+        let pointIndex=0, shown=0;
         groups.forEach((g,i)=>g.forEach(r=>{
+            if(pointIndex++%stride!==0)return;
+            shown++;
             const point=el("circle",{cx:xpos(r[xKey]),cy:ypos(r[yKey]),r:activeIds.has(r.pieceId)?4:2.6,fill:colors[i%colors.length],opacity:activeIds.has(r.pieceId)?".9":".23"});
-            point.append(el("title",{},r.project+" / "+r.part+" / "+r.number+" | UTS "+n(r.uts)+" | YS "+n(r.ys)+" | EL "+n(r.el)));
+            point.append(el("title",{},r.project+" / "+r.definitionRow+" / "+r.part+" / "+r.number+" | UTS "+n(r.uts)+" | YS "+n(r.ys)+" | EL "+n(r.el)));
             point.addEventListener("click",()=>openPieceProfile(r.pieceId));svg.append(point);
         }));
+        by("chart-note").textContent=shown<rows.length?"نمایش "+n(shown)+" نقطه از "+n(rows.length)+"؛ جدول و تحلیل شامل همه قطعات است.":"";
     }
     function render(){
         const container=by("groups");container.replaceChildren();
@@ -120,11 +127,11 @@ const MechanicalSimilarity = (() => {
     const batchText=b=>b?.length?b.map(x=>x.code+" ("+date(x.date)+(x.stage?"، "+x.stage:"")+")").join("، "):"—";
     function renderTable(){
         const g=active(),table=by("table");
-        table.innerHTML="<thead><tr><th>پروژه</th><th>نام قطعه</th><th>شماره</th><th>آزمون</th><th>UTS</th><th>YS</th><th>EL</th><th>HB</th><th>بچ ذوب</th><th>بچ کوره</th>"+(mode==="similar"?"<th>فاصله</th>":"")+"<th>پروفایل / مقایسه</th></tr></thead>";
+        table.innerHTML="<thead><tr><th>پروژه</th><th>نام قطعه</th><th>ردیف تعریف</th><th>شماره</th><th>آزمون</th><th>تعداد نمونه</th><th>UTS</th><th>YS</th><th>EL</th><th>HB</th><th>بچ ذوب</th><th>بچ کوره</th>"+(mode==="similar"?"<th>فاصله</th>":"")+"<th>پروفایل / مقایسه</th></tr></thead>";
         const body=document.createElement("tbody");
         for(const r of g.slice(page*size,(page+1)*size)){
             const tr=document.createElement("tr");
-            const vals=[r.project,r.part,r.number,r.testIndex+" · "+date(r.recordedAt),n(r.uts),n(r.ys),n(r.el),n(r.hb),batchText(r.melt),batchText(r.heat)];
+            const vals=[r.project,r.part,r.definitionRow,r.number,r.testIndex+" · "+date(r.recordedAt),n(r.samples),n(r.uts),n(r.ys),n(r.el),n(r.hb),batchText(r.melt),batchText(r.heat)];
             if(mode==="similar")vals.push(n(r.distance));
             for(const v of vals){const td=document.createElement("td");td.textContent=v;tr.append(td);}
             const actions=document.createElement("td");
@@ -140,9 +147,9 @@ const MechanicalSimilarity = (() => {
     }
     function csv(){
         const g=active();if(!g.length)return;
-        const quote=v=>{let s=String(v??"");if(/^[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
-        const header=["project","part","number","testIndex","recordedAt","UTS","YS","EL","HB","melt","heat","distance"];
-        const data=[header,...g.map(r=>[r.project,r.part,r.number,r.testIndex,r.recordedAt,r.uts,r.ys,r.el,r.hb,batchText(r.melt),batchText(r.heat),r.distance])].map(r=>r.map(quote).join(",")).join("\r\n");
+        const quote=v=>{let s=String(v??"");if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+        const header=["project","part","definitionRow","number","testIndex","recordedAt","samples","UTS","YS","EL","HB","melt","heat","distance"];
+        const data=[header,...g.map(r=>[r.project,r.part,r.definitionRow,r.number,r.testIndex,r.recordedAt,r.samples,r.uts,r.ys,r.el,r.hb,batchText(r.melt),batchText(r.heat),r.distance])].map(r=>r.map(quote).join(",")).join("\r\n");
         const url=URL.createObjectURL(new Blob(["\uFEFF",data],{type:"text/csv;charset=utf-8"}));
         const a=document.createElement("a");a.href=url;a.download="mechanical-similarity.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
