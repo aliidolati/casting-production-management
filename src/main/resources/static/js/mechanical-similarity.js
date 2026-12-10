@@ -15,15 +15,26 @@ const MechanicalSimilarity = (() => {
         request++;rows=[];groups=[];matches=[];targetId=null;page=0;selected=0;mode="groups";
         for(const id of ["summary","groups","common","table","targets","chart","pager"]) if(by(id))by(id).replaceChildren();
         if(by("status"))by("status").textContent="";
+        if(by("target"))by("target").replaceChildren(new Option("ورود دستی مقادیر",""));
+        if(by("search-status"))by("search-status").textContent="";
+        for(const k of ["uts","ys","el","hb"])if(by("value-"+k))by("value-"+k).value="";
     }
     async function load(){
         const token=++request;
         rows=[];groups=[];matches=[];targetId=null;page=0;
+        by("target").replaceChildren(new Option("ورود دستی مقادیر",""));by("search-status").textContent="";
         for(const id of ["summary","groups","common","table","targets","chart","pager"])by(id).replaceChildren();
         by("status").textContent="در حال خواندن نتایج آزمون‌ها…";
         try{
+            const toIso=id=>{
+                const raw=by(id).value.trim();
+                if(!raw)return "";
+                const day=parseJalaliDateInput(raw);
+                if(!day)throw new Error("تاریخ را به شکل سال/ماه/روز وارد کنید.");
+                return jalaliToGregorian(day.jy,day.jm,day.jd).map((part,i)=>String(part).padStart(i?2:4,"0")).join("-");
+            };
             const params={basis:by("basis").value,project:by("project").value.trim(),part:by("part").value.trim(),
-                from:by("from").value,to:by("to").value,archived:by("archived").checked,hb:by("hb").checked};
+                from:toIso("from"),to:toIso("to"),archived:by("archived").checked,hb:by("hb").checked};
             const data=await MechanicalSimilarityAPI.report(params);
             if(token!==request||!hasPermission("VIEW_DASHBOARD"))return;
             includedHb=params.hb;rows=data.rows;by("status").textContent="تست‌های انتخاب‌شده: "+n(data.eligibleTests)+" · فاقد نمونه کامل: "+n(data.excludedTests);
@@ -62,8 +73,8 @@ const MechanicalSimilarity = (() => {
         const xKey=by("axis-x").value,yKey=by("axis-y").value;
         const xMin=Math.min(...rows.map(r=>r[xKey])),xMax=Math.max(...rows.map(r=>r[xKey]));
         const yMin=Math.min(...rows.map(r=>r[yKey])),yMax=Math.max(...rows.map(r=>r[yKey]));
-        const xpos=v=>64+(xMax===xMin?.5:(v-xMin)/(xMax-xMin))*670;
-        const ypos=v=>270-(yMax===yMin?.5:(v-yMin)/(yMax-yMin))*230;
+        const xpos=v=>64+(xMax===xMin ? 0.5 :(v-xMin)/(xMax-xMin))*670;
+        const ypos=v=>270-(yMax===yMin ? 0.5 :(v-yMin)/(yMax-yMin))*230;
         function el(tag,attrs,content){const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(content!=null)e.textContent=content;return e;}
         for(let i=0;i<=4;i++){
             const x=64+i*167.5,y=270-i*57.5;
@@ -136,10 +147,11 @@ const MechanicalSimilarity = (() => {
         const a=document.createElement("a");a.href=url;a.download="mechanical-similarity.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     document.addEventListener("DOMContentLoaded",()=>{
+        attachPersianDatePicker(by("from"),{editable:true});attachPersianDatePicker(by("to"),{editable:true});
         by("apply").onclick=load;by("k").onchange=recluster;by("target").onchange=chooseTarget;by("search").onclick=search;
         for(const k of ["uts","ys","el","hb"])by("value-"+k).oninput=()=>{targetId=null;by("target").value="";};
         by("axis-x").onchange=chart;by("axis-y").onchange=chart;by("csv").onclick=csv;
-        by("back").onclick=()=>{showSection("dashboard-section");setActiveNavButton("dashboard");};
+        by("back").onclick=()=>document.getElementById("nav-btn-dashboard").click();
         document.getElementById("btn-dashboard-mechanical-similarity").addEventListener("click",open);
     });
     return {open,close};
