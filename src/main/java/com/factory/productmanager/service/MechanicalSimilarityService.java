@@ -3,10 +3,8 @@ package com.factory.productmanager.service;
 import com.factory.productmanager.model.entity.TensileTestStatus;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -27,7 +25,7 @@ public class MechanicalSimilarityService {
     public Result load(Basis basis, String project, String part, LocalDate from, LocalDate to,
                        boolean archived, boolean hb) {
         if (from != null && to != null && from.isAfter(to))
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid date range");
+            throw new IllegalArgumentException("تاریخ شروع نباید بعد از تاریخ پایان باشد");
         String where = " WHERE 1=1" +
                 (archived ? "" : " AND p.archivedAt IS NULL") +
                 (project == null || project.isBlank() ? "" : " AND lower(d.project.code)=:project") +
@@ -42,8 +40,7 @@ public class MechanicalSimilarityService {
         var countQuery = em.createQuery("SELECT count(t.id)" + root + where, Long.class);
         bind(countQuery, basis, project, part, from, to);
         long total = countQuery.getSingleResult();
-        if (total > 10000) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "Too many observations; narrow project or date filters (maximum 10000)");
+        if (total > 10000) throw new IllegalArgumentException("تعداد قطعات بیش از ۱۰٬۰۰۰ است؛ فیلتر پروژه یا تاریخ را محدود کنید");
         // Use the same complete samples for every selected metric. Never fill missing measurements with zero.
         String valid = "s.uts IS NOT NULL AND s.ys IS NOT NULL AND s.el IS NOT NULL"
                 + " AND s.uts > 0 AND s.ys > 0 AND s.el >= 0"
