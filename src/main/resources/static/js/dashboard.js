@@ -87,6 +87,7 @@ function showDashboardError(message) {
     if (message) {
         text.textContent = message;
         banner.classList.remove("hidden");
+        document.getElementById("dashboard-refresh-hint")?.removeAttribute("data-fresh");
     } else {
         banner.classList.add("hidden");
         text.textContent = "";
@@ -105,6 +106,7 @@ function updateDashboardLastUpdated() {
         minute: "2-digit",
     });
     el.textContent = `آخرین به‌روزرسانی: ${time}`;
+    document.getElementById("dashboard-refresh-hint")?.setAttribute("data-fresh", "true");
 }
 
 function renderDashboardFilterSummary() {
@@ -141,6 +143,7 @@ function switchDashboardTab(tabId) {
         const active = btn.dataset.tab === tabId || (reportParent && btn.dataset.tab === "reports");
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-selected", active ? "true" : "false");
+        btn.tabIndex = active ? 0 : -1;
     });
 
     document.querySelectorAll(".dashboard-report-link[data-tab]").forEach((btn) => {
@@ -153,7 +156,7 @@ function switchDashboardTab(tabId) {
         panel.hidden = !active;
     });
 
-    if (!reportParent) setReportsMenuOpen(false);
+    if (tabId === "reports" && typeof renderDashboardReportHub === "function") renderDashboardReportHub();
 
     if (tabId === "smart-watch" && typeof loadSmartWatchDashboard === "function") {
         loadSmartWatchDashboard();
@@ -168,46 +171,30 @@ function switchDashboardTab(tabId) {
     }
 }
 
+// Compatibility for existing report actions that used to close the dropdown.
+// The new report hub is a full tab; opening a modal must leave it in place.
 function setReportsMenuOpen(open) {
-    const menu = document.getElementById("dashboard-reports-menu");
-    const btn = document.getElementById("dashboard-tab-btn-reports");
-    if (menu) menu.classList.toggle("hidden", !open);
-    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
-}
-
-function toggleReportsMenu() {
-    const btn = document.getElementById("dashboard-tab-btn-reports");
-    const open = btn?.getAttribute("aria-expanded") === "true";
-    setReportsMenuOpen(!open);
+    if (open) switchDashboardTab("reports");
 }
 
 function initDashboardReportsMenu() {
-    const watchTab = document.getElementById("dashboard-tab-btn-smart-watch");
-    if (watchTab && typeof watchIcon === "function" && !watchTab.querySelector("svg")) {
-        watchTab.insertAdjacentHTML("afterbegin", watchIcon("eye"));
-    }
-
-    const reportsBtn = document.getElementById("dashboard-tab-btn-reports");
-    reportsBtn?.addEventListener("click", (e) => {
-        e.stopPropagation();
-        toggleReportsMenu();
-    });
-
+    if (typeof initDashboardReportHub === "function") initDashboardReportHub();
+    if (typeof initDashboardMotion === "function") initDashboardMotion();
     document.querySelectorAll(".dashboard-report-link[data-tab]").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            switchDashboardTab(btn.dataset.tab);
-            setReportsMenuOpen(false);
-        });
+        btn.addEventListener("click", () => switchDashboardTab(btn.dataset.tab));
     });
-
-    document.getElementById("btn-dashboard-furnaces")?.addEventListener("click", () => {
-        setReportsMenuOpen(false);
-    });
-
-    document.addEventListener("click", (e) => {
-        const wrap = document.getElementById("dashboard-nav");
-        if (wrap && !wrap.contains(e.target)) setReportsMenuOpen(false);
+    const tabs = document.querySelector("#dashboard-nav .dashboard-tabs");
+    tabs?.addEventListener("keydown", event => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        const buttons = [...tabs.querySelectorAll('[role="tab"]')].filter(btn => btn.getClientRects().length);
+        const index = buttons.indexOf(document.activeElement);
+        if (index < 0 || !buttons.length) return;
+        event.preventDefault();
+        const rtl = getComputedStyle(tabs).direction === "rtl";
+        let target = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+            : (index + (event.key === "ArrowLeft" ? (rtl ? 1 : -1) : (rtl ? -1 : 1)) + buttons.length) % buttons.length;
+        buttons[target].focus();
+        buttons[target].click();
     });
 }
 
@@ -746,7 +733,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 400);
 
     document.querySelectorAll(".dashboard-tab").forEach((btn) => {
-        if (btn.dataset.tab === "reports") return;
         btn.addEventListener("click", () => switchDashboardTab(btn.dataset.tab));
     });
     initDashboardReportsMenu();
