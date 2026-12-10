@@ -153,13 +153,14 @@ const MechanicalSimilarity = (() => {
         const url=URL.createObjectURL(new Blob(["\uFEFF",data],{type:"text/csv;charset=utf-8"}));
         const a=document.createElement("a");a.href=url;a.download="mechanical-similarity.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
-    document.addEventListener("DOMContentLoaded",()=>{
+    function init(){
         attachPersianDatePicker(by("from"),{editable:true});attachPersianDatePicker(by("to"),{editable:true});
         by("apply").onclick=load;by("k").onchange=recluster;by("target").onchange=chooseTarget;by("search").onclick=search;
         for(const k of ["uts","ys","el","hb"])by("value-"+k).oninput=()=>{targetId=null;by("target").value="";};
         by("axis-x").onchange=chart;by("axis-y").onchange=chart;by("csv").onclick=csv;
         by("back").onclick=()=>document.getElementById("nav-btn-dashboard").click();
         document.getElementById("btn-dashboard-mechanical-similarity").addEventListener("click",open);
-    });
-    return {open,close};
+    }
+    document.addEventListener("DOMContentLoaded",init);
+    return {open,close,init};
 })();
