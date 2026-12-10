@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="css/melt-passport.css?v=6">
     <link rel="stylesheet" href="css/spectrometry.css?v=2">
     <link rel="stylesheet" href="css/aging-analysis.css?v=1">
+    <link rel="stylesheet" href="css/mechanical-similarity.css?v=1">
     <link rel="stylesheet" href="css/production-line-changes.css?v=1">
     <!-- تم باید قبل از اولین رنگ‌آمیزی (هم‌زمان) اعمال شود تا صفحه چشمک نزند -->
     <script src="js/theme-definitions.js?v=20261102-integrated"></script>
@@ -202,6 +203,7 @@
                     <button type="button" class="dashboard-report-link" data-tab="tensile-trend-report">روند تست کشش</button>
                     <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-spectrometry">کوانتومتری</button>
                     <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-aging-analysis">تحلیل پیرسازی</button>
+                    <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-mechanical-similarity">تحلیل شباهت خواص مکانیکی</button>
                                     </div>
                     <p id="report-hub-empty" role="status" hidden>گزارشی مطابق جست‌وجو و دسته‌بندی انتخاب‌شده یافت نشد.</p>
                 </div>
@@ -814,6 +816,67 @@
                         </div>
                     </section>
                 </div>
+            </div>
+        </section>
+
+        <section id="mechanical-similarity-section" class="content-section ms" dir="rtl" aria-labelledby="ms-title">
+            <header class="ms-header">
+                <div><p class="ms-muted">داشبورد ‹ گزارش‌ها ‹ خواص مکانیکی و متالورژی</p>
+                    <h2 class="section-title" id="ms-title">تحلیل شباهت خواص مکانیکی</h2>
+                    <p class="ms-muted">کشف گروه‌های رفتاری، قطعات مشابه و سوابق مشترک ذوب و عملیات حرارتی</p></div>
+                <button type="button" class="btn btn-secondary btn-sm" id="ms-back">بازگشت به داشبورد</button>
+            </header>
+            <div class="ms-panel">
+                <h3>جامعه آماری و مبنای تحلیل</h3>
+                <div class="ms-filters">
+                    <label>کد پروژه<input id="ms-project" type="search" maxlength="255" placeholder="همه پروژه‌ها"></label>
+                    <label>نام دقیق قطعه<input id="ms-part" type="search" maxlength="255" placeholder="همه قطعات"></label>
+                    <label>از تاریخ ثبت آزمون<input id="ms-from" type="text"></label>
+                    <label>تا تاریخ ثبت آزمون<input id="ms-to" type="text"></label>
+                    <label>مبنای آزمون<select id="ms-basis"><option value="FIRST">اولین تست هر قطعه</option><option value="LAST">آخرین تست هر قطعه</option><option value="LAST_APPROVED">آخرین تست تأییدشده</option></select></label>
+                    <label>تعداد خوشه‌ها<select id="ms-k"><option>2</option><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+                    <label class="ms-check"><input id="ms-archived" type="checkbox" checked>قطعات بایگانی‌شده</label>
+                    <label class="ms-check"><input id="ms-hb" type="checkbox">لحاظ کردن HB</label>
+                    <button class="btn btn-primary" type="button" id="ms-apply">تحلیل داده‌ها</button>
+                </div>
+                <p class="ms-muted">در هر قطعه فقط آزمون انتخاب‌شده لحاظ می‌شود؛ تاریخ فیلتر، تاریخ ثبت همین آزمون است. میانگین نمونه‌های کامل، مبنای مقایسه است.</p>
+                <p id="ms-status" role="status" aria-live="polite"></p><strong id="ms-summary"></strong>
+            </div>
+            <div class="ms-panel">
+                <h3>خوشه‌بندی خواص مکانیکی</h3>
+                <p class="ms-muted">K-Means با استانداردسازی پارامترها؛ تعداد خوشه‌ها انتخابی است و نشان‌دهنده دسته‌بندی آماری، نه پذیرش کیفی است.</p>
+                <div class="ms-groups" id="ms-groups"></div>
+                <div class="ms-filters" style="margin-top:12px">
+                    <label>محور افقی<select id="ms-axis-x"><option value="el">EL (%)</option><option value="uts">UTS (MPa)</option><option value="ys">YS (MPa)</option></select></label>
+                    <label>محور عمودی<select id="ms-axis-y"><option value="ys">YS (MPa)</option><option value="uts">UTS (MPa)</option><option value="el">EL (%)</option></select></label>
+                </div>
+                <svg id="ms-chart" class="ms-chart" viewBox="0 0 760 320" role="img" aria-label="نمودار پراکندگی خوشه‌های خواص مکانیکی"></svg>
+            </div>
+            <div class="ms-panel">
+                <h3>پیدا کردن قطعات مشابه</h3>
+                <label>قطعه مرجع<select id="ms-target"><option value="">ورود دستی مقادیر</option></select></label>
+                <div class="ms-filters" style="margin-top:12px">
+                    <label>UTS (MPa)<input type="number" step="any" min="0" id="ms-value-uts"></label>
+                    <label>تلرانس UTS (±MPa)<input type="number" step="any" min="0.01" value="10" id="ms-tol-uts"></label>
+                    <label>YS (MPa)<input type="number" step="any" min="0" id="ms-value-ys"></label>
+                    <label>تلرانس YS (±MPa)<input type="number" step="any" min="0.01" value="10" id="ms-tol-ys"></label>
+                    <label>EL (%)<input type="number" step="any" min="0" id="ms-value-el"></label>
+                    <label>تلرانس EL (±درصدنقطه)<input type="number" step="any" min="0.01" value="0.5" id="ms-tol-el"></label>
+                    <div id="ms-hb-fields" hidden><label>HB<input type="number" step="any" min="0" id="ms-value-hb"></label>
+                    <label>تلرانس HB<input type="number" step="any" min="0.01" value="5" id="ms-tol-hb"></label></div>
+                    <button type="button" class="btn btn-primary" id="ms-search">جست‌وجوی مشابه‌ها</button>
+                </div>
+                <p class="ms-muted" id="ms-targets"></p><p id="ms-search-status" aria-live="polite"></p>
+            </div>
+            <div class="ms-panel">
+                <h3>وجوه اشتراک گروه یا نتایج جست‌وجو</h3>
+                <p class="ms-muted">فراوانی هر شناسه در گروه انتخابی در برابر کل جامعه فیلترشده؛ سوابق ثبت‌شده تا زمان ثبت آزمون. یک قطعه ممکن است چند بچ داشته باشد. داده ناقص به معنای نبود عملیات نیست و اشتراک به معنای رابطه علت و معلولی نیست.</p>
+                <div id="ms-common" class="ms-common"></div>
+            </div>
+            <div class="ms-panel">
+                <div class="ms-actions"><h3>قطعات عضو گروه یا نتایج مشابه</h3><button type="button" class="btn btn-secondary btn-sm" id="ms-csv">خروجی CSV</button></div>
+                <div class="ms-table-wrap"><table id="ms-table"></table></div>
+                <div id="ms-pager" class="ms-actions"></div>
             </div>
         </section>
 
@@ -1480,13 +1543,13 @@
 
     <script src="js/jalali.js?v=20261102-integrated"></script>
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
-    <script src="js/api.js?v=20261209-watch"></script>
+    <script src="js/api.js?v=20261210-similarity"></script>
 
-    <script src="js/auth.js?v=20261209-watch"></script>
+    <script src="js/auth.js?v=20261210-similarity"></script>
 
-    <script src="js/app.js?v=20261209-watch"></script>
+    <script src="js/app.js?v=20261210-similarity"></script>
     <script src="js/dashboard.js?v=20261210-hub"></script>
-    <script src="js/dashboard-experience.js?v=20261210-1"></script>
+    <script src="js/dashboard-experience.js?v=20261210-similarity"></script>
     <script src="js/production-line-changes.js?v=1"></script>
     <script src="js/projects.js?v=20261128-production-line-changes"></script>
     <script src="js/pieces.js?v=20261108-unified-correction"></script>
@@ -1509,6 +1572,8 @@
     <script src="js/spectrometry.js?v=2"></script>
     <script src="js/aging-charts.js?v=1"></script>
     <script src="js/aging-analysis.js?v=1"></script>
+    <script src="js/mechanical-similarity-math.js?v=1"></script>
+    <script src="js/mechanical-similarity.js?v=1"></script>
     <script src="js/production-flow.js?v=20261102-integrated"></script>
     <script src="js/tracking.js?v=20261209-watch"></script>
     <script src="js/smart-watch.js?v=20261209-watch"></script>
