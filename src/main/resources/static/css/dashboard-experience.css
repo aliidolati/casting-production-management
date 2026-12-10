@@ -107,9 +107,9 @@
 .report-icon .fi { font-size: 21px; }
 .report-hub-copy { display: grid; gap: 4px; flex: 1; min-width: 0; }
 .report-hub-copy strong { font-size: 13px; font-weight: 700; }
-.report-hub-copy small { color: var(--color-text-secondary); font-size: 11px; line-height: 1.65; }
+.report-hub-copy small { color: var(--color-text-secondary); font-size: 12px; line-height: 1.65; }
 .report-hub-arrow { width: 15px; height: 15px; color: var(--color-text-muted); flex: none; }
-.report-hub-favorite { width: 42px; border: 0; border-inline-start: 1px solid var(--color-border-subtle); background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.report-hub-favorite { width: 44px; min-height: 44px; border: 0; border-inline-start: 1px solid var(--color-border-subtle); background: transparent; color: var(--color-text-muted); cursor: pointer; }
 .report-hub-favorite svg { width: 19px; height: 19px; vertical-align: middle; }
 .report-hub-favorite[aria-pressed=true] { color: var(--color-warning); }
 .report-hub-favorite[aria-pressed=true] svg { fill: currentColor; }
@@ -127,10 +127,20 @@
     .report-hub-filters { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .nav-motion-indicator, .main-nav .nav-btn, #dashboard-nav .dashboard-tab,
+    .main-nav .nav-btn, #dashboard-nav .dashboard-tab,
     #dashboard-section .dashboard-tab-panel.active, #dashboard-section .stat-card,
     #dashboard-section .bottleneck-card, .report-hub-item {
         animation: none !important; transition: none !important; transform: none !important;
     }
     .nav-motion-indicator { transition: none !important; }
+}
+
+/* More breathing room for the report that contains the four engineering tools. */
+.report-hub-group[data-category=metallurgy] { grid-column: 1 / -1; }
+.report-hub-group[data-category=metallurgy] .report-hub-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.report-hub-group[data-category=scrap] { grid-column: 1 / -1; }
+#report-hub-recent h4 { margin: 0 0 8px; color: var(--color-text-secondary); font-size: 13px; }
+#dashboard-section .stat-card-hero .stat-value { display: inline-block; }
+@media (max-width: 760px) {
+    .report-hub-group[data-category=metallurgy] .report-hub-items { grid-template-columns: 1fr; }
 }
