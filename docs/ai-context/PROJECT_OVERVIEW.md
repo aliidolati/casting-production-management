@@ -1,5 +1,7 @@
 # Project overview
 
+[Mechanical similarity](MECHANICAL_SIMILARITY.md) describes the read-only tensile clustering, nearest-piece search and shared-batch report.
+
 [Aging analysis](AGING_ANALYSIS.md) describes the read-only report linking heat-treatment operations to surrounding tensile tests.
 
 Update 2026-11-28: The [production line change history](PRODUCTION_LINE_CHANGES.md) adds a project-scoped register of changes for existing pieces.
