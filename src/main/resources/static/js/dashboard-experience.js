@@ -205,8 +205,9 @@ function initDashboardMotion() {
                 }
                 const parent = nav.getBoundingClientRect(), rect = active.getBoundingClientRect();
                 // Physical left offsets keep the motion correct for RTL and horizontal scrolling.
-                indicator.style.left = (rect.left - parent.left - nav.clientLeft + nav.scrollLeft) + "px";
-                indicator.style.top = (rect.top - parent.top - nav.clientTop + nav.scrollTop) + "px";
+                const x = rect.left - parent.left - nav.clientLeft + nav.scrollLeft;
+                const y = rect.top - parent.top - nav.clientTop + nav.scrollTop;
+                indicator.style.transform = "translate3d(" + x + "px," + y + "px,0)";
                 indicator.style.width = rect.width + "px"; indicator.style.height = rect.height + "px";
                 indicator.classList.add("is-visible"); nav.classList.add("has-motion-indicator");
             });
