@@ -18,7 +18,7 @@ public class MechanicalSimilarityService {
     private final EntityManager em;
     public enum Basis { FIRST, LAST, LAST_APPROVED }
     public record Batch(String code, LocalDate date, String stage) {}
-    public record Row(UUID pieceId, UUID testId, String project, String part, Integer number,
+    public record Row(UUID pieceId, UUID testId, String project, String part, Integer number, Integer definitionRow,
                       Integer testIndex, LocalDateTime recordedAt, String status, long samples,
                       double uts, double ys, double el, Double hb, List<Batch> melt, List<Batch> heat) {}
     public record Result(long eligibleTests, long excludedTests, List<Row> rows) {}
@@ -50,9 +50,9 @@ public class MechanicalSimilarityService {
                 + (hb ? " AND s.hb IS NOT NULL AND s.hb > 0" : "");
         var query = em.createQuery("""
                 SELECT p.id,t.id,d.project.code,d.pieceName,p.pieceNumber,t.testIndex,
-                       t.createdAt,t.status,count(s.id),avg(s.uts),avg(s.ys),avg(s.el),avg(s.hb)
+                       t.createdAt,t.status,count(s.id),avg(s.uts),avg(s.ys),avg(s.el),avg(s.hb),d.rowNum
                 """ + root + " JOIN t.samples s" + where + " AND " + valid +
-                " GROUP BY p.id,t.id,d.project.code,d.pieceName,p.pieceNumber,t.testIndex,t.createdAt,t.status"
+                " GROUP BY p.id,t.id,d.project.code,d.pieceName,p.pieceNumber,t.testIndex,t.createdAt,t.status,d.rowNum"
                 + " ORDER BY p.id", Object[].class);
         bind(query, basis, project, part, from, to);
         var raw = query.getResultList();
@@ -71,7 +71,7 @@ public class MechanicalSimilarityService {
                     """,ids);
             for (var a : chunk) {
                 UUID id=(UUID)a[0]; LocalDateTime at=(LocalDateTime)a[6];
-                rows.add(new Row(id,(UUID)a[1],(String)a[2],(String)a[3],(Integer)a[4],(Integer)a[5],
+                rows.add(new Row(id,(UUID)a[1],(String)a[2],(String)a[3],(Integer)a[4],(Integer)a[13],(Integer)a[5],
                         at,a[7].toString(),((Number)a[8]).longValue(),((Number)a[9]).doubleValue(),
                         ((Number)a[10]).doubleValue(),((Number)a[11]).doubleValue(),
                         a[12]==null?null:((Number)a[12]).doubleValue(),
