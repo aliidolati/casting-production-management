@@ -37,7 +37,7 @@ const MechanicalSimilarityMath = (() => {
             .sort((a,b)=>a.distance-b.distance||String(a.pieceId).localeCompare(String(b.pieceId)));
     }
     function common(group, population, field) {
-        const values=r=>field==="project"?[r.project]:field==="part"?[r.project+" / "+r.part]:
+        const values=r=>field==="project"?[r.project]:field==="part"?[r.project+" / "+(r.definitionRow??"—")+" / "+r.part]:
             [...new Set((r[field]||[]).map(b=>b.code))];
         const count=rows=>{const counts=new Map();let known=0;for(const r of rows){const a=values(r).filter(Boolean);if(a.length)known++;for(const v of a)counts.set(v,(counts.get(v)||0)+1);}return {counts,known};};
         const g=count(group), p=count(population);
