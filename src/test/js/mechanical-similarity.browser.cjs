@@ -56,7 +56,7 @@ const { chromium } = require("playwright");
             label.style.cssText="font-size:13px;font-weight:600;color:var(--color-info-text)";
             document.querySelector(".ms-header>div").append(label);
         });
-        await page.locator("#btn-dashboard-mechanical-similarity").click({force:true});
+        await page.evaluate(()=>document.getElementById("btn-dashboard-mechanical-similarity").click());
         await page.locator(".ms-group").first().waitFor();
         assert.equal(await page.locator(".ms-group").count(),4);
         assert.equal(await page.locator("#ms-chart circle").count(),48);
