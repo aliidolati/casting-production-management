@@ -13,7 +13,8 @@ const ReportHubGroups = [
         ["tensile-quality-report", "clipboard", "نتایج و شاخص‌های تست کشش"],
         ["tensile-trend-report", "trend", "روند خواص مکانیکی و شاخص کیفیت Q"],
         ["btn-dashboard-spectrometry", "flask", "ثبت و تحلیل ترکیب شیمیایی"],
-        ["btn-dashboard-aging-analysis", "scatter", "تحلیل تغییر خواص پس از پیرسازی"]
+        ["btn-dashboard-aging-analysis", "scatter", "تحلیل تغییر خواص پس از پیرسازی"],
+        ["btn-dashboard-mechanical-similarity", "scatter", "خوشه‌بندی خواص، قطعات مشابه و سوابق مشترک بچ‌ها"]
     ] },
     { id: "scrap", title: "اسقاط و ضایعات", description: "سوابق قطعات اسقاط‌شده", icon: "archive", reports: [
         ["scrap-report", "archive", "گزارش قطعات اسقاطی"]

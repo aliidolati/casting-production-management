@@ -46,6 +46,10 @@ const MeltPassportAPI = {
     consumption: (filters) => apiRequest(`/melt-passports/consumption?${trackingQueryString(filters)}`),
 };
 
+const MechanicalSimilarityAPI = {
+    report: filters => apiRequest(`/mechanical-similarity?${trackingQueryString(filters)}`),
+};
+
 const AgingAnalysisAPI = {
     options: () => apiRequest("/aging-analysis/options"),
     summary: filters => apiRequest(`/aging-analysis/summary?${trackingQueryString(filters)}`),

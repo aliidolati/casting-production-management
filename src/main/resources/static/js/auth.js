@@ -50,6 +50,7 @@ function clearSession() {
 }
 
 function showLoginScreen(message) {
+    if (typeof MechanicalSimilarity !== "undefined") MechanicalSimilarity.close();
     if (document.getElementById("spectrometry-section")?.classList.contains("active")) {
         closeSpectrometryPage();
     }
@@ -85,6 +86,7 @@ const PERMISSION_BUTTONS = [
     { id: "nav-btn-dashboard", permission: "VIEW_DASHBOARD" },
     { id: "btn-dashboard-spectrometry", permission: "VIEW_SPECTROMETRY" },
     { id: "btn-dashboard-aging-analysis", permission: "VIEW_AGING_ANALYSIS" },
+    { id: "btn-dashboard-mechanical-similarity", permission: "VIEW_DASHBOARD" },
     { id: "nav-btn-users", permission: "VIEW_USERS" },
     { id: "btn-add-user", adminOnly: true },
     { id: "nav-btn-tasks-all", permission: "MANAGE_TASKS" },

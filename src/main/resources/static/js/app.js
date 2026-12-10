@@ -16,6 +16,9 @@ const AppState = {
    =========================== */
 
 function showSection(sectionId) {
+    if (sectionId !== "mechanical-similarity-section" && document.getElementById("mechanical-similarity-section")?.classList.contains("active")) {
+        MechanicalSimilarity.close();
+    }
     if (sectionId !== "spectrometry-section" &&
             document.getElementById("spectrometry-section")?.classList.contains("active")) {
         closeSpectrometryPage();
