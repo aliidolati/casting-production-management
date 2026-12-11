@@ -16,6 +16,7 @@ const AppState = {
    =========================== */
 
 function showSection(sectionId) {
+    if (sectionId !== "batch-quality-section" && document.getElementById("batch-quality-section")?.classList.contains("active")) BatchQuality.close();
     if (sectionId !== "mechanical-similarity-section" && document.getElementById("mechanical-similarity-section")?.classList.contains("active")) {
         MechanicalSimilarity.close();
     }

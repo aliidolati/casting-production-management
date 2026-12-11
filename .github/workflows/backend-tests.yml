@@ -66,5 +66,18 @@ jobs:
           path: target/mechanical-similarity-preview/*.png
           if-no-files-found: warn
           retention-days: 7
+      - name: Batch quality syntax, browser and synthetic preview
+        run: |
+          node --check src/main/resources/static/js/batch-quality.js
+          node --check src/main/resources/static/js/batch-quality-math.js
+          NODE_PATH="$PWD/target/browser-tools/node_modules" node src/test/js/batch-quality.browser.cjs
+      - name: Upload synthetic batch quality screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: batch-quality-preview
+          path: target/batch-quality-preview/*.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Drawing and deletion browser smoke test
         run: NODE_PATH="$PWD/target/browser-tools/node_modules" bash mvnw -B -ntp -Ddrawing.browser.enabled=true -Dtest=DrawingBrowserSmokeTest test

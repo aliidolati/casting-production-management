@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="css/spectrometry.css?v=2">
     <link rel="stylesheet" href="css/aging-analysis.css?v=1">
     <link rel="stylesheet" href="css/mechanical-similarity.css?v=2">
+    <link rel="stylesheet" href="css/batch-quality.css?v=1">
     <link rel="stylesheet" href="css/production-line-changes.css?v=1">
     <!-- تم باید قبل از اولین رنگ‌آمیزی (هم‌زمان) اعمال شود تا صفحه چشمک نزند -->
     <script src="js/theme-definitions.js?v=20261102-integrated"></script>
@@ -204,6 +205,7 @@
                     <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-spectrometry">کوانتومتری</button>
                     <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-aging-analysis">تحلیل پیرسازی</button>
                     <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-mechanical-similarity">تحلیل شباهت خواص مکانیکی</button>
+                    <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-batch-quality">تحلیل کیفیت بچ‌ها</button>
                                     </div>
                     <p id="report-hub-empty" role="status" hidden>گزارشی مطابق جست‌وجو و دسته‌بندی انتخاب‌شده یافت نشد.</p>
                 </div>
@@ -816,6 +818,68 @@
                         </div>
                     </section>
                 </div>
+            </div>
+        </section>
+
+        <section id="batch-quality-section" class="content-section bq" dir="rtl" aria-labelledby="bq-title">
+            <div class="bq-heading">
+                <div><p class="bq-muted">داشبورد ‹ گزارش‌ها ‹ خواص مکانیکی و متالورژی</p>
+                    <h2 class="section-title" id="bq-title">تحلیل کیفیت بچ‌ها</h2>
+                    <p class="bq-muted">مقایسه خواص مکانیکی، یکنواختی و وضعیت آزمون قطعات بر اساس سوابق ذوب و عملیات حرارتی</p></div>
+                <button type="button" class="btn btn-secondary btn-sm" id="bq-back">بازگشت به داشبورد</button>
+            </div>
+            <div class="bq-panel">
+                <h3>جامعه آماری</h3>
+                <div class="bq-filters">
+                    <label>کد پروژه<input type="search" id="bq-project" maxlength="255" placeholder="همه پروژه‌ها"></label>
+                    <label>نام دقیق قطعه<input type="search" id="bq-part" maxlength="255" placeholder="همه قطعات"></label>
+                    <label>از تاریخ ثبت آزمون<input type="text" id="bq-from"></label>
+                    <label>تا تاریخ ثبت آزمون<input type="text" id="bq-to"></label>
+                    <label>مبنای آزمون<select id="bq-basis"><option value="FIRST">اولین تست هر قطعه</option><option value="LAST">آخرین تست هر قطعه</option><option value="LAST_APPROVED">آخرین تست تأییدشده</option></select></label>
+                    <label class="bq-check"><input type="checkbox" id="bq-archived" checked>شامل قطعات بایگانی</label>
+                    <button type="button" id="bq-apply" class="btn btn-primary">تحلیل داده‌ها</button>
+                </div>
+                <p class="bq-muted">فیلتر تاریخ بر آزمون منتخب اعمال می‌شود. آخرین بچ دارای تاریخ فرایند پیش از یا هم‌روز آزمون، تنها در صورت ثبت به‌موقع و انتساب بدون ابهام، لحاظ می‌شود؛ ثبت دیرهنگام یا اصلاح سوابق می‌تواند پوشش را کاهش دهد.</p>
+                <p id="bq-status" role="status" aria-live="polite"></p>
+            </div>
+            <div class="bq-tabs" id="bq-tabs" role="group" aria-label="نوع تحلیل بچ">
+                <button type="button" class="btn btn-secondary" data-mode="melt" aria-pressed="true"><i class="fi fi-rr-flame" aria-hidden="true"></i> بچ‌های ذوب</button>
+                <button type="button" class="btn btn-secondary" data-mode="heat" aria-pressed="false"><i class="fi fi-rr-temperature-high" aria-hidden="true"></i> بچ‌های عملیات حرارتی</button>
+                <button type="button" class="btn btn-secondary" data-mode="pair" aria-pressed="false"><i class="fi fi-rr-apps" aria-hidden="true"></i> ترکیب ذوب و عملیات حرارتی</button>
+            </div>
+            <div class="bq-panel">
+                <div class="bq-filters">
+                    <label>پارامتر تحلیل<select id="bq-metric"><option value="ys">YS (MPa)</option><option value="uts">UTS (MPa)</option><option value="el">EL (%)</option><option value="hb">HB</option><option value="q">Q</option></select></label>
+                    <label>حداقل تعداد قطعه دارای پارامتر<select id="bq-min"><option value="0">همه بچ‌ها</option><option value="1" selected>۱</option><option value="3">۳</option><option value="5">۵</option><option value="10">۱۰</option><option value="20">۲۰</option></select></label>
+                    <label>مرحله آخر عملیات حرارتی<select id="bq-stage"><option value="">همه مراحل</option></select></label>
+                    <label>مرتب‌سازی نزولی<select id="bq-sort"><option value="count">تعداد قطعات</option><option value="mean">میانگین</option><option value="sd">انحراف معیار</option><option value="median">میانه</option></select></label>
+                </div>
+                <div class="bq-kpis" id="bq-overview" style="margin-top:14px"></div>
+                <p class="bq-muted" id="bq-coverage"></p>
+            </div>
+            <div class="bq-panel" id="bq-charts">
+                <h3>مقایسه بچ‌ها</h3>
+                <p class="bq-muted">میانگین هر پارامتر در سطح قطعه محاسبه می‌شود؛ نمودار جعبه‌ای شامل چارک‌ها، میانه، دامنه ۱٫۵ IQR و نقاط خارج از آن است. n تعداد قطعات دارای همان پارامتر است.</p>
+                <div class="bq-chart-grid">
+                    <div class="bq-chart-card"><h4>میانگین خواص مکانیکی</h4><svg id="bq-mean" role="group" aria-label="مقایسه میانگین بچ‌ها"></svg></div>
+                    <div class="bq-chart-card"><h4>پراکندگی و یکنواختی</h4><svg id="bq-box" role="group" aria-label="نمودار جعبه‌ای بچ‌ها"></svg></div>
+                </div>
+                <p class="bq-muted" id="bq-chart-note"></p>
+            </div>
+            <div class="bq-panel" id="bq-pair-panel" hidden>
+                <h3>ماتریس ترکیب شناسنامه ذوب و بچ عملیات حرارتی</h3>
+                <p class="bq-muted">هر خانه شامل میانگین و تعداد اندازه‌گیری معتبر است. خانه خالی یعنی داده منطبق با فیلتر موجود نیست. این ماتریس توصیفی است و اثر علّی یا اثر متقابل آماری را اثبات نمی‌کند.</p>
+                <div class="bq-scroll" id="bq-matrix"></div>
+                <p id="bq-matrix-legend" class="bq-muted"></p><div id="bq-matrix-pager" class="bq-actions"></div>
+            </div>
+            <div class="bq-panel">
+                <h3>فهرست بچ‌ها</h3>
+                <div class="bq-scroll" id="bq-group-table"></div><div class="bq-pager" id="bq-group-pager"></div>
+            </div>
+            <div class="bq-panel" id="bq-detail"></div>
+            <div class="bq-panel">
+                <div class="bq-actions"><h3>جزئیات قطعات بچ منتخب</h3><button class="btn btn-secondary btn-sm" type="button" id="bq-csv" disabled>خروجی CSV</button></div>
+                <div class="bq-scroll" id="bq-pieces"></div><div id="bq-pager" class="bq-pager"></div>
             </div>
         </section>
 
@@ -1544,13 +1608,13 @@
 
     <script src="js/jalali.js?v=20261102-integrated"></script>
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
-    <script src="js/api.js?v=20261210-similarity"></script>
+    <script src="js/api.js?v=20261211-batch-quality"></script>
 
-    <script src="js/auth.js?v=20261210-similarity"></script>
+    <script src="js/auth.js?v=20261211-batch-quality"></script>
 
-    <script src="js/app.js?v=20261210-similarity"></script>
+    <script src="js/app.js?v=20261211-batch-quality"></script>
     <script src="js/dashboard.js?v=20261210-hub"></script>
-    <script src="js/dashboard-experience.js?v=20261210-similarity"></script>
+    <script src="js/dashboard-experience.js?v=20261211-batch-quality"></script>
     <script src="js/production-line-changes.js?v=1"></script>
     <script src="js/projects.js?v=20261128-production-line-changes"></script>
     <script src="js/pieces.js?v=20261108-unified-correction"></script>
@@ -1575,6 +1639,8 @@
     <script src="js/aging-analysis.js?v=1"></script>
     <script src="js/mechanical-similarity-math.js?v=2"></script>
     <script src="js/mechanical-similarity.js?v=3"></script>
+    <script src="js/batch-quality-math.js?v=1"></script>
+    <script src="js/batch-quality.js?v=2"></script>
     <script src="js/production-flow.js?v=20261102-integrated"></script>
     <script src="js/tracking.js?v=20261209-watch"></script>
     <script src="js/smart-watch.js?v=20261209-watch"></script>
