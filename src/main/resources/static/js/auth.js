@@ -50,6 +50,7 @@ function clearSession() {
 }
 
 function showLoginScreen(message) {
+    if (typeof resetTrackingHighlights === "function") resetTrackingHighlights();
     if (typeof BatchQuality !== "undefined") BatchQuality.close();
     if (typeof MechanicalSimilarity !== "undefined") MechanicalSimilarity.close();
     if (document.getElementById("spectrometry-section")?.classList.contains("active")) {
@@ -127,12 +128,6 @@ function renderCurrentUser() {
         !hasPermission("VIEW_SPECTROMETRY") || hasPermission("VIEW_DASHBOARD"));
     document.getElementById("nav-btn-aging-analysis")?.classList.toggle("hidden",
         !hasPermission("VIEW_AGING_ANALYSIS") || hasPermission("VIEW_DASHBOARD"));
-
-    // ستون چک‌باکس و نوار عملیات دسته‌جمعی در ردیابی
-    const selectAllTh = document.querySelector("#tracking-table thead .checkbox-cell");
-    if (selectAllTh) selectAllTh.style.display = canUseBulkSelection() || typeof watchEye === "function" ? "" : "none";
-    const bulkBar = document.getElementById("bulk-actions-bar");
-    if (bulkBar && !canUseBulkSelection()) bulkBar.style.display = "none";
 
     const piecesSelectAllTh = document.getElementById("pieces-select-all-cell");
     if (piecesSelectAllTh) piecesSelectAllTh.style.display = hasPermission("MANAGE_PIECES") ? "" : "none";

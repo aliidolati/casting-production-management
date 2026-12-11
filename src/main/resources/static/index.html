@@ -8,7 +8,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M8 22V10h6a4 4 0 010 8h-3v4z' fill='%23fff'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="css/fonts.css?v=48">
     <link rel="stylesheet" href="css/tokens.css?v=1">
-    <link rel="stylesheet" href="css/style.css?v=20261129-announcements">
+    <link rel="stylesheet" href="css/style.css?v=20261211-tracking-highlights">
     <link rel="stylesheet" href="css/dashboard-experience.css?v=20261210-1">
     <link rel="stylesheet" href="css/smart-watch.css?v=20261209-watch">
     <link rel="stylesheet" href="css/uicons.css?v=4">
@@ -1394,12 +1394,18 @@
                     <input type="checkbox" id="tracking-watched-by-me" />
                     <span>قطعات تحت نظر من</span>
                 </label>
-                <div class="tracking-table-count" id="tracking-table-count">۰ قطعه</div>
+                <label class="inline-check" for="tracking-highlighted-only" title="فقط ردیف‌های هایلایت‌شده در صفحهٔ فعلی جدول">
+                    <input type="checkbox" id="tracking-highlighted-only" />
+                    <span>فقط هایلایت‌شده‌ها</span>
+                </label>
+                <div class="tracking-table-count" id="tracking-table-count" aria-live="polite">۰ قطعه</div>
             </div>
 
             <!-- نوار عملیات دسته‌جمعی؛ فقط وقتی حداقل یک قطعه انتخاب شده باشد نمایش داده می‌شود -->
             <div class="bulk-actions-bar" id="bulk-actions-bar" style="display: none;">
                 <span class="bulk-actions-count" id="bulk-actions-count">۰ قطعه انتخاب شده</span>
+                <button class="btn btn-secondary btn-sm" id="btn-bulk-highlight" type="button">هایلایت قطعات</button>
+                <button class="btn btn-secondary btn-sm" id="btn-bulk-unhighlight" type="button">برداشتن هایلایت</button>
                 <div class="bulk-actions-group" id="bulk-stage-group">
                     <select id="bulk-stage-select"></select>
                     <button class="btn btn-primary btn-sm" id="btn-bulk-apply-stage">تغییر وضعیت</button>
@@ -1425,7 +1431,7 @@
                 <table class="data-table" id="tracking-table">
                     <thead>
                         <tr>
-                            <th class="checkbox-cell"><input type="checkbox" id="select-all-checkbox" /></th>
+                            <th class="checkbox-cell"><input type="checkbox" id="select-all-checkbox" aria-label="انتخاب همهٔ قطعات قابل انتخاب در این صفحه" /></th>
                             <th class="sortable-th th-with-filter" data-sort="pieceNumber" title="مرتب‌سازی بر اساس شماره قطعه">
                                 شماره قطعه
                                 <span class="sort-indicator" aria-hidden="true"></span>
@@ -1610,9 +1616,9 @@
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
     <script src="js/api.js?v=20261211-batch-quality"></script>
 
-    <script src="js/auth.js?v=20261211-batch-quality"></script>
+    <script src="js/auth.js?v=20261211-tracking-highlights"></script>
 
-    <script src="js/app.js?v=20261211-batch-quality"></script>
+    <script src="js/app.js?v=20261211-tracking-highlights"></script>
     <script src="js/dashboard.js?v=20261210-hub"></script>
     <script src="js/dashboard-experience.js?v=20261211-batch-quality"></script>
     <script src="js/production-line-changes.js?v=1"></script>
@@ -1642,7 +1648,7 @@
     <script src="js/batch-quality-math.js?v=1"></script>
     <script src="js/batch-quality.js?v=2"></script>
     <script src="js/production-flow.js?v=20261102-integrated"></script>
-    <script src="js/tracking.js?v=20261209-watch"></script>
+    <script src="js/tracking.js?v=20261211-tracking-highlights"></script>
     <script src="js/smart-watch.js?v=20261209-watch"></script>
     <script src="js/notifications.js?v=20261209-watch"></script>
     <script src="js/users.js?v=20261108-unified-correction"></script>

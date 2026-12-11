@@ -76,6 +76,8 @@ const TrackingState = {
     heatTreatmentSubStageFilter: "", // فیلتر پیشرفته: فقط وقتی activeFilter برابر HEAT_TREATMENT باشد معنا دارد
     roughMachiningSubStageFilter: "", // فیلتر پیشرفته: فقط وقتی activeFilter برابر ROUGH_MACHINING باشد معنا دارد
     selectedPieceIds: new Set(), // شناسه‌ی قطعاتِ انتخاب‌شده برای عملیات دسته‌جمعی
+    highlightedPieceStages: new Map(),
+    highlightedOnly: false,
     sortBy: "", // "" | "pieceNumber" | "processDate" | "stageEnteredAt"
     sortDir: "desc", // "asc" | "desc" — اولین کلیک جدیدترین را بالا می‌آورد
 };
@@ -122,6 +124,12 @@ function trackingSummaryParams() {
 
 function applyTrackingPageResult(data) {
     TrackingState.pieces = data.items || [];
+    for (const piece of TrackingState.pieces) {
+        const highlights = TrackingState.highlightedPieceStages;
+        if (highlights.has(piece.id) && highlights.get(piece.id) !== piece.currentStage) {
+            highlights.delete(piece.id);
+        }
+    }
     /* پاسخ سرور PageResponse است: totalElements — نه total */
     TrackingState.total = data.totalElements ?? data.total ?? 0;
     TrackingState.page = data.page ?? 0;
@@ -143,7 +151,8 @@ async function loadTracking(options = {}) {
     const backlog = document.getElementById("tracking-radiography-backlog");
     backlog.hidden = true;
     const tbody = document.getElementById("tracking-table-body");
-    showTableLoader(tbody, (canUseBulkSelection() || typeof watchEye === "function") ? 7 : 6);
+    if (options.clearSelection !== false) renderBulkActionsBar();
+    showTableLoader(tbody, 7);
     try {
         const requests = [PieceAPI.listTracking(trackingListParams())];
         if (includeSummary) {
@@ -374,7 +383,54 @@ function updateSubStageFilterVisibility() {
  * هم در رندر جدول و هم در منطق «انتخاب همه» استفاده می‌شود تا منطق فیلتر یک‌جا تعریف شده باشد.
  */
 function getFilteredPieces() {
-    return TrackingState.pieces;
+    return TrackingState.highlightedOnly
+        ? TrackingState.pieces.filter((piece) => TrackingState.highlightedPieceStages.has(piece.id))
+        : TrackingState.pieces;
+}
+
+function resetTrackingHighlights() {
+    TrackingState.highlightedPieceStages.clear();
+    TrackingState.highlightedOnly = false;
+    const filter = document.getElementById("tracking-highlighted-only");
+    if (filter) filter.checked = false;
+}
+
+function setTrackingHighlights(pieces, highlighted) {
+    const highlights = TrackingState.highlightedPieceStages;
+    for (const piece of pieces) {
+        if (highlighted) highlights.set(piece.id, piece.currentStage);
+        else highlights.delete(piece.id);
+    }
+}
+
+function syncTrackingHighlights() {
+    const filtered = getFilteredPieces();
+    const visibleIds = new Set(filtered.map((piece) => piece.id));
+
+    document.querySelectorAll("#tracking-table-body tr[data-piece-id]").forEach((row) => {
+        const id = row.dataset.pieceId;
+        const highlighted = TrackingState.highlightedPieceStages.has(id);
+        row.hidden = !visibleIds.has(id);
+        row.classList.toggle("tracking-highlighted-row", highlighted);
+
+        const button = row.querySelector(".tracking-highlight-button");
+        button.setAttribute("aria-pressed", String(highlighted));
+        button.title = highlighted ? "برداشتن هایلایت" : "هایلایت قطعه";
+
+        if (row.hidden) TrackingState.selectedPieceIds.delete(id);
+        row.querySelector(".row-select-checkbox").checked = TrackingState.selectedPieceIds.has(id);
+    });
+
+    const emptyRow = document.getElementById("tracking-empty-row");
+    emptyRow.hidden = filtered.length > 0;
+    emptyRow.firstElementChild.textContent = TrackingState.highlightedOnly
+        ? "در این صفحه قطعهٔ هایلایت‌شده‌ای وجود ندارد"
+        : "هیچ قطعه‌ای با این فیلترها یافت نشد";
+    document.getElementById("tracking-table-count").textContent = TrackingState.highlightedOnly
+        ? `${filtered.length.toLocaleString("fa-IR")} قطعهٔ هایلایت‌شده در این صفحه`
+        : trackingTableCountLabel();
+    updateSelectAllCheckboxState(filtered);
+    renderBulkActionsBar();
 }
 
 function trackingSortValue(piece, key) {
@@ -456,17 +512,15 @@ function renderTrackingTable() {
     updateSubStageFilterVisibility();
     updateTrackingSortHeaders();
 
-    const filtered = getFilteredPieces();
-    const showBulk = (canUseBulkSelection() || typeof watchEye === "function");
+    const pieces = TrackingState.pieces;
 
     // انتخاب‌های قبلی که دیگر در نتیجه‌ی فیلتر فعلی نیستند حذف می‌شوند تا انتخاب همیشه معتبر بماند
-    const visibleIds = new Set(filtered.filter((p) => !p.archivedAt).map((p) => p.id));
+    const visibleIds = new Set(getFilteredPieces().filter((p) => !p.archivedAt).map((p) => p.id));
     TrackingState.selectedPieceIds = new Set(
         [...TrackingState.selectedPieceIds].filter((id) => visibleIds.has(id))
     );
 
     const titleEl = document.getElementById("tracking-table-title");
-    const countEl = document.getElementById("tracking-table-count");
     const tbody = document.getElementById("tracking-table-body");
 
     if (TrackingState.activeFilter === "all") {
@@ -476,23 +530,17 @@ function renderTrackingTable() {
         titleEl.textContent = `قطعات در مرحله: ${stage.label}`;
     }
 
-    countEl.textContent = trackingTableCountLabel();
-
-    if (filtered.length === 0) {
-        tbody.innerHTML = `<tr class="empty-row"><td colspan="${showBulk ? 7 : 6}">هیچ قطعه‌ای با این فیلترها یافت نشد</td></tr>`;
-        updateSelectAllCheckboxState(filtered);
-        renderBulkActionsBar();
-        renderTrackingPagination();
-        return;
-    }
-
-    tbody.innerHTML = filtered
+    tbody.innerHTML = pieces
         .map(
             (p) => `
         <tr data-piece-id="${p.id}" class="${p.archivedAt ? "archived-piece-row" : ""}">
-            ${showBulk ? `<td class="checkbox-cell"><input type="checkbox" class="row-select-checkbox" data-id="${p.id}" ${TrackingState.selectedPieceIds.has(p.id) ? "checked" : ""} ${p.archivedAt ? 'disabled aria-label="قطعه بایگانی‌شده"' : ""} /></td>` : ""}
-            <td><span class="smart-watch-row-piece">${p.pieceNumber}${typeof watchEye === "function" ?
-                `<span data-watch-row="${p.id}">${watchEye(0, true)}</span>` : ""}</span></td>
+            <td class="checkbox-cell"><input type="checkbox" class="row-select-checkbox" data-id="${p.id}" ${p.archivedAt ? 'disabled aria-label="قطعه بایگانی‌شده"' : `aria-label="انتخاب قطعه ${p.pieceNumber}"`} /></td>
+            <td><span class="tracking-row-piece">${p.pieceNumber}
+                <button type="button" class="tracking-highlight-button" aria-label="هایلایت قطعه ${p.pieceNumber}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>
+                </button>
+                ${typeof watchEye === "function" ? `<span data-watch-row="${p.id}">${watchEye(0, true)}</span>` : ""}
+            </span></td>
             <td>${escapeHtml(p.pieceName)}</td>
             <td><span class="code-num">${escapeHtml(p.projectCode)}</span></td>
             <td>
@@ -523,22 +571,29 @@ function renderTrackingTable() {
         </tr>
     `
         )
-        .join("");
+        .join("") + '<tr class="empty-row" id="tracking-empty-row" hidden><td colspan="7"></td></tr>';
 
-    tbody.querySelectorAll("tr[data-piece-id]").forEach((row) => {
+    tbody.querySelectorAll("tr[data-piece-id]").forEach((row, index) => {
         row.addEventListener("click", () => openPieceProfile(row.dataset.pieceId));
+        row.querySelector(".tracking-highlight-button").addEventListener("click", (event) => {
+            event.stopPropagation();
+            const piece = pieces[index];
+            setTrackingHighlights([piece], !TrackingState.highlightedPieceStages.has(piece.id));
+            syncTrackingHighlights();
+            if (row.hidden) document.getElementById("tracking-highlighted-only").focus();
+        });
     });
 
-    if (typeof watchEye === "function") {
+    if (pieces.length && typeof watchEye === "function") {
         const renderedRow = tbody.firstElementChild;
         tbody.querySelectorAll("[data-watch-row]").forEach((slot) => {
             slot.addEventListener("click", (event) => {
                 event.stopPropagation();
-                const piece = filtered.find((candidate) => candidate.id === slot.dataset.watchRow);
+                const piece = pieces.find((candidate) => candidate.id === slot.dataset.watchRow);
                 openPieceWatches(piece, false);
             });
         });
-        hydrateWatchEyes(filtered, () => renderedRow?.isConnected);
+        hydrateWatchEyes(pieces, () => renderedRow?.isConnected);
     }
 
     tbody.querySelectorAll(".row-select-checkbox").forEach((checkbox) => {
@@ -551,7 +606,7 @@ function renderTrackingTable() {
             } else {
                 TrackingState.selectedPieceIds.delete(id);
             }
-            updateSelectAllCheckboxState(filtered);
+            updateSelectAllCheckboxState(getFilteredPieces());
             renderBulkActionsBar();
         });
     });
@@ -561,10 +616,7 @@ function renderTrackingTable() {
     });
     attachProcessDatePickers(tbody);
 
-    if (showBulk) {
-        updateSelectAllCheckboxState(filtered);
-        renderBulkActionsBar();
-    }
+    syncTrackingHighlights();
     renderTrackingPagination();
 }
 
@@ -641,17 +693,12 @@ function updateSelectAllCheckboxState(visiblePieces) {
    =========================== */
 
 function getSelectedPieces() {
-    return TrackingState.pieces.filter((p) => !p.archivedAt && TrackingState.selectedPieceIds.has(p.id));
+    return getFilteredPieces().filter((p) => !p.archivedAt && TrackingState.selectedPieceIds.has(p.id));
 }
 
 function renderBulkActionsBar() {
     const bar = document.getElementById("bulk-actions-bar");
     if (!bar) return;
-
-    if (!(canUseBulkSelection() || typeof watchEye === "function")) {
-        bar.style.display = "none";
-        return;
-    }
 
     const count = TrackingState.selectedPieceIds.size;
 
@@ -662,10 +709,13 @@ function renderBulkActionsBar() {
 
     bar.style.display = "flex";
     document.getElementById("btn-bulk-stage-correction").style.display = canCorrectPieceStage() ? "" : "none";
-    document.getElementById("bulk-actions-count").textContent = `${count} قطعه انتخاب شده`;
+    document.getElementById("bulk-actions-count").textContent = `${count.toLocaleString("fa-IR")} قطعه انتخاب‌شده`;
 
     // تغییر دسته‌جمعی زیرمرحله‌ی رادیوگرافی فقط وقتی معنا دارد که همه‌ی قطعات انتخاب‌شده در همان مرحله باشند
     const selectedPieces = getSelectedPieces();
+    const highlights = TrackingState.highlightedPieceStages;
+    document.getElementById("btn-bulk-highlight").disabled = selectedPieces.every((p) => highlights.has(p.id));
+    document.getElementById("btn-bulk-unhighlight").disabled = selectedPieces.every((p) => !highlights.has(p.id));
     const allInRadiography =
         selectedPieces.length > 0 && selectedPieces.every((p) => p.currentStage === "RADIOGRAPHY");
     const allInHeatTreatment =
@@ -767,7 +817,24 @@ function setupBulkActionsListeners() {
     if (watchBulk && typeof watchIcon === "function") {
         watchBulk.insertAdjacentHTML("afterbegin", watchIcon("eye"));
         watchBulk.addEventListener("click", () => openSmartWatchEditor(getSelectedPieces()));
+    } else if (watchBulk) {
+        watchBulk.classList.add("hidden");
     }
+    const highlightedFilter = document.getElementById("tracking-highlighted-only");
+    highlightedFilter?.addEventListener("change", () => {
+        TrackingState.highlightedOnly = highlightedFilter.checked;
+        if (document.getElementById("tracking-empty-row")) syncTrackingHighlights();
+    });
+    document.getElementById("btn-bulk-highlight")?.addEventListener("click", () => {
+        setTrackingHighlights(getSelectedPieces(), true);
+        syncTrackingHighlights();
+        document.getElementById("btn-bulk-unhighlight").focus();
+    });
+    document.getElementById("btn-bulk-unhighlight")?.addEventListener("click", () => {
+        setTrackingHighlights(getSelectedPieces(), false);
+        syncTrackingHighlights();
+        document.getElementById(TrackingState.selectedPieceIds.size ? "btn-bulk-highlight" : "tracking-highlighted-only").focus();
+    });
     const watchedFilter = document.getElementById("tracking-watched-by-me");
     watchedFilter?.addEventListener("change", () => {
         TrackingState.watchedByMe = watchedFilter.checked;
@@ -791,12 +858,12 @@ function setupBulkActionsListeners() {
         } else {
             filtered.forEach((p) => TrackingState.selectedPieceIds.delete(p.id));
         }
-        renderTrackingTable();
+        if (document.getElementById("tracking-empty-row")) syncTrackingHighlights();
     });
 
     clearBtn.addEventListener("click", () => {
         TrackingState.selectedPieceIds.clear();
-        renderTrackingTable();
+        if (document.getElementById("tracking-empty-row")) syncTrackingHighlights();
     });
 
     document.getElementById("btn-bulk-stage-correction").addEventListener("click", (event) => {
@@ -843,6 +910,7 @@ function setupBulkActionsListeners() {
                     newStage,
                     scrap
                 );
+                setTrackingHighlights(toMove, false);
                 if (skipped > 0) {
                     showToast(`${toMove.length} قطعه منتقل شد؛ ${skipped} قطعه به‌خاطر تکراری بودن رد شد`);
                 } else {
@@ -1307,6 +1375,7 @@ function attachProfileStageActions(piece) {
                     const scrap = await requestScrapDetails({ pieceId: piece.id });
                     if (!scrap) return;
                     await PieceAPI.updateStage(piece.id, "SCRAPPED", scrap);
+                    setTrackingHighlights([piece], false);
                     showToast("قطعه اسقاط شد");
                     loadTracking();
                     await openPieceProfile(piece.id);
@@ -1332,7 +1401,10 @@ async function advancePieceFromProfile(piece, btn) {
     const runAdvance = async (processDate) => {
         await withButtonLoader(btn, async () => {
             try {
-                await PieceAPI.advance(piece.id, processDate);
+                const updated = await PieceAPI.advance(piece.id, processDate);
+                if (updated?.currentStage && updated.currentStage !== piece.currentStage) {
+                    setTrackingHighlights([piece], false);
+                }
                 showToast("قطعه به مرحله بعد منتقل شد");
                 loadTracking();
                 await openPieceProfile(piece.id);
@@ -1561,6 +1633,7 @@ async function openStageCorrectionModal(pieces, button, { bulk = false } = {}) {
                     const target = targets[Number(selected)];
                     if (bulk) await PieceAPI.bulkCorrectStage(ids, target);
                     else await PieceAPI.correctStage(piece.id, target);
+                    setTrackingHighlights(pieces.filter((p) => p.currentStage !== target.stage), false);
                     closeNestedModal();
                     showToast("اصلاح وضعیت ثبت شد");
                     loadTracking();

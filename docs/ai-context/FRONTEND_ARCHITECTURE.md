@@ -1,5 +1,7 @@
 # Frontend architecture
 
+Tracking highlights are kept in memory while the tracking section is open. The row bookmark and bulk bar apply or remove highlights locally. The highlighted-only filter narrows the current server page without changing server pagination or summary counts. Stage changes clear affected highlights, and leaving tracking, signing out or reloading clears them all.
+
 Update 2026-11-07: The add/edit definition forms expose optional standard radiography hours next to tensile minima. The tracking filter panel displays the server's `radiographyBacklogHours` in Persian digits beside the radiography substage selector when SHOT or INTERPRETATION is selected. The request sequence guard prevents a late response from replacing a newer filter result.
 
 Update 2026-11-06: the tracking list header has an opt-in «جست و جوی پیشرفته» checkbox. Both tracking list and summary send `includeArchived` (default false); enabled results include active and archived pieces under the existing filters, sorting and pagination. Toggling resets pagination and selection. Archived rows are labeled, excluded from bulk selection, and show read-only process dates. The dashboard scrap percentage includes archives and excludes NOT_STARTED from its denominator; other dashboard counts keep their existing scope. No schema change.
