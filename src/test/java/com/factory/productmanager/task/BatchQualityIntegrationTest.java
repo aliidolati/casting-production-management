@@ -40,7 +40,7 @@ class BatchQualityIntegrationTest extends TaskTestBase {
             .andExpect(jsonPath("$.rows[0].ys").value(200)).andExpect(jsonPath("$.rows[0].status").value("REJECTED"))
             .andExpect(jsonPath("$.rows[0].melt.code").value("BQ-M1")).andExpect(jsonPath("$.rows[0].heat.stage").value("مرحله دوم"))
             .andExpect(jsonPath("$.rows[0].heat.temperature").value(175)).andExpect(jsonPath("$.rows[0].chemistry.mg").value(0.5))
-            .andExpect(jsonPath("$.rows[0].q").value(closeTo((4.8/(36-.064*198)+5.2/(36-.064*202))/2,0.000001)));
+            .andExpect(jsonPath("$.rows[0].q").value(closeTo((4.8/(36-.064*198)+5.2/(36-.064*202))/2,0.000001), Double.class));
         call(get(PATH).param("project","BQ-TEST").param("basis","LAST"),admin)
             .andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].ys").value(260))
             .andExpect(jsonPath("$.rows[0].heat.stage").value("مرحله سوم")).andExpect(jsonPath("$.rows[0].status").value("APPROVED"));
