@@ -2280,6 +2280,64 @@ select.stage-select {
     color: var(--color-text-muted);
 }
 
+.tracking-row-piece {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+}
+
+.tracking-highlight-button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+}
+
+.tracking-highlight-button svg {
+    inline-size: 17px;
+    block-size: 17px;
+    fill: transparent;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linejoin: round;
+}
+
+.tracking-highlight-button:hover {
+    background-color: var(--color-surface-hover);
+}
+
+.tracking-highlight-button:focus-visible {
+    outline: 2px solid var(--color-warning);
+    outline-offset: 2px;
+}
+
+.tracking-highlight-button[aria-pressed="true"] {
+    color: var(--color-warning-text);
+}
+
+.tracking-highlight-button[aria-pressed="true"] svg {
+    fill: currentColor;
+}
+
+#tracking-table tr.tracking-highlighted-row {
+    background-color: var(--color-warning-soft);
+}
+
+#tracking-table tr.tracking-highlighted-row:hover {
+    background-color: color-mix(in srgb, var(--color-warning-soft) 90%, var(--color-warning));
+}
+
+#tracking-table tr.tracking-highlighted-row td:first-child {
+    box-shadow: inset -3px 0 var(--color-warning);
+}
+
 .table-wrap {
     background-color: var(--color-surface);
     border-radius: var(--radius-lg);

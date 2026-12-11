@@ -15,6 +15,8 @@ const { chromium } = require('playwright');
     const requests = [];
     const mutations = [];
     let processDate = '2026-03-21';
+    let activeStage = 'CASTING';
+    let includeSecondActivePiece = false;
     const errors = [];
     try {
         const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
@@ -30,7 +32,8 @@ const { chromium } = require('playwright');
             }
             requests.push(url);
             const archived = url.searchParams.get('includeArchived') === 'true';
-            const items = [{ id: 'active', pieceNumber: 9, pieceName: 'قطعه آزمایشی', projectCode: 'SYNTHETIC', currentStage: 'CASTING', processDate }];
+            const items = [{ id: 'active', pieceNumber: 9, pieceName: 'قطعه آزمایشی', projectCode: 'SYNTHETIC', currentStage: activeStage, processDate }];
+            if (includeSecondActivePiece) items.push({ id: 'second', pieceNumber: 10, pieceName: 'قطعه دوم', projectCode: 'SYNTHETIC', currentStage: 'CASTING' });
             if (archived) items.push({ id: 'archived', pieceNumber: 19, pieceName: 'قطعه بایگانی', projectCode: 'SYNTHETIC', currentStage: 'SCRAPPED', archivedAt: '2026-01-01T00:00:00' });
             const subStage = url.searchParams.get('radiographySubStage');
             if (url.searchParams.get('stage') === 'RADIOGRAPHY') {
@@ -185,7 +188,67 @@ const { chromium } = require('playwright');
         await advance.click();
         await advancing;
         assert.deepEqual(mutations[4], { path: '/api/pieces/active/advance', body: { processDate: '2026-03-25' } });
+
+        includeSecondActivePiece = true;
+        await page.evaluate(async () => {
+            AuthState.user = { role: 'OPERATOR', permissions: [] };
+            window.profileOpens = 0;
+            openPieceProfile = () => { window.profileOpens++; };
+            await loadTracking();
+        });
+        const requestCount = requests.length;
+        const secondRow = page.locator('tr[data-piece-id=second]');
+        const bookmark = row.getByRole('button', { name: 'هایلایت قطعه 9' });
+        const secondBookmark = secondRow.getByRole('button', { name: 'هایلایت قطعه 10' });
+        const applyHighlights = page.getByRole('button', { name: 'هایلایت قطعات', exact: true });
+        const removeHighlights = page.getByRole('button', { name: 'برداشتن هایلایت', exact: true });
+        const highlightedOnly = page.getByRole('checkbox', { name: 'فقط هایلایت‌شده‌ها' });
+
+        await bookmark.press('Space');
+        assert.equal(await bookmark.getAttribute('aria-pressed'), 'true');
+        assert.equal(await row.evaluate(el => el.classList.contains('tracking-highlighted-row')), true);
+        assert.equal(await page.evaluate(() => window.profileOpens), 0);
+        await page.locator('#select-all-checkbox').check();
+        assert.equal(await applyHighlights.isEnabled(), true);
+        assert.equal(await removeHighlights.isEnabled(), true);
+        assert.equal(await page.locator('#bulk-stage-group').isVisible(), false);
+        await removeHighlights.click();
+        assert.equal(await bookmark.getAttribute('aria-pressed'), 'false');
+        assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'false');
+        await applyHighlights.click();
+        assert.equal(await bookmark.getAttribute('aria-pressed'), 'true');
+        assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'true');
+
+        await highlightedOnly.check();
+        await secondBookmark.click();
+        assert.equal(await secondRow.isVisible(), false);
+        assert.equal(await row.isVisible(), true);
+        assert.deepEqual(await page.evaluate(() => [...TrackingState.selectedPieceIds]), ['active']);
+        await removeHighlights.click();
+        assert.equal(await row.isVisible(), false);
+        await page.getByText('در این صفحه قطعهٔ هایلایت‌شده‌ای وجود ندارد').waitFor();
+        assert.equal(await page.locator('#select-all-checkbox').isDisabled(), true);
+        await highlightedOnly.uncheck();
+        assert.equal(await secondRow.isVisible(), true);
+        assert.equal(requests.length, requestCount);
+        assert.equal(mutations.length, 5);
+
+        await bookmark.click();
+        await secondBookmark.click();
+        activeStage = 'RADIOGRAPHY';
+        await page.evaluate(() => loadTracking());
+        assert.equal(await bookmark.getAttribute('aria-pressed'), 'false');
+        assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'true');
+        await highlightedOnly.check();
+        await page.evaluate(async () => {
+            showSection('projects-section');
+            showSection('tracking-section');
+            await loadTracking();
+        });
+        assert.equal(await highlightedOnly.isChecked(), false);
+        assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'false');
+
         assert.deepEqual(errors, []);
-        console.log('Tracking archive browser smoke passed: keyboard toggle, list/summary HTTP params, bulk exclusion, read-only dates, desktop/mobile layout, radiography backlog and editable process dates.');
+        console.log('Tracking browser smoke passed, including local highlights, archive filtering, radiography backlog and editable process dates.');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

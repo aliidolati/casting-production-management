@@ -206,7 +206,7 @@ test("archived rows cannot join bulk selection or expose editable process dates"
     context.hasPermission = () => true;
     context.fixturePieces = [{ id: 'active' }, { id: 'archived', archivedAt: '2026-01-01T00:00:00' }];
     run('TrackingState.pieces = fixturePieces; setupBulkActionsListeners();');
-    context.renderTrackingTable = () => {};
+    context.syncTrackingHighlights = () => {};
     element('select-all-checkbox').listeners.change({ target: { checked: true } });
     assert.deepEqual(Array.from(run('[...TrackingState.selectedPieceIds]')), ['active']);
     run('updateSelectAllCheckboxState(fixturePieces)');
