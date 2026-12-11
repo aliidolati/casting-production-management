@@ -1,5 +1,7 @@
 # Project overview
 
+[Batch quality analysis](BATCH_QUALITY_ANALYSIS.md) describes the read-only melt and heat-treatment batch comparisons, descriptive combination matrix and piece drilldown.
+
 [Mechanical similarity](MECHANICAL_SIMILARITY.md) describes the read-only tensile clustering, nearest-piece search and shared-batch report.
 
 [Aging analysis](AGING_ANALYSIS.md) describes the read-only report linking heat-treatment operations to surrounding tensile tests.
