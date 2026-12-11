@@ -5,17 +5,17 @@ const BatchQuality=(()=>{
     const esc=v=>escapeHtml(String(v??"—"));
     const states={APPROVED:"تأییدشده",REJECTED:"مردود",PENDING_REVIEW:"در انتظار",RETEST_REQUIRED:"نیازمند تکرار"};
     const links={MISSING:"سابقه قابل انتساب موجود نیست",AMBIGUOUS:"انتساب مبهم",LINKED:"مرتبط"};
-    let rows=[],groups=[],selected=null,mode="melt",metric="ys",request=0,tablePage=0,groupPage=0,meltPage=0,heatPage=0,basis="FIRST",chemistryAllowed=false;
+    let rows=[],population=[],groups=[],selected=null,mode="melt",metric="ys",request=0,tablePage=0,groupPage=0,meltPage=0,heatPage=0,basis="FIRST",chemistryAllowed=false;
     let busy=false;
     const pageSize=50,chartSize=12,matrixSize=8;
     const label=g=>[g.melt?.code,g.heat?.code].filter(Boolean).join(" / ");
     const unit=k=>k==="uts"||k==="ys"?"MPa":k==="el"?"%":k==="hb"?"HB":"Q";
     function clear(){
-        rows=[];groups=[];selected=null;tablePage=groupPage=meltPage=heatPage=0;chemistryAllowed=false;busy=false;
+        rows=[];population=[];groups=[];selected=null;tablePage=groupPage=meltPage=heatPage=0;chemistryAllowed=false;busy=false;
         for(const id of ["overview","mean","box","matrix","group-table","detail","pieces","pager","group-pager","matrix-pager","coverage"])by(id)?.replaceChildren();
-        by("status").textContent="";by("csv").disabled=true;
+        by("status").textContent="";by("chart-note").textContent="";by("matrix-legend").textContent="";by("csv").disabled=true;
     }
-    function close(){request++;clear();by("project").value="";by("part").value="";}
+    function close(){request++;clear();by("project").value="";by("part").value="";by("stage").replaceChildren(new Option("همه مراحل",""));}
     function open(){
         if(!hasPermission("VIEW_DASHBOARD"))return;
         showSection("batch-quality-section");setActiveNavButton("dashboard");load();
@@ -32,6 +32,10 @@ const BatchQuality=(()=>{
             const data=await BatchQualityAPI.report({basis,project:by("project").value.trim(),part:by("part").value.trim(),from:iso("from"),to:iso("to"),archived:by("archived").checked});
             if(token!==request||!hasPermission("VIEW_DASHBOARD"))return;
             rows=data.rows||[];chemistryAllowed=data.chemistryAllowed;busy=false;
+            const stage=by("stage"),previous=stage.value;
+            stage.replaceChildren(new Option("همه مراحل",""));
+            for(const name of [...new Set(rows.map(r=>r.heat?.stage).filter(Boolean))].sort())stage.append(new Option(name,name));
+            if([...stage.options].some(o=>o.value===previous))stage.value=previous;
             by("status").textContent=n(rows.length)+" قطعه دارای آزمون منتخب";rebuild();
         }catch(e){if(token===request){busy=false;by("status").textContent=e.message||"خطا در دریافت گزارش";}}
     }
@@ -46,7 +50,8 @@ const BatchQuality=(()=>{
     function rebuild(){
         if(busy)return;
         metric=by("metric").value;const min=Number(by("min").value);
-        groups=BatchQualityMath.group(rows,mode).filter(g=>g.props[metric].n>=min);
+        population=by("stage").value?rows.filter(r=>r.heat?.stage===by("stage").value):rows;
+        groups=BatchQualityMath.group(population,mode).filter(g=>g.props[metric].n>=min);
         selected=sorted()[0]?.key||null;groupPage=tablePage=meltPage=heatPage=0;
         render();
     }
@@ -62,14 +67,14 @@ const BatchQuality=(()=>{
     function render(){
         document.querySelectorAll("#bq-tabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
         by("charts").hidden=mode==="pair";by("pair-panel").hidden=mode!=="pair";
-        const linked=rows.filter(r=>mode==="pair"?r.melt&&r.heat:r[mode]);
+        const linked=population.filter(r=>mode==="pair"?r.melt&&r.heat:r[mode]);
         const visible=groups.flatMap(g=>g.rows),summary=BatchQualityMath.summarize(visible);
-        cards(by("overview"),[["قطعات دارای آزمون",n(rows.length)],["انتساب معتبر",n(linked.length),percent(rows.length?linked.length/rows.length:null)+" از جامعه"],
+        cards(by("overview"),[["قطعات دارای آزمون",n(population.length)],["انتساب معتبر",n(linked.length),percent(population.length?linked.length/population.length:null)+" از جامعه"],
             [mode==="pair"?"ترکیب‌های قابل نمایش":"بچ‌های قابل نمایش",n(groups.length)],
             ["میانگین "+metric.toUpperCase(),n(summary.props[metric].mean),n(summary.props[metric].n)+" اندازه‌گیری"],
             [basis==="FIRST"?"تأیید کشش اول":"تأیید آزمون منتخب",percent(summary.rate),n(summary.approved)+" از "+n(summary.approved+summary.rejected)+" تعیین‌تکلیف‌شده"]]);
-        const missing=rows.filter(r=>mode==="pair"?r.meltLink==="MISSING"||r.heatLink==="MISSING":r[mode+"Link"]==="MISSING").length;
-        const ambiguous=rows.filter(r=>mode==="pair"?r.meltLink==="AMBIGUOUS"||r.heatLink==="AMBIGUOUS":r[mode+"Link"]==="AMBIGUOUS").length;
+        const missing=population.filter(r=>mode==="pair"?r.meltLink==="MISSING"||r.heatLink==="MISSING":r[mode+"Link"]==="MISSING").length;
+        const ambiguous=population.filter(r=>mode==="pair"?r.meltLink==="AMBIGUOUS"||r.heatLink==="AMBIGUOUS":r[mode+"Link"]==="AMBIGUOUS").length;
         by("coverage").textContent="فاقد سابقه قابل انتساب: "+n(missing)+" · انتساب مبهم: "+n(ambiguous)+" (ممکن است هم‌پوشانی داشته باشند) · حذف‌شده با حداقل تعداد داده: "+n(linked.length-visible.length)+" قطعه";
         if(mode==="pair")matrix();else charts();
         groupTable();detail();
@@ -186,7 +191,7 @@ const BatchQuality=(()=>{
     }
     function init(){
         attachPersianDatePicker(by("from"),{editable:true});attachPersianDatePicker(by("to"),{editable:true});
-        by("apply").onclick=load;by("metric").onchange=rebuild;by("min").onchange=rebuild;by("sort").onchange=()=>{groupPage=0;render();};
+        by("apply").onclick=load;by("metric").onchange=rebuild;by("min").onchange=rebuild;by("stage").onchange=rebuild;by("sort").onchange=()=>{groupPage=0;render();};
         by("tabs").addEventListener("click",e=>{const btn=e.target.closest("button[data-mode]");if(btn){mode=btn.dataset.mode;rebuild();}});
         by("csv").onclick=csv;by("back").onclick=()=>document.getElementById("nav-btn-dashboard").click();
         document.getElementById("btn-dashboard-batch-quality").addEventListener("click",open);
