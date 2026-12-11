@@ -81,14 +81,14 @@ public class BatchQualityService {
                 var melt=choose(melts.getOrDefault(id,List.of()).stream().map(a->new Candidate(
                         new Batch((UUID)a[1],(String)a[2],(LocalDate)a[3],(Integer)a[5],null,null,null,(String)a[6],(String)a[7],null),
                         (LocalDateTime)a[4])).toList(),at,null);
-                var heat=choose(heats.getOrDefault(id,List.of()).stream().map(a->new Candidate(
+                var heat="AMBIGUOUS".equals(melt.state())?new Link(null,"AMBIGUOUS"):choose(heats.getOrDefault(id,List.of()).stream().map(a->new Candidate(
                         new Batch((UUID)a[1],(String)a[2],(LocalDate)a[3],null,a[5]==null?null:((FurnaceSize)a[5]).getLabel(),
                                 number(a[6]),number(a[7]),null,null,(String)a[8]),(LocalDateTime)a[4])).toList(),at,
                         melt.batch()==null?null:melt.batch().date());
                 var s=samples.getOrDefault(testId,List.of());
                 result.add(new Row(id,testId,(String)t[2],(String)t[3],(Integer)t[4],(Integer)t[5],(Integer)t[6],at,t[8].toString(),
                         mean(s,1),mean(s,2),mean(s,3),mean(s,4),quality(s),melt.batch(),heat.batch(),melt.state(),heat.state(),
-                        chemistry(chem.getOrDefault(id,List.of()),at,melt.batch()==null?null:melt.batch().date())));
+                        "AMBIGUOUS".equals(melt.state())?null:chemistry(chem.getOrDefault(id,List.of()),at,melt.batch()==null?null:melt.batch().date())));
             }
         }
         return new Result(List.copyOf(result),chemistryAllowed);
@@ -100,13 +100,14 @@ public class BatchQualityService {
     }
     // No arbitrary tie-breaking between different batches on the same process date.
     private static Link choose(List<Candidate> candidates,LocalDateTime at,LocalDate earliest){
-        var prior=candidates.stream().filter(c->c.batch().date()!=null&&c.recorded()!=null
-                &&!c.batch().date().isAfter(at.toLocalDate())&&!c.recorded().isAfter(at)
+        var prior=candidates.stream().filter(c->c.batch().date()!=null
+                &&!c.batch().date().isAfter(at.toLocalDate())
                 &&(earliest==null||!c.batch().date().isBefore(earliest))).toList();
         if(prior.isEmpty())return new Link(null,"MISSING");
         var date=prior.stream().map(c->c.batch().date()).max(LocalDate::compareTo).orElseThrow();
         var latest=prior.stream().filter(c->c.batch().date().equals(date)).toList();
-        if(latest.size()!=1)return new Link(null,"AMBIGUOUS");
+        if(latest.size()!=1||latest.get(0).recorded()==null||latest.get(0).recorded().isAfter(at))
+            return new Link(null,"AMBIGUOUS");
         return new Link(latest.get(0).batch(),"LINKED");
     }
     private static Chemistry chemistry(List<Object[]> values,LocalDateTime at,LocalDate earliest){
