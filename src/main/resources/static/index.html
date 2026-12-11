@@ -839,7 +839,7 @@
                     <label class="bq-check"><input type="checkbox" id="bq-archived" checked>شامل قطعات بایگانی</label>
                     <button type="button" id="bq-apply" class="btn btn-primary">تحلیل داده‌ها</button>
                 </div>
-                <p class="bq-muted">فیلتر تاریخ بر آزمون منتخب اعمال می‌شود. آخرین بچ ثبت‌شده قبل از آزمون، در صورت انتساب بدون ابهام، لحاظ می‌شود؛ ثبت دیرهنگام یا اصلاح سوابق می‌تواند پوشش را کاهش دهد.</p>
+                <p class="bq-muted">فیلتر تاریخ بر آزمون منتخب اعمال می‌شود. آخرین بچ دارای تاریخ فرایند پیش از یا هم‌روز آزمون، تنها در صورت ثبت به‌موقع و انتساب بدون ابهام، لحاظ می‌شود؛ ثبت دیرهنگام یا اصلاح سوابق می‌تواند پوشش را کاهش دهد.</p>
                 <p id="bq-status" role="status" aria-live="polite"></p>
             </div>
             <div class="bq-tabs" id="bq-tabs" role="group" aria-label="نوع تحلیل بچ">
@@ -851,6 +851,7 @@
                 <div class="bq-filters">
                     <label>پارامتر تحلیل<select id="bq-metric"><option value="ys">YS (MPa)</option><option value="uts">UTS (MPa)</option><option value="el">EL (%)</option><option value="hb">HB</option><option value="q">Q</option></select></label>
                     <label>حداقل تعداد قطعه دارای پارامتر<select id="bq-min"><option value="0">همه بچ‌ها</option><option value="1" selected>۱</option><option value="3">۳</option><option value="5">۵</option><option value="10">۱۰</option><option value="20">۲۰</option></select></label>
+                    <label>مرحله آخر عملیات حرارتی<select id="bq-stage"><option value="">همه مراحل</option></select></label>
                     <label>مرتب‌سازی نزولی<select id="bq-sort"><option value="count">تعداد قطعات</option><option value="mean">میانگین</option><option value="sd">انحراف معیار</option><option value="median">میانه</option></select></label>
                 </div>
                 <div class="bq-kpis" id="bq-overview" style="margin-top:14px"></div>
@@ -1639,7 +1640,7 @@
     <script src="js/mechanical-similarity-math.js?v=2"></script>
     <script src="js/mechanical-similarity.js?v=3"></script>
     <script src="js/batch-quality-math.js?v=1"></script>
-    <script src="js/batch-quality.js?v=1"></script>
+    <script src="js/batch-quality.js?v=2"></script>
     <script src="js/production-flow.js?v=20261102-integrated"></script>
     <script src="js/tracking.js?v=20261209-watch"></script>
     <script src="js/smart-watch.js?v=20261209-watch"></script>
