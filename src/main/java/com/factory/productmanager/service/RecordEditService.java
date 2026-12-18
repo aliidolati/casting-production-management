@@ -62,11 +62,12 @@ public class RecordEditService {
  @Transactional(readOnly=true)
  public PageResponse<RecordEditEvent> history(String kind,UUID id,String name,int page,int size){
   User u=actor(name);
-  if(!Set.of("notes","welding-marks","heat-treatments","materials").contains(kind))throw new IllegalArgumentException("بخش نامعتبر است");
+  if(!Set.of("notes","welding-marks","heat-treatments","materials","piece-limits").contains(kind))throw new IllegalArgumentException("بخش نامعتبر است");
   if(!permissions.isManager(name))switch(kind){
    case "notes" -> {PieceNote n=em.find(PieceNote.class,id);if(n==null)throw new ResourceNotFoundException("یادداشت پیدا نشد");noteOwner(n,u);}
    case "welding-marks" -> require(u,Permission.MANAGE_WELDING_MAP);
    case "heat-treatments" -> require(u,Permission.MANAGE_HEAT_TREATMENT_LOG);
+   case "piece-limits" -> require(u,Permission.MANAGE_PIECE_TENSILE_LIMITS);
    case "materials" -> require(u,Permission.MANAGE_MELT_MATERIALS);
    default -> throw new IllegalArgumentException();
   }

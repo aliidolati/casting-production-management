@@ -205,3 +205,10 @@ Future validation should use a disposable MySQL database with synthetic data to 
 ## V49 پایش هوشمند قطعات
 
 چهار جدول افزایشی برای تنظیمات، اهداف، تحقق و Outbox به اسکیما افزوده می‌شوند. جزئیات و مرزهای مهاجرت در [پایش هوشمند قطعات](SMART_WATCHLIST.md) آمده‌اند.
+
+## V50 — per-piece tensile limits
+The standalone V50 migration adds nullable DECIMAL(10,2) limit columns on pieces
+(overrides) and tensile_tests (evaluated values), plus limits_captured on tests
+to distinguish a captured empty set from pre-upgrade data. Apply once to an
+unmodified pre-V50 schema before deployment, after checking the columns are
+absent. No row defaults or grants change. Existing record_edit_events store the audit.

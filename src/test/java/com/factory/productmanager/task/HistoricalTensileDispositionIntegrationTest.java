@@ -259,4 +259,81 @@ class HistoricalTensileDispositionIntegrationTest extends TaskTestBase {
         call(put("/api/tensile-tests/"+id+"/disposition"),admin,body).andExpect(status().isOk());
         assertEquals(PieceStage.TENSILE,reload(p).getCurrentStage());
     }
+
+    private String limitUrl(Piece p) {
+        return "/api/pieces/" + p.getId() + "/tensile-limits";
+    }
+
+    private Map<String,Object> limits(Piece p, int uts) {
+        return Map.of("version", p.getVersion(), "base", Map.of("uts", 300),
+                "uts", uts, "reason", "درخواست مشتری");
+    }
+
+    @Test
+    void dedicatedLimitsGateEntryCorrectionAndPreserveApprovedHistory() throws Exception {
+        Piece p = piece();
+        Piece other = new Piece();
+        other.setPieceDefinition(p.getPieceDefinition());
+        other.setPieceNumber(2);
+        other.setCurrentStage(PieceStage.TENSILE);
+        pieceRepository.saveAndFlush(other);
+        User editor = newUser("limits-" + UUID.randomUUID(), Role.OPERATOR,
+                Set.of(Permission.MANAGE_PIECE_TENSILE_LIMITS));
+        var request = limits(p, 400);
+        call(put(limitUrl(p)), worker, request).andExpect(status().isForbidden());
+        call(put(limitUrl(p)), editor, request).andExpect(status().isOk())
+                .andExpect(jsonPath("$.effective.uts").value(400.0));
+        call(get(limitUrl(other)), worker).andExpect(status().isOk())
+                .andExpect(jsonPath("$.effective.uts").value(300.0));
+        String id = test(p, 350);
+        String url = "/api/pieces/" + p.getId() + "/tensile-tests";
+        call(get(url), admin).andExpect(jsonPath("$[0].belowThreshold").value(true))
+                .andExpect(jsonPath("$[0].minUts").value(400.0));
+        assertEquals(PieceStage.TENSILE, reload(p).getCurrentStage());
+        call(put("/api/tensile-tests/" + id), admin, Map.of("samples", List.of(Map.of("uts", 400))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+        assertEquals(PieceStage.SHOT_BLASTING, reload(p).getCurrentStage());
+        call(put(limitUrl(p)), editor, limits(reload(p), 500)).andExpect(status().isOk());
+        call(get(url), admin).andExpect(jsonPath("$[0].minUts").value(400.0))
+                .andExpect(jsonPath("$[0].status").value("APPROVED"));
+        call(get("/api/record-edits/piece-limits/" + p.getId()), editor)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(2));
+        call(put(limitUrl(p)), editor, request).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void rowIncreaseReevaluatesPendingTestsAndResetNeverMovesPiece() throws Exception {
+        Piece p = piece();
+        call(put(limitUrl(p)), admin, limits(p, 400)).andExpect(status().isOk());
+        test(p, 350);
+        var reset = Map.of("version", reload(p).getVersion(), "base", Map.of("uts", 300),
+                "reset", true, "reason", "بازگشت به ردیف");
+        call(put(limitUrl(p)), admin, reset).andExpect(status().isOk())
+                .andExpect(jsonPath("$.effective.uts").value(300.0));
+        String url = "/api/pieces/" + p.getId() + "/tensile-tests";
+        call(get(url), admin).andExpect(jsonPath("$[0].belowThreshold").value(false))
+                .andExpect(jsonPath("$[0].status").value("PENDING_REVIEW"));
+        call(put(limitUrl(p)), admin, limits(reload(p), 370)).andExpect(status().isOk());
+        call(put("/api/piece-definitions/" + p.getPieceDefinition().getId()), admin,
+                Map.of("pieceName", "قطعه آزمایشی", "rowNum", 1, "minUts", 450, "minYs", 100))
+                .andExpect(status().isOk());
+        call(get(url), admin).andExpect(jsonPath("$[0].belowThreshold").value(true))
+                .andExpect(jsonPath("$[0].minUts").value(450.0))
+                .andExpect(jsonPath("$[0].minYs").value(100.0));
+        assertEquals(PieceStage.TENSILE, reload(p).getCurrentStage());
+    }
+
+    @Test
+    void overrideCannotWeakenTheRow() throws Exception {
+        Piece p = piece();
+        call(put(limitUrl(p)), admin, limits(p, 299)).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void archivedLimitsCannotBeChanged() throws Exception {
+        Piece p = piece();
+        p.setArchivedAt(LocalDateTime.now());
+        pieceRepository.saveAndFlush(p);
+        call(put(limitUrl(p)), admin, limits(p, 400)).andExpect(status().isBadRequest());
+    }
 }

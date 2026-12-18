@@ -50,6 +50,14 @@ public class TensileTest {
     @Column(name = "below_threshold", nullable = false)
     private boolean belowThreshold = false;
 
+    @Embedded
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private TensileLimits limitSnapshot;
+
+    @Column(name = "limits_captured")
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private Boolean limitsCaptured;
+
     /** فهرست پارامترهای مردود جداشده با کاما، مثلاً "UTS,EL"؛ برای گزارش‌های تجمیعی */
     @Column(name = "threshold_failures", length = 64)
     private String thresholdFailures;

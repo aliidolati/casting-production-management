@@ -40,3 +40,16 @@ No schema/data migration is needed. Existing role and permission codes and API p
 Updated regressions cover nonmanager CRUD locks, shared-template/read synchronization, manager edit exception, unlock after rejection, both-grant OPERATOR/ADMIN self-approval denial, manager self-approval exception, historical edits by manager/reviewer, explicit-transfer rejection, fresh-current decisions and system-approved corrections. RT coverage is inherited by the existing MySQL workflow suite; the new historical-tensile suite also runs on an isolated owned MySQL schema. Four Node regressions cover edit locks, final approval capability and the two disposition save actions.
 
 Local validation: 29 Node tests pass; Java source parsing passes. Full Java/H2/MySQL execution must be checked in GitHub CI because Maven dependencies are unavailable locally. Browser smoke execution remains unverified locally. No default or production datasource has been started or modified.
+
+## Piece tensile limits (V50)
+
+GET /api/pieces/{pieceId}/tensile-limits returns the piece version, row base,
+sparse overrides and effective limits. PUT requires MANAGE_PIECE_TENSILE_LIMITS
+and the version and base that were read, plus a reason. Missing individual values
+inherit the row. Explicit reset clears all overrides. Decisions use the greater
+of the row and piece value per parameter. Limit writes recompute pending flags
+without moving pieces. Registration and eligible edits keep the existing automatic
+approval and notification rules. Final tests retain their evaluated basis.
+Pre-V50 decisions have no recorded historical minimum. On the first subsequent
+specification change, their previous applicable basis is retained as a fallback.
+Audit history is available through /api/record-edits/piece-limits/{pieceId}.

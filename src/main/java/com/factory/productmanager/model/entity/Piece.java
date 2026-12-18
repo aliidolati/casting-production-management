@@ -40,6 +40,10 @@ public class Piece {
     @Column(nullable = false, columnDefinition = "bigint not null default 0")
     private long version;
 
+    @Embedded
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private TensileLimits limitOverrides;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "piece_definition_id", nullable = false)
     @JsonBackReference
