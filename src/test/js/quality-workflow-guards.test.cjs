@@ -87,3 +87,25 @@ test('archived tensile pieces show a disabled movement action', async () => {
     await submit({preventDefault() {}, submitter: {dataset: {applyMovement: 'true'}}});
     assert.equal(run('typeof savedDecision'), 'undefined');
 });
+
+test('editing a pending tensile test reports the automatic transfer', async () => {
+    const {run, element} = browser();
+    for (const index of [1, 2]) {
+        element(`tensile-${index}-uts`).value = '350';
+    }
+    run(`globalThis.parseOptionalNumber = value => value === "" ? null : Number(value);
+        globalThis.showToast = message => { globalThis.lastToast = message; };
+        globalThis.PieceAPI = {getById: async () => ({currentStage: "SHOT_BLASTING"})};
+        globalThis.refreshTensilePanel = async piece => { globalThis.refreshedStage = piece.currentStage; };
+        globalThis.TensileTestAPI = {update: async () => ({disposition: {systemGenerated: true}})};
+        TensileState.editingTestId = "test";
+        TensileState.visibleTests = [{id: "test", status: "PENDING_REVIEW"}];`);
+
+    await run('submitNewTensileTest({id: "piece"})');
+    assert.match(run('lastToast'), /ویرایش.*شات‌بلاست/);
+    assert.equal(run('refreshedStage'), 'SHOT_BLASTING');
+
+    run('TensileState.editingTestId = "test"; TensileState.visibleTests[0].status = "APPROVED";');
+    await run('submitNewTensileTest({id: "piece"})');
+    assert.equal(run('lastToast'), 'تست کشش ویرایش شد');
+});

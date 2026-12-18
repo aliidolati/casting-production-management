@@ -465,17 +465,17 @@ async function submitNewTensileTest(piece) {
 
     try {
         const editingId = TensileState.editingTestId;
-        const created = editingId
+        const wasPending = TensileState.visibleTests.some((test) =>
+            test.id === editingId && test.status === "PENDING_REVIEW");
+        const saved = editingId
             ? await TensileTestAPI.update(editingId, { samples })
             : await TensileTestAPI.create(piece.id, { samples });
         TensileState.editingTestId = null;
-        showToast(
-            editingId
-                ? "تست کشش ویرایش شد"
-                : created.disposition && created.disposition.systemGenerated
-                ? "تست کشش ثبت و به‌صورت خودکار تایید شد؛ قطعه به شات‌بلاست منتقل شد"
-                : "تست کشش ثبت شد"
-        );
+        const action = editingId ? "ویرایش" : "ثبت";
+        const autoApproved = saved.disposition?.systemGenerated && (!editingId || wasPending);
+        showToast(autoApproved
+            ? `تست کشش ${action} و به‌صورت خودکار تایید شد؛ قطعه به شات‌بلاست منتقل شد`
+            : `تست کشش ${action} شد`);
         if (typeof loadTracking === "function") loadTracking();
         if (typeof refreshNotificationCenter === "function") refreshNotificationCenter();
         const updatedPiece = await PieceAPI.getById(piece.id);

@@ -99,8 +99,7 @@ public class TensileTestService {
 
         TensileTest saved = tensileTestRepository.save(test);
         if (saved.getDisposition() != null && saved.getDisposition().isSystemGenerated()) {
-            applyTensileStageMove(saved.getPiece().getId(), TensileNextStage.APPROVED, username);
-            notificationService.createTensileAutoApproved(saved);
+            routeAndNotifySystemApproval(saved, username);
         }
         TensileRegistrationLog.afterCommit(pieceId, saved.getId(), saved.getTestIndex());
         return toResponse(saved);
@@ -126,11 +125,12 @@ public class TensileTestService {
     }
 
     /**
-     * اصلاح مقادیر نمونه‌ها. وضعیت و تعیین‌تکلیف عوض نمی‌شود، چه تست هنوز
-     * در انتظار بررسی باشد و چه مسئول کشش روی آن تصمیم گرفته باشد.
+     * اصلاح مقادیر نمونه‌ها و تایید خودکار تست بدون تعیین‌تکلیف، وقتی قطعه
+     * بایگانی نشده، هنوز در مرحله کشش است و همه آستانه‌ها برآورده شده‌اند.
      */
-    public TensileTestResponse updateTest(UUID tensileTestId, CreateTensileTestRequest request) {
+    public TensileTestResponse updateTest(UUID tensileTestId, CreateTensileTestRequest request, String username) {
         TensileTest test = lockTestWithPiece(tensileTestId);
+        Piece piece = test.getPiece();
         List<TensileTestSample> samples = test.getSamples();
         List<TensileSampleDto> incoming = request.getSamples();
 
@@ -150,13 +150,26 @@ public class TensileTestService {
             samples.remove(samples.size() - 1);
         }
 
-        ThresholdEvaluation evaluation = evaluateThresholds(test, test.getPiece().getPieceDefinition());
+        ThresholdEvaluation evaluation = evaluateThresholds(test, piece.getPieceDefinition());
         test.setBelowThreshold(!evaluation.failures().isEmpty());
         test.setThresholdFailures(
                 evaluation.failures().isEmpty() ? null : String.join(",", evaluation.failures())
         );
 
-        return toResponse(tensileTestRepository.save(test));
+        boolean autoApprove = test.getStatus() == TensileTestStatus.PENDING_REVIEW
+                && test.getDisposition() == null
+                && piece.getCurrentStage() == PieceStage.TENSILE
+                && piece.getArchivedAt() == null
+                && evaluation.passesCompletely();
+        if (autoApprove) {
+            applySystemApproval(test);
+        }
+
+        TensileTest saved = tensileTestRepository.save(test);
+        if (autoApprove) {
+            routeAndNotifySystemApproval(saved, username);
+        }
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -330,17 +343,15 @@ public class TensileTestService {
         };
     }
 
-    /**
-     * تستی که همه‌ی آستانه‌ها را برآورده کرده بدون معطلی توسط سیستم تایید می‌شود
-     * تا در صف تعیین‌تکلیف مسئول کشش ننشیند.
-     */
+    private void routeAndNotifySystemApproval(TensileTest test, String username) {
+        applyTensileStageMove(test.getPiece().getId(), TensileNextStage.APPROVED, username, null);
+        notificationService.createTensileAutoApproved(test);
+    }
+
     /**
      * تایید / تایید ارفاقی → شات‌بلاست؛ اسقاط → اسقاط؛ عملیات مجدد → منتظر عملیات؛
      * پیرسازی → مرحله سوم/چهارم/پنجم. کشش بعدی و سایر قطعه را در کشش نگه می‌دارند.
      */
-    private void applyTensileStageMove(UUID pieceId, TensileNextStage nextStage, String username) {
-        applyTensileStageMove(pieceId,nextStage,username,null);
-    }
     private void applyTensileStageMove(UUID pieceId, TensileNextStage nextStage, String username,
             com.factory.productmanager.model.dto.ScrapRequest scrap) {
         if (nextStage == null) {

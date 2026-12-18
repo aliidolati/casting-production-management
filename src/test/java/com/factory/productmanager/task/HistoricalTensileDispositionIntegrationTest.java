@@ -30,6 +30,92 @@ class HistoricalTensileDispositionIntegrationTest extends TaskTestBase {
     }
     private Piece reload(Piece p) { pieceRepository.flush();return pieceRepository.findById(p.getId()).orElseThrow(); }
 
+    @Test
+    void correctingAnOlderPendingTestApprovesItAndMovesThePieceOnce() throws Exception {
+        Piece piece = piece();
+        String olderTest = test(piece, 100);
+        String newerTest = test(piece, 110);
+        User operator = newUser("tensile-edit-" + UUID.randomUUID(), Role.OPERATOR,
+                Set.of(Permission.MANAGE_PIECE_ASSIGNMENT));
+        String editUrl = "/api/tensile-tests/" + olderTest;
+        var correction = Map.of("samples", List.of(Map.of("uts", 350)));
+
+        call(put(editUrl), operator, correction).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"))
+                .andExpect(jsonPath("$.belowThreshold").value(false))
+                .andExpect(jsonPath("$.disposition.systemGenerated").value(true))
+                .andExpect(jsonPath("$.disposition.inspectionResult").value("ACCEPTED"))
+                .andExpect(jsonPath("$.disposition.nextStage").value("APPROVED"));
+        assertEquals(PieceStage.SHOT_BLASTING, reload(piece).getCurrentStage());
+        assertTrue(notificationRepository.existsByTensileTestId(UUID.fromString(olderTest)));
+
+        call(put(editUrl), operator, correction).andExpect(status().isOk());
+        var stageHistory = histories.findByPieceIdOrderByChangedAtDesc(piece.getId());
+        assertEquals(1, stageHistory.size());
+        assertEquals(operator.getFullName(), stageHistory.get(0).getChangedBy());
+        call(get("/api/pieces/" + piece.getId() + "/tensile-tests"), admin).andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].id").value(newerTest))
+                .andExpect(jsonPath("$[1].status").value("PENDING_REVIEW"));
+    }
+
+    @Test
+    void correctingSamplesStillRequiresAllConfiguredMinimumsToBeMet() throws Exception {
+        Piece piece = piece();
+        String testId = test(piece, 100);
+        String editUrl = "/api/tensile-tests/" + testId;
+        var passingSample = Map.of("uts", 350);
+
+        call(put(editUrl), admin, Map.of("samples", List.of(passingSample, Map.of("uts", 200))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING_REVIEW"))
+                .andExpect(jsonPath("$.belowThreshold").value(true));
+        call(put(editUrl), admin, Map.of("samples", List.of(passingSample, Map.of("ys", 100))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("PENDING_REVIEW"))
+                .andExpect(jsonPath("$.belowThreshold").value(false))
+                .andExpect(jsonPath("$.disposition").doesNotExist());
+        assertEquals(PieceStage.TENSILE, reload(piece).getCurrentStage());
+        assertFalse(notificationRepository.existsByTensileTestId(UUID.fromString(testId)));
+    }
+
+    @Test
+    void correctingPassingSamplesDoesNotApproveArchivedOrDownstreamPieces() throws Exception {
+        for (PieceStage stage : List.of(PieceStage.TENSILE, PieceStage.READY)) {
+            Piece piece = piece();
+            String testId = test(piece, 100);
+            piece = reload(piece);
+            piece.setCurrentStage(stage);
+            if (stage == PieceStage.TENSILE) {
+                piece.setArchivedAt(LocalDateTime.now());
+            }
+            pieceRepository.saveAndFlush(piece);
+
+            call(put("/api/tensile-tests/" + testId), admin, Map.of("samples", List.of(Map.of("uts", 350))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("PENDING_REVIEW"))
+                    .andExpect(jsonPath("$.disposition").doesNotExist());
+            assertEquals(stage, reload(piece).getCurrentStage());
+            assertTrue(histories.findByPieceIdOrderByChangedAtDesc(piece.getId()).isEmpty());
+            assertFalse(notificationRepository.existsByTensileTestId(UUID.fromString(testId)));
+        }
+    }
+
+    @Test
+    void correctingPassingSamplesPreservesAnExistingManualDisposition() throws Exception {
+        Piece piece = piece();
+        String testId = test(piece, 100);
+        String editUrl = "/api/tensile-tests/" + testId;
+        call(put(editUrl + "/disposition"), admin, decision("NEXT_TENSILE")).andExpect(status().isOk());
+
+        call(put(editUrl), admin, Map.of("samples", List.of(Map.of("uts", 350))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJECTED"))
+                .andExpect(jsonPath("$.disposition.nextStage").value("NEXT_TENSILE"))
+                .andExpect(jsonPath("$.disposition.systemGenerated").value(false));
+        assertEquals(PieceStage.TENSILE, reload(piece).getCurrentStage());
+        assertFalse(notificationRepository.existsByTensileTestId(UUID.fromString(testId)));
+    }
+
     @Test void editingHistoricalDecisionCannotRerouteDownstreamPieceEvenForManager() throws Exception {
         var reviewer=newUser("tensile-review-"+UUID.randomUUID(),Role.OPERATOR,Set.of(Permission.REVIEW_TENSILE_TEST));
         for(User as:List.of(admin,reviewer)) {
