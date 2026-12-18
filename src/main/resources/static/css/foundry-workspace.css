@@ -192,3 +192,93 @@
     .piece-workspace .flow-row { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "name status" "date date" "operator operator"; }
     .piece-workspace .flow-meta-key { display: inline; }
 }
+
+@media screen {
+    .piece-flow-head { display: none; }
+    .piece-impact {
+        background: var(--color-surface-hover); padding: 12px; font-size: 13px;
+        border: 1px solid var(--color-border); border-radius: 12px;
+    }
+    .piece-impact [data-impact] { max-height: 135px; overflow: auto; margin-top: 6px; line-height: 2; }
+    .piece-impact .limit-failure { color: var(--color-danger-text); }
+    #app-shell .report-hub-group { border-radius: 18px; box-shadow: var(--panel-shadow); }
+    #dashboard-alerts-grid .alert-widget-header { padding-bottom: 10px; border-bottom: 1px solid var(--color-border); }
+    #dashboard-alerts-grid .alert-widget-header svg { width: 23px; height: 23px; }
+    #dashboard-alerts-grid .alert-widget-list { gap: 0; }
+    #dashboard-alerts-grid .alert-item-btn:not(:hover) { background: transparent; }
+    #dashboard-alerts-grid .alert-item-btn + .alert-item-btn { border-top-color: var(--color-border); }
+    #dashboard-alerts-grid .alert-item-btn { padding: 9px 5px; border-radius: 6px; }
+    #dashboard-alerts-grid .alert-item-btn::after { content: "‹"; font-size: 18px; color: var(--color-accent-text); direction: ltr; }
+    #dashboard-alerts-grid .alert-widget { min-height: 155px; }
+    #dashboard-tab-alerts .dashboard-panel { margin-top: 16px; }
+}
+@media screen and (min-width: 760px) {
+    #dashboard-nav .dashboard-tab { flex: 1; }
+}
+@media screen and (min-width: 1101px) {
+    #app-shell .table-wrap-sticky .data-table thead th { top: 69px; }
+    .piece-columns { grid-template-columns: minmax(427px,5fr) minmax(0,7fr); }
+    .piece-workspace .flow-step { --row-size: 37px; --flow-pad: 5px; padding-inline-start: 22px; }
+    .piece-workspace .flow-step.is-grouped { --row-size: 32px; }
+    .piece-workspace .flow-row, .piece-flow-head {
+        display: grid; grid-template-columns: minmax(0,1.52fr) 82px minmax(0,1fr) 81px;
+        gap: 5px; grid-template-areas: "name date operator status"; padding-block: 4px;
+    }
+    .piece-flow-head {
+        color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border);
+        padding-inline: 27px 5px; font-size: 11px; font-weight: 600;
+    }
+    .piece-workspace .flow-label { font-size: 12px; }
+    .piece-workspace .flow-group { background: var(--color-accent-soft); margin-inline: -5px; }
+    .piece-workspace .flow-status { justify-self: start; padding-inline: 5px; }
+    .piece-workspace .flow-meta-key {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+    .piece-workspace .flow-date { font-variant-numeric: tabular-nums; }
+    .piece-workspace .flow-row .piece-flow-icon { width: 24px; height: 24px; background: transparent; }
+    .piece-workspace .flow-row .piece-flow-icon :is(svg,img) { width: 18px; height: 18px; }
+}
+@media screen {
+    .piece-stat-icon {
+        width: 36px; height: 36px; padding: 8px; position: absolute; inset-inline-end: 16px;
+        border-radius: 12px; color: var(--color-text-on-accent); background: var(--color-accent);
+    }
+    #dashboard-section .stat-card-hero .stat-value { padding-inline-end: 42px; }
+    .tensile-samples-table .tensile-limit-basis > * {
+        color: var(--color-text-secondary); background: var(--color-surface-hover); font-size: 12px;
+    }
+    .piece-weld-result { font-size: 12px; color: var(--color-accent-text); }
+    .piece-welding .history-row { justify-content: flex-start; }
+    .piece-welding .history-meta { width: 100%; }
+}
+/* Preserve column filters, sorting, row selection and inline editing on narrow screens. */
+@media screen and (max-width: 700px) {
+    #tracking-table, #tracking-table :is(thead,tbody), .smart-watch-table, .smart-watch-table tbody {
+        display: block; min-width: 0; width: 100%;
+    }
+    #tracking-table thead tr, #tracking-table tr[data-piece-id]:not([hidden]), .smart-watch-table tbody tr {
+        display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px;
+        align-items: center; padding: 12px; border-bottom: 1px solid var(--color-border);
+    }
+    #tracking-table :is(td,th), #dashboard-section .smart-watch-table td {
+        width: auto; min-inline-size: 0; padding: 5px; border: 0; white-space: normal; overflow-wrap: anywhere;
+        position: static; text-align: start; box-shadow: none;
+    }
+    #tracking-table tr[data-piece-id][hidden] { display: none; }
+    #tracking-table tr[data-piece-id] td:nth-child(5) { grid-column: 1 / -1; }
+    #tracking-table thead th:nth-child(5) { display: none; }
+    #tracking-table tr[data-piece-id] td:nth-child(6)::before { content: "تاریخ انجام"; }
+    #tracking-table tr[data-piece-id] td:nth-child(7)::before { content: "ورود به مرحله"; }
+    #tracking-table .th-filter-input, #tracking-table .process-date-input { min-width: 0; max-width: 100%; }
+    .smart-watch-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .smart-watch-table td:nth-child(1)::before { content: "عنوان پایش"; }
+    .smart-watch-table td:nth-child(2)::before { content: "قطعه"; }
+    .smart-watch-table td:nth-child(3)::before { content: "کد پروژه"; }
+    .smart-watch-table td:nth-child(4)::before { content: "شروط"; }
+    .smart-watch-table td:nth-child(5)::before { content: "وضعیت"; }
+    .smart-watch-table td:nth-child(6)::before { content: "آخرین بررسی"; }
+    .smart-watch-table td:nth-child(7)::before { content: "آخرین تحقق"; }
+    .smart-watch-table td:nth-child(8)::before { content: "دفعات تحقق"; }
+    .smart-watch-table td:nth-child(9)::before { content: "انقضا"; }
+    #tracking-table td::before, .smart-watch-table td::before { display: block; font-size: 11px; color: var(--color-text-secondary); }
+}

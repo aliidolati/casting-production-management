@@ -90,6 +90,8 @@ function renderWeldingDispatchHistory(history) {
         .map(
             (d) => `
         <div class="history-row">
+            <strong class="piece-weld-result">${d.cancelledAt ? "لغو شده" : "اتمام یافته"}</strong>
+            ${d.originStage ? `<span>اعزام از ${escapeHtml(weldingOriginLabel(d))}</span>` : ""}
             <span class="substage-badge">${escapeHtml((d.defectLabels && d.defectLabels.length ? d.defectLabels : [weldingDefectTypeLabel(d.defectType, d.defectTypeCustom)]).join("، "))}${d.notes ? " — " + escapeHtml(d.notes) : ""}</span>
             <span class="history-meta">
                 ${d.sentBy ? `<span class="history-user">${escapeHtml(d.sentBy)}</span>` : ""}

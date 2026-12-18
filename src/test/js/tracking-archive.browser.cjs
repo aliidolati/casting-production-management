@@ -271,6 +271,7 @@ const { chromium } = require('playwright');
         assert.equal(await page.locator('#dashboard-alerts-grid .alert-widget:visible').count(), 6);
         assert.equal(await page.locator('#dashboard-alerts-grid .alert-widget-header svg:visible').count(), 6);
         await page.evaluate(() => {
+            TensileTestAPI.getByPiece = async () => [{testIndex: 1, status: 'PENDING_REVIEW', samples: [{sampleIndex: 1, uts: 355}]}];
             PieceLimitsAPI.read = async () => ({ version: 1, base: { uts: 300 }, overrides: {uts: 350}, effective: { uts: 350 } });
             SpectrometryAPI.history = async () => ({items: [
                 {pieceId: 'other', testDate: '2026-03-20', al: '98.92'},
@@ -299,8 +300,10 @@ const { chromium } = require('playwright');
             assert.equal(await rail.evaluate(el => getComputedStyle(el).flexDirection), 'column', theme);
         }
         await page.locator('[data-limits]').click();
+        assert.match(await page.locator('[data-impact]').innerText(), /در محدوده/);
         await page.locator('#limit-uts').fill('۳۶۰');
         assert.equal(await page.locator('[data-output=uts]').innerText(), '۳۶۰');
+        assert.match(await page.locator('[data-impact]').innerText(), /زیر حد مجاز UTS/);
         await page.locator('#piece-limit-form [data-cancel]').click();
         await page.setViewportSize({width: 390, height: 844});
         assert.ok(await page.locator('.piece-workspace').evaluate(el => el.scrollWidth <= el.clientWidth + 2));

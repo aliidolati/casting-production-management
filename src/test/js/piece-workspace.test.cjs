@@ -58,3 +58,15 @@ test("chemistry follows pagination, matches piece ID and stops on modal replacem
     await chemistryRows(piece, read, () => !pages.length);
     assert.deepEqual(pages, [0]);
 });
+
+test("the preview compares every pending sample independently and excludes final decisions", () => {
+    const { compareSamples } = workspace();
+    const tests = ["APPROVED", "PENDING_REVIEW"].map(status => ({
+        status, testIndex: 2, samples: [{uts: 330, ys: 100}, {uts: 350, ys: null}]
+    }));
+    const rows = compareSamples(tests, { uts: 350, ys: 100 });
+    assert.equal(rows.length, 2);
+    assert.deepEqual([...rows[0].failed], ["uts"]);
+    assert.deepEqual([...rows[1].failed], []);
+    assert.deepEqual([...rows[1].missing], ["ys"]);
+});

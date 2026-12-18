@@ -108,7 +108,31 @@ const PieceWorkspace = (() => {
         } catch (error) { panel.textContent = error.message; }
     }
 
-    function editor(piece, view) {
+    function compareSamples(tests, limits) {
+        const active = keys.filter(k => limits[k] != null);
+        return tests.filter(t => t.status === "PENDING_REVIEW" && !t.disposition).flatMap(test =>
+            (test.samples || []).map(sample => {
+                const missing = active.filter(k => sample[k] == null);
+                const failed = active.filter(k => sample[k] != null && sample[k] < limits[k]);
+                return { test: test.testIndex, sample: sample.sampleLabel || sample.sampleIndex, failed, missing };
+            })
+        );
+    }
+
+    function previewMarkup(tests, limits) {
+        const rows = compareSamples(tests, limits);
+        if (!rows.length) return "نمونهٔ باز برای مقایسه وجود ندارد.";
+        if (keys.every(k => limits[k] == null)) return "حداقلی برای مقایسه تعریف نشده است.";
+        return rows.map(({test, sample, failed, missing}) => {
+            const labels = [];
+            if (failed.length) labels.push("زیر حد مجاز " + failed.join("، ").toUpperCase());
+            if (missing.length) labels.push("فاقد مقدار " + missing.join("، ").toUpperCase());
+            return `<div>تست ${number(test)} · نمونه ${escapeHtml(sample)} ·
+                <strong class="${failed.length ? "limit-failure" : ""}">${labels.join(" / ") || "در محدودهٔ مجاز"}</strong></div>`;
+        }).join("");
+    }
+
+    function editor(piece, view, tests) {
         openNestedModal(`حداقل اختصاصی قطعه ${piece.pieceNumber}`, `<form id="piece-limit-form">
             <p class="form-hint">خانهٔ خالی از ردیف پیروی می‌کند. تغییر حداقل، تست‌های باز را دوباره مقایسه می‌کند و قطعه را جابه‌جا نمی‌کند.</p>
             <div class="piece-table-scroll"><table class="data-table"><thead><tr>
@@ -118,6 +142,8 @@ const PieceWorkspace = (() => {
             value="${escapeHtml(view.overrides?.[k] ?? "")}" placeholder="مطابق ردیف"></td>
             <td><output for="limit-${k}" data-output="${k}"></output></td></tr>`).join("")}</tbody></table></div>
             ${view.overrides ? '<label class="inline-check"><input name="useRow" type="checkbox">بازگشت همهٔ خواص به حداقل ردیف</label>' : ""}
+            <section class="piece-impact"><h4>پیش‌نمایش اثر تغییر بر نمونه‌های باز این قطعه</h4>
+                <div data-impact aria-live="polite"></div></section>
             <div class="form-group"><label for="limit-reason">دلیل تغییر</label>
                 <textarea name="reason" id="limit-reason" maxlength="500" required rows="2"></textarea></div>
             <div role="alert" data-error></div><div class="form-actions">
@@ -128,14 +154,18 @@ const PieceWorkspace = (() => {
         const fields = form.elements;
         const reset = () => Boolean(fields.useRow?.checked);
         const preview = () => {
+            const limits = {};
+            let valid = true;
             for (const k of keys) {
                 const out = form.querySelector(`[data-output="${k}"]`);
                 fields[k].disabled = reset();
                 try {
                     const value = reset() ? null : parseLimit(fields[k].value);
-                    out.textContent = formatTensileNumber(value == null ? view.base[k] : Math.max(view.base[k] ?? 0, value));
-                } catch { out.textContent = "نامعتبر"; }
+                    limits[k] = value == null ? view.base[k] : Math.max(view.base[k] ?? 0, value);
+                    out.textContent = formatTensileNumber(limits[k]);
+                } catch { valid = false; out.textContent = "نامعتبر"; }
             }
+            form.querySelector("[data-impact]").innerHTML = valid ? previewMarkup(tests, limits) : "مقدار نامعتبر را اصلاح کنید.";
         };
         form.oninput = preview;
         preview();
@@ -150,8 +180,8 @@ const PieceWorkspace = (() => {
             try {
                 const values = Object.fromEntries(keys.map(k => [k, fields[k].value]));
                 await PieceLimitsAPI.update(piece.id, buildChange(view, values, reset(), fields.reason.value));
-                if (!root?.isConnected) return;
-                if (form.isConnected) closeNestedModal();
+                if (!root?.isConnected || !form.isConnected) return;
+                closeNestedModal();
                 showToast("حداقل‌های اختصاصی قطعه ذخیره شدند");
                 await openPieceProfile(piece.id);
             } catch (error) {
@@ -173,8 +203,10 @@ const PieceWorkspace = (() => {
         if (edit) edit.onclick = async () => {
             edit.disabled = true;
             try {
-                const view = await PieceLimitsAPI.read(piece.id);
-                if (edit.isConnected) editor(piece, view);
+                const [view, tests] = await Promise.all([
+                    PieceLimitsAPI.read(piece.id), TensileTestAPI.getByPiece(piece.id)
+                ]);
+                if (edit.isConnected && !document.getElementById("nested-modal-overlay").classList.contains("active")) editor(piece, view, tests);
             } catch (error) { if (edit.isConnected) showToast(error.message, "error"); }
             finally { edit.disabled = false; }
         };
@@ -183,6 +215,7 @@ const PieceWorkspace = (() => {
             source.textContent = view.overrides ? "دارای حداقل اختصاصی" : "مطابق ردیف قطعه";
             for (const k of keys) {
                 const field = root.querySelector(`[data-min="${k}"]`);
+                piece[minKey(k)] = view.effective[k];
                 field.textContent = formatTensileNumber(view.effective[k]);
                 const value = view.overrides?.[k];
                 const higher = value != null && (view.base[k] == null || value > view.base[k]);
@@ -196,5 +229,5 @@ const PieceWorkspace = (() => {
         }).catch(() => { source.textContent = "منبع حداقل‌ها دریافت نشد"; });
     }
 
-    return {attach, limitsMarkup, chemistryMarkup, chemistryRows, parseLimit, buildChange, canViewChemistry};
+    return {attach, compareSamples, limitsMarkup, chemistryMarkup, chemistryRows, parseLimit, buildChange, canViewChemistry};
 })();

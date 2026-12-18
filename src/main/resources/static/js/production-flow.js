@@ -290,6 +290,7 @@ function renderProductionFlow(piece, history, subStageHistory, processDates, wel
             <h3><i class="fi fi-rr-list-check" aria-hidden="true"></i> روند تولید</h3>
             <p class="flow-hint">مراحل طبق ترتیب مسیر تولید نمایش داده می‌شوند؛ تاریخ انجام ثبت‌شده کنار هر مرحله آمده است. برای ثبت یا اصلاح تاریخ روی مرحله کلیک کنید.</p>
             ${note}
+            <div class="piece-flow-head" aria-hidden="true"><span>مرحله و زیرمرحله</span><span>تاریخ انجام</span><span>ثبت‌کننده</span><span>وضعیت</span></div>
             <ol class="flow-rail">${items}</ol>
         </section>`;
 }
