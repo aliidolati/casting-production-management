@@ -44,9 +44,10 @@ public class TensileTestController {
     @PreAuthorize("@permissionChecker.has(authentication, 'MANAGE_PIECE_ASSIGNMENT')")
     public ResponseEntity<TensileTestResponse> updateTest(
             @PathVariable UUID tensileTestId,
-            @Valid @RequestBody CreateTensileTestRequest request
+            @Valid @RequestBody CreateTensileTestRequest request,
+            Authentication authentication
     ) {
-        return ResponseEntity.ok(tensileTestService.updateTest(tensileTestId, request));
+        return ResponseEntity.ok(tensileTestService.updateTest(tensileTestId, request, authentication.getName()));
     }
 
     @DeleteMapping("/api/tensile-tests/{tensileTestId}")

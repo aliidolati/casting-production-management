@@ -90,7 +90,7 @@ public class NotificationService {
     }
 
     public void deleteByTensileTestId(UUID tensileTestId) {
-        notificationRepository.deleteByTensileTestId(tensileTestId);
+        notificationRepository.findByTensileTestIdForUpdate(tensileTestId).ifPresent(this::deleteWithReceipts);
     }
 
     @Transactional(readOnly = true)
@@ -114,9 +114,12 @@ public class NotificationService {
     }
 
     public void deleteAnnouncement(UUID id) {
-        SystemNotification announcement = findAnnouncementForUpdate(id);
-        readRepository.deleteByNotificationId(id);
-        notificationRepository.delete(announcement);
+        deleteWithReceipts(findAnnouncementForUpdate(id));
+    }
+
+    private void deleteWithReceipts(SystemNotification notification) {
+        readRepository.deleteByNotificationId(notification.getId());
+        notificationRepository.delete(notification);
     }
 
     private SystemNotification findAnnouncementForUpdate(UUID id) {

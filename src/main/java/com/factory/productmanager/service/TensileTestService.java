@@ -11,6 +11,7 @@ import com.factory.productmanager.model.dto.TensileTestResponse;
 import com.factory.productmanager.model.entity.HeatTreatmentSubStage;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceDefinition;
+import com.factory.productmanager.model.entity.PieceHeatTreatment;
 import com.factory.productmanager.model.entity.PieceStage;
 import com.factory.productmanager.model.entity.TensileInspectionResult;
 import com.factory.productmanager.model.entity.TensileNextStage;
@@ -20,6 +21,7 @@ import com.factory.productmanager.model.entity.TensileTestDisposition;
 import com.factory.productmanager.model.entity.TensileTestSample;
 import com.factory.productmanager.model.entity.TensileTestStatus;
 import com.factory.productmanager.model.entity.User;
+import com.factory.productmanager.repository.PieceHeatTreatmentRepository;
 import com.factory.productmanager.repository.PieceRepository;
 import com.factory.productmanager.repository.TensileTestDispositionRepository;
 import com.factory.productmanager.repository.TensileTestRepository;
@@ -29,6 +31,7 @@ import org.slf4j.MDC;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -52,6 +55,7 @@ public class TensileTestService {
 
     private final TensileTestRepository tensileTestRepository;
     private final TensileTestDispositionRepository tensileTestDispositionRepository;
+    private final PieceHeatTreatmentRepository pieceHeatTreatmentRepository;
     private final PieceRepository pieceRepository;
     private final PieceService pieceService;
     private final ScrapService scrapService;
@@ -99,8 +103,7 @@ public class TensileTestService {
 
         TensileTest saved = tensileTestRepository.save(test);
         if (saved.getDisposition() != null && saved.getDisposition().isSystemGenerated()) {
-            applyTensileStageMove(saved.getPiece().getId(), TensileNextStage.APPROVED, username);
-            notificationService.createTensileAutoApproved(saved);
+            routeAndNotifySystemApproval(saved, username);
         }
         TensileRegistrationLog.afterCommit(pieceId, saved.getId(), saved.getTestIndex());
         return toResponse(saved);
@@ -126,11 +129,12 @@ public class TensileTestService {
     }
 
     /**
-     * اصلاح مقادیر نمونه‌ها. وضعیت و تعیین‌تکلیف عوض نمی‌شود، چه تست هنوز
-     * در انتظار بررسی باشد و چه مسئول کشش روی آن تصمیم گرفته باشد.
+     * اصلاح مقادیر نمونه‌ها و تایید خودکار تست بدون تعیین‌تکلیف، وقتی قطعه
+     * بایگانی نشده، هنوز در مرحله کشش است و همه آستانه‌ها برآورده شده‌اند.
      */
-    public TensileTestResponse updateTest(UUID tensileTestId, CreateTensileTestRequest request) {
+    public TensileTestResponse updateTest(UUID tensileTestId, CreateTensileTestRequest request, String username) {
         TensileTest test = lockTestWithPiece(tensileTestId);
+        Piece piece = test.getPiece();
         List<TensileTestSample> samples = test.getSamples();
         List<TensileSampleDto> incoming = request.getSamples();
 
@@ -150,13 +154,26 @@ public class TensileTestService {
             samples.remove(samples.size() - 1);
         }
 
-        ThresholdEvaluation evaluation = evaluateThresholds(test, test.getPiece().getPieceDefinition());
+        ThresholdEvaluation evaluation = evaluateThresholds(test, piece.getPieceDefinition());
         test.setBelowThreshold(!evaluation.failures().isEmpty());
         test.setThresholdFailures(
                 evaluation.failures().isEmpty() ? null : String.join(",", evaluation.failures())
         );
 
-        return toResponse(tensileTestRepository.save(test));
+        boolean autoApprove = test.getStatus() == TensileTestStatus.PENDING_REVIEW
+                && test.getDisposition() == null
+                && piece.getCurrentStage() == PieceStage.TENSILE
+                && piece.getArchivedAt() == null
+                && evaluation.passesCompletely();
+        if (autoApprove) {
+            applySystemApproval(test);
+        }
+
+        TensileTest saved = tensileTestRepository.save(test);
+        if (autoApprove) {
+            routeAndNotifySystemApproval(saved, username);
+        }
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -217,26 +234,20 @@ public class TensileTestService {
         return toResponse(saved);
     }
 
-    /**
-     * حذف یک تست برای اصلاح اشتباه اپراتور. تستی که مسئول کشش روی آن تصمیم گرفته
-     * حذف نمی‌شود تا تاریخچه‌ی تحلیلی دست‌نخورده بماند؛ ولی تاییدِ خودکارِ سیستم
-     * مانع اصلاح نیست، چون هنوز هیچ انسانی آن را امضا نکرده است.
-     */
+    /** حذف تست و تعیین‌تکلیف آن، با حفظ سوابق عملیات و جابه‌جایی قطعه. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteTest(UUID tensileTestId) {
         TensileTest test = lockTestWithPiece(tensileTestId);
-        if (!isDeletable(test)) {
-            throw new IllegalStateException("تست کششی که تعیین‌تکلیف شده قابل حذف نیست");
+        var disposition = tensileTestDispositionRepository.findByTestIdForDeletion(tensileTestId);
+        if (disposition.isPresent()) {
+            TensileTestDisposition decision = disposition.get();
+            // Hold the decision lock while clearing links from heat-treatment records.
+            for (PieceHeatTreatment record : pieceHeatTreatmentRepository.findByDispositionForUpdate(decision.getId())) {
+                record.setTensileDisposition(null);
+            }
         }
         notificationService.deleteByTensileTestId(test.getId());
         tensileTestRepository.delete(test);
-    }
-
-    private static boolean isDeletable(TensileTest test) {
-        if (test.getStatus() == TensileTestStatus.PENDING_REVIEW) {
-            return true;
-        }
-        TensileTestDisposition disposition = test.getDisposition();
-        return disposition != null && disposition.isSystemGenerated();
     }
 
     @Transactional(readOnly = true)
@@ -330,17 +341,15 @@ public class TensileTestService {
         };
     }
 
-    /**
-     * تستی که همه‌ی آستانه‌ها را برآورده کرده بدون معطلی توسط سیستم تایید می‌شود
-     * تا در صف تعیین‌تکلیف مسئول کشش ننشیند.
-     */
+    private void routeAndNotifySystemApproval(TensileTest test, String username) {
+        applyTensileStageMove(test.getPiece().getId(), TensileNextStage.APPROVED, username, null);
+        notificationService.createTensileAutoApproved(test);
+    }
+
     /**
      * تایید / تایید ارفاقی → شات‌بلاست؛ اسقاط → اسقاط؛ عملیات مجدد → منتظر عملیات؛
      * پیرسازی → مرحله سوم/چهارم/پنجم. کشش بعدی و سایر قطعه را در کشش نگه می‌دارند.
      */
-    private void applyTensileStageMove(UUID pieceId, TensileNextStage nextStage, String username) {
-        applyTensileStageMove(pieceId,nextStage,username,null);
-    }
     private void applyTensileStageMove(UUID pieceId, TensileNextStage nextStage, String username,
             com.factory.productmanager.model.dto.ScrapRequest scrap) {
         if (nextStage == null) {
@@ -455,7 +464,7 @@ public class TensileTestService {
                 test.getReviewedBy(),
                 new ArrayList<>(samples),
                 toDispositionResponse(test.getDisposition()),
-                isDeletable(test),
+                true,
                 definition.getMinUts(),
                 definition.getMinYs(),
                 definition.getMinEl(),

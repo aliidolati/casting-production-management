@@ -414,10 +414,18 @@ function attachTensilePanelEvents(piece) {
 
     document.querySelectorAll(".btn-tensile-delete").forEach((btn) => {
         btn.addEventListener("click", async () => {
-            if (!confirm("آیا از حذف این تست کشش مطمئن هستید؟")) return;
+            const testId = btn.dataset.id;
+            const test = TensileState.visibleTests.find((item) => item.id === testId);
+            const prompt = test?.disposition
+                ? "آیا تست کشش و تعیین‌تکلیف آن حذف شوند؟"
+                : "آیا از حذف این تست کشش مطمئن هستید؟";
+            if (!confirm(prompt)) return;
             try {
-                await TensileTestAPI.delete(btn.dataset.id);
+                await TensileTestAPI.delete(testId);
+                if (TensileState.editingTestId === testId) TensileState.editingTestId = null;
                 showToast("تست کشش حذف شد");
+                if (typeof loadTracking === "function") loadTracking();
+                if (typeof refreshNotificationCenter === "function") refreshNotificationCenter();
                 await refreshTensilePanel(piece);
             } catch (error) {
                 showToast(error.message, "error");
@@ -465,17 +473,17 @@ async function submitNewTensileTest(piece) {
 
     try {
         const editingId = TensileState.editingTestId;
-        const created = editingId
+        const wasPending = TensileState.visibleTests.some((test) =>
+            test.id === editingId && test.status === "PENDING_REVIEW");
+        const saved = editingId
             ? await TensileTestAPI.update(editingId, { samples })
             : await TensileTestAPI.create(piece.id, { samples });
         TensileState.editingTestId = null;
-        showToast(
-            editingId
-                ? "تست کشش ویرایش شد"
-                : created.disposition && created.disposition.systemGenerated
-                ? "تست کشش ثبت و به‌صورت خودکار تایید شد؛ قطعه به شات‌بلاست منتقل شد"
-                : "تست کشش ثبت شد"
-        );
+        const action = editingId ? "ویرایش" : "ثبت";
+        const autoApproved = saved.disposition?.systemGenerated && (!editingId || wasPending);
+        showToast(autoApproved
+            ? `تست کشش ${action} و به‌صورت خودکار تایید شد؛ قطعه به شات‌بلاست منتقل شد`
+            : `تست کشش ${action} شد`);
         if (typeof loadTracking === "function") loadTracking();
         if (typeof refreshNotificationCenter === "function") refreshNotificationCenter();
         const updatedPiece = await PieceAPI.getById(piece.id);

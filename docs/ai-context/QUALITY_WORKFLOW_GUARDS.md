@@ -29,7 +29,9 @@ SaveTensileDispositionRequest adds optional Boolean applyStageMove:
 
 Every disposition form shows Save corrections and Save and transfer. The transfer button is disabled when the piece is archived or outside TENSILE. Only an operational scrap decision opens the scrap details form.
 
-Piece locks serialize test creation and mutation. Mutations lock piece then test; clients omitting the flag on a first decision use an ordered latest-test locking query for a current read on MySQL. Existing threshold evaluation, sample correction, automatic acceptance, signatures, production routing and other permissions remain unchanged. This is not the unselected sample-version/re-review feature (3–5), nor mandatory RT workflow enforcement (3–4).
+Piece locks serialize test creation and mutation. Mutations lock the piece before the test. For a first disposition with the movement flag omitted, an ordered locking query identifies the latest test on MySQL.
+
+Sample correction uses the registration thresholds. If all configured minima are met, an edit to any pending test without a disposition on an unarchived piece in `TENSILE` generates an accepted system disposition, moves the piece to `SHOT_BLASTING`, and sends a notification. A newer test has no effect on eligibility for this correction.
 
 ## Compatibility and validation
 
