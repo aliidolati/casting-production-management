@@ -123,11 +123,16 @@ function renderProfile(p) {
             )}
         </div>
 
-        ${isSelf ? `<div id="profile-signature-region"></div>` : ""}
+        ${isSelf || canSeePerformance ? `<div class="profile-views" role="group" aria-label="بخش‌های پروفایل">
+            <button type="button" class="btn btn-secondary" aria-controls="profile-task-card" aria-pressed="true"><i class="fi fi-rr-clipboard-list" aria-hidden="true"></i> وظایف</button>
+            ${canSeePerformance ? '<button type="button" class="btn btn-secondary" aria-controls="profile-performance" aria-pressed="false">ارزیابی عملکرد</button>' : ""}
+            ${isSelf ? '<button type="button" class="btn btn-secondary" aria-controls="profile-signature-region" aria-pressed="false">امضا</button>' : ""}
+        </div>` : ""}
+        ${isSelf ? `<div id="profile-signature-region" hidden></div>` : ""}
 
-        ${canSeePerformance ? `<section id="profile-performance" class="task-card" aria-label="ارزیابی عملکرد" aria-live="polite"></section>` : ""}
+        ${canSeePerformance ? `<section hidden id="profile-performance" class="task-card" aria-label="ارزیابی عملکرد" aria-live="polite"></section>` : ""}
 
-        <section class="task-card" aria-labelledby="profile-tasks-title">
+        <section id="profile-task-card" class="task-card" aria-labelledby="profile-tasks-title">
             <h3 class="task-card-title" id="profile-tasks-title">${isSelf ? "وظایف من" : "وظایف این کاربر"}</h3>
             <div class="task-quick-tabs" id="profile-quick-tabs" role="group" aria-label="فیلتر سریع وظایف">
                 <button type="button" class="task-chip" data-quick="open" aria-pressed="${ProfileState.quick === "open"}">باز</button>
@@ -139,6 +144,13 @@ function renderProfile(p) {
             <div class="task-pagination" id="profile-tasks-pagination"></div>
         </section>`;
 
+    const views = root.querySelectorAll(".profile-views button");
+    views.forEach(button => button.addEventListener("click", () => {
+        for (const view of views) {
+            view.setAttribute("aria-pressed", String(view === button));
+            document.getElementById(view.getAttribute("aria-controls")).hidden = view !== button;
+        }
+    }));
     document.querySelectorAll("#profile-quick-tabs .task-chip").forEach((btn) =>
         btn.addEventListener("click", () => {
             ProfileState.quick = btn.dataset.quick;

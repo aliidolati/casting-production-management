@@ -132,3 +132,9 @@ JavaScript syntax checks during this review are recorded in the development docu
 ## پایش هوشمند قطعات
 
 نقاط ورود پروفایل، ردیابی و داشبورد از `smart-watch.js` و `smart-watch.css` استفاده می‌کنند. جزئیات قرارداد و تست مرورگر در [پایش هوشمند قطعات](SMART_WATCHLIST.md) آمده است.
+
+### Foundry workspace
+
+The final screen stylesheet is `css/foundry-workspace.css`. It reuses the active theme, existing navigation and permission-controlled nodes. The desktop rail preference is browser-local. Small screens use the original horizontal menu. Stage distribution buttons enter tracking with the selected stage and preserve other tracking filters. All six alert widgets stay in the alerts panel even when their counts are zero.
+
+Load `piece-workspace.js` before `tracking.js`. The latter owns the piece dialog and all existing action handlers. The timeline resolves icons through STAGE_DEFINITIONS at render time. Substeps are expanded, including any extra aging operations that belong to the route. PieceWorkspace attaches to the mounted dialog only. Chemistry uses VIEW_SPECTROMETRY and paged history restricted by exact piece UUID before rendering. Edit and reset require MANAGE_PIECE_TENSILE_LIMITS, a reason and a fresh piece version/row basis. The server owns authorization and all comparison decisions. See QUALITY_WORKFLOW_GUARDS.md.

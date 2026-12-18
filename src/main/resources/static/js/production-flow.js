@@ -237,10 +237,13 @@ function renderProductionFlow(piece, history, subStageHistory, processDates, wel
             const groupClass = groupName
                 ? ` is-grouped${groupStart ? " is-group-start" : ""}${groupEnd ? " is-group-end" : ""}`
                 : "";
+            const stageIcon = typeof STAGE_DEFINITIONS === "undefined" ? "" :
+                STAGE_DEFINITIONS.find(stage => stage.key === step.stage)?.icon || "";
+            const symbol = `<span class="piece-flow-icon" aria-hidden="true">${stageIcon}</span>`;
             const group = groupStart
-                ? `<div class="flow-group"><span class="flow-group-name">${escapeHtml(step.group)}</span></div>`
+                ? `<div class="flow-group">${symbol}<span class="flow-group-name">${escapeHtml(step.group)}</span></div>`
                 : "";
-            const weld = step.weldingPause ? `<span class="flow-weld-tag">ایستگاه جوشکاری</span>` : "";
+            const weld = step.weldingPause ? `<span class="flow-weld-tag"><i class="fi fi-rr-welding" aria-hidden="true"></i> ایستگاه جوشکاری</span>` : "";
             const statusLabel = {
                 done: "انجام شده",
                 current: "موقعیت فعلی",
@@ -270,7 +273,7 @@ function renderProductionFlow(piece, history, subStageHistory, processDates, wel
                     ${group}
                     <div class="flow-row">
                         <div class="flow-label-row">
-                            <span class="flow-label">${escapeHtml(step.label)}</span>
+                            ${groupName ? "" : symbol}<span class="flow-label">${escapeHtml(step.label)}</span>
                             ${weld}
                         </div>
                         <span class="flow-status">${statusLabel}</span>
@@ -284,7 +287,7 @@ function renderProductionFlow(piece, history, subStageHistory, processDates, wel
 
     return `
         <section class="production-flow" aria-label="روند تولید">
-            <div class="profile-info-label">روند تولید</div>
+            <h3><i class="fi fi-rr-list-check" aria-hidden="true"></i> روند تولید</h3>
             <p class="flow-hint">مراحل طبق ترتیب مسیر تولید نمایش داده می‌شوند؛ تاریخ انجام ثبت‌شده کنار هر مرحله آمده است. برای ثبت یا اصلاح تاریخ روی مرحله کلیک کنید.</p>
             ${note}
             <ol class="flow-rail">${items}</ol>

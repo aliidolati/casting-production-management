@@ -211,22 +211,22 @@ function renderTrackingMetrics() {
     const container = document.getElementById("tracking-metrics");
     container.innerHTML = `
         <div class="metric card-tilt">
-            <div class="metric-label">کل قطعات</div>
+            <div class="metric-label"><span class="piece-metric-art" aria-hidden="true">${STAGE_ICON_ALL}</span>کل قطعات</div>
             <div class="metric-value">${total.toLocaleString("fa-IR")}</div>
             <div class="metric-sub">${TrackingState.includeArchived ? "با احتساب بایگانی‌شده‌ها" : "بدون بایگانی‌شده‌ها"}</div>
         </div>
         <div class="metric card-tilt">
-            <div class="metric-label">در جریان تولید</div>
+            <div class="metric-label"><span class="piece-metric-art" aria-hidden="true">${STAGE_ICON_CASTING}</span>در جریان تولید</div>
             <div class="metric-value" style="color: var(--color-primary)">${inProgress.toLocaleString("fa-IR")}</div>
             <div class="metric-sub">شروع شده، به‌جز آماده تحویل و تحویل‌شده</div>
         </div>
         <div class="metric card-tilt">
-            <div class="metric-label">شروع نشده</div>
+            <div class="metric-label"><span class="piece-metric-art" aria-hidden="true">${STAGE_ICON_NOT_STARTED}</span>شروع نشده</div>
             <div class="metric-value" style="color: var(--color-text-muted)">${notStarted.toLocaleString("fa-IR")}</div>
             <div class="metric-sub">در صف تولید</div>
         </div>
         <div class="metric card-tilt">
-            <div class="metric-label">تحویل داده شد</div>
+            <div class="metric-label"><span class="piece-metric-art" aria-hidden="true">${STAGE_ICON_DELIVERED}</span>تحویل داده شد</div>
             <div class="metric-value" style="color: var(--color-success)">${delivered.toLocaleString("fa-IR")}</div>
             <div class="metric-sub">پایان فرآیند</div>
         </div>
@@ -267,6 +267,16 @@ function renderStageCards() {
     container.innerHTML = allCard + stageCards;
 
     container.querySelectorAll(".stage-card").forEach((card) => {
+        card.setAttribute("role", "button");
+        card.setAttribute("aria-pressed", String(card.classList.contains("active")));
+        card.tabIndex = 0;
+        card.addEventListener("keydown", event => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                card.click();
+                container.querySelector(".stage-card.active")?.focus({preventScroll: true});
+            }
+        });
         card.addEventListener("click", () => {
             TrackingState.activeFilter = card.dataset.filter;
             renderStageCards();
@@ -1077,6 +1087,7 @@ function attachProcessDatePickers(root) {
 
 async function openPieceProfile(pieceId) {
     openModal("در حال بارگذاری", `<div class="loader-wrap">${loaderMarkup()}</div>`, { size: "lg" });
+    const loading = document.querySelector("#modal-body .loader-wrap");
     try {
         const [piece, history, subStageHistory, processDates, defects, notes, tensileTests, heatTreatments, weldingDispatches, scrapDispatches] = await Promise.all([
             PieceAPI.getById(pieceId),
@@ -1095,11 +1106,13 @@ async function openPieceProfile(pieceId) {
             PieceAPI.getScrapDispatches(pieceId),
         ]);
 
+        if (!loading?.isConnected) return;
         resetRadiographyState();
         resetNotesState();
         resetTensileState();
         renderPieceProfileModal(piece, history, defects, notes, subStageHistory, tensileTests, heatTreatments, weldingDispatches, processDates, scrapDispatches);
     } catch (error) {
+        if (!loading?.isConnected) return;
         openModal(
             "پروفایل قطعه",
             `<p class="form-hint" role="alert">${escapeHtml(error.message)}</p>
@@ -1129,6 +1142,7 @@ function renderPieceProfileModal(
                 ? `<p class="form-hint">این قطعه بایگانی شده است و در فهرست‌های اصلی نمایش داده نمی‌شود.</p>`
                 : ""
         }
+        <div class="piece-workspace">
         <div class="profile-info-grid">
             <div class="profile-info-item">
                 <span class="profile-info-label">کد پروژه</span>
@@ -1164,16 +1178,20 @@ function renderPieceProfileModal(
                     ${stageLabel(piece.currentStage)}
                 </span>
                 ${renderCurrentSubStageBadge(piece)}
+            </div>
+            ${renderProfileStageActions(piece)}
+        </div>
+        <div class="piece-shortcuts">
                 <span id="profile-radiography-icon-container">${renderRadiographyIcon(defects)}</span>
                 <span id="profile-welding-map-icon-container">${renderWeldingMapIcon(piece)}</span>
                 <span id="profile-tensile-icon-container">${renderTensileIcon(tensileTests)}</span>
                 <span id="profile-heat-log-icon-container">${renderHeatTreatmentLogIcon(heatTreatments)}</span>
                 <span id="profile-melt-icon-container">${renderMeltPassportIcon()}</span>
-            </div>
+                ${PieceWorkspace.canViewChemistry() ? '<button type="button" class="btn btn-secondary btn-sm" data-chem-link><i class="fi fi-rr-flask" aria-hidden="true"></i> کوانتومتری</button>' : ""}
         </div>
-
-        ${renderProfileStageActions(piece)}
-
+        <div class="piece-columns">
+            ${renderProductionFlow(piece, history, subStageHistory, processDates, weldingDispatches)}
+            <div class="piece-details">
         <div id="profile-radiography-workflow"></div>
 
         <div id="profile-defects-container" style="display: none;">
@@ -1183,17 +1201,24 @@ function renderPieceProfileModal(
         ${piece.archivedAt ? "" : renderWeldingStationSection(piece, weldingDispatches)}
         ${renderScrapSection(piece, scrapDispatches)}
 
-        <div id="profile-notes-container">
+        ${PieceWorkspace.limitsMarkup(piece, tensileTests)}
+        ${PieceWorkspace.chemistryMarkup()}
+        <section class="piece-panel" id="profile-notes-container">
             ${renderNotesSection(piece.id, notes)}
+        </section>
+        <section class="piece-panel piece-welding">
+            <h3><i class="fi fi-rr-welding" aria-hidden="true"></i> تاریخچهٔ ایستگاه جوشکاری</h3>
+            ${renderWeldingDispatchHistorySection(weldingDispatches) ||
+                '<p class="history-empty">سابقهٔ اعزام پایان‌یافته یا لغوشده‌ای ثبت نشده است.</p>'}
+        </section>
+            </div>
         </div>
-
-        ${typeof renderWeldingDispatchHistorySection === "function" ? renderWeldingDispatchHistorySection(weldingDispatches) : ""}
-
-        ${typeof renderProductionFlow === "function" ? renderProductionFlow(piece, history, subStageHistory, processDates, weldingDispatches) : ""}
+        </div>
     `,
         { size: "xl" }
     );
 
+    document.getElementById("modal-box").scrollTop = 0;
     if (typeof attachWatchPieceHeader === "function") attachWatchPieceHeader(piece);
     attachDefectsSectionEvents(piece);
     attachWeldingMapIconEvents(piece);
@@ -1204,6 +1229,7 @@ function renderPieceProfileModal(
     attachScrapEvents(piece, defects, scrapDispatches);
     attachProfileStageActions(piece);
     attachProductionFlowEditors(piece);
+    PieceWorkspace.attach(piece);
     if (typeof loadPieceRadiographyWorkflow === "function") loadPieceRadiographyWorkflow(piece);
     if (typeof loadPieceMeltPassports === "function") loadPieceMeltPassports(piece);
 }
