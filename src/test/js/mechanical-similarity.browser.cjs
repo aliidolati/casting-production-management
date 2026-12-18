@@ -93,5 +93,6 @@ const { chromium } = require("playwright");
         assert.equal(await page.locator("#ms-chart circle").count(),0);
         assert.deepEqual(errors,[]);
         console.log("Mechanical similarity browser passed (synthetic API, charts, groups, search, CSV, filters, profile and mobile).");
+        await require('./foundry-preview.cjs')(browser,root,out);
     }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
