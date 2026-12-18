@@ -70,7 +70,7 @@ public class PieceLimitsService {
             throw new IllegalStateException("قطعه یا حداقل‌های ردیف تغییر کرده‌اند. فرم را دوباره باز کنید");
         }
         boolean empty = change.uts() == null && change.ys() == null && change.el() == null && change.hb() == null;
-        if (empty != change.reset()) throw new IllegalArgumentException("یک مقدار وارد کنید یا بازگشت به ردیف را انتخاب کنید");
+        if (empty != Boolean.TRUE.equals(change.reset())) throw new IllegalArgumentException("یک مقدار وارد کنید یا بازگشت به ردیف را انتخاب کنید");
         Values old = before.overrides() == null ? new Values(null, null, null, null) : before.overrides();
         TensileLimits next = empty ? null : new TensileLimits(
                 override("UTS", change.uts(), base.uts(), old.uts()),

@@ -14,5 +14,5 @@ public final class PieceLimitsDto {
             @Digits(integer=8, fraction=2) @PositiveOrZero BigDecimal ys,
             @Digits(integer=8, fraction=2) @PositiveOrZero BigDecimal el,
             @Digits(integer=8, fraction=2) @PositiveOrZero BigDecimal hb,
-            boolean reset, @NotBlank @Size(max=500) String reason) {}
+            Boolean reset, @NotBlank @Size(max=500) String reason) {}
 }
