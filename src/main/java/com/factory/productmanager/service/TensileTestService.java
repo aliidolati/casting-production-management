@@ -11,6 +11,7 @@ import com.factory.productmanager.model.dto.TensileTestResponse;
 import com.factory.productmanager.model.entity.HeatTreatmentSubStage;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceDefinition;
+import com.factory.productmanager.model.entity.PieceHeatTreatment;
 import com.factory.productmanager.model.entity.PieceStage;
 import com.factory.productmanager.model.entity.TensileInspectionResult;
 import com.factory.productmanager.model.entity.TensileNextStage;
@@ -20,6 +21,7 @@ import com.factory.productmanager.model.entity.TensileTestDisposition;
 import com.factory.productmanager.model.entity.TensileTestSample;
 import com.factory.productmanager.model.entity.TensileTestStatus;
 import com.factory.productmanager.model.entity.User;
+import com.factory.productmanager.repository.PieceHeatTreatmentRepository;
 import com.factory.productmanager.repository.PieceRepository;
 import com.factory.productmanager.repository.TensileTestDispositionRepository;
 import com.factory.productmanager.repository.TensileTestRepository;
@@ -29,6 +31,7 @@ import org.slf4j.MDC;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -52,6 +55,7 @@ public class TensileTestService {
 
     private final TensileTestRepository tensileTestRepository;
     private final TensileTestDispositionRepository tensileTestDispositionRepository;
+    private final PieceHeatTreatmentRepository pieceHeatTreatmentRepository;
     private final PieceRepository pieceRepository;
     private final PieceService pieceService;
     private final ScrapService scrapService;
@@ -230,26 +234,20 @@ public class TensileTestService {
         return toResponse(saved);
     }
 
-    /**
-     * حذف یک تست برای اصلاح اشتباه اپراتور. تستی که مسئول کشش روی آن تصمیم گرفته
-     * حذف نمی‌شود تا تاریخچه‌ی تحلیلی دست‌نخورده بماند؛ ولی تاییدِ خودکارِ سیستم
-     * مانع اصلاح نیست، چون هنوز هیچ انسانی آن را امضا نکرده است.
-     */
+    /** حذف تست و تعیین‌تکلیف آن، با حفظ سوابق عملیات و جابه‌جایی قطعه. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteTest(UUID tensileTestId) {
         TensileTest test = lockTestWithPiece(tensileTestId);
-        if (!isDeletable(test)) {
-            throw new IllegalStateException("تست کششی که تعیین‌تکلیف شده قابل حذف نیست");
+        var disposition = tensileTestDispositionRepository.findByTestIdForDeletion(tensileTestId);
+        if (disposition.isPresent()) {
+            TensileTestDisposition decision = disposition.get();
+            // Hold the decision lock while clearing links from heat-treatment records.
+            for (PieceHeatTreatment record : pieceHeatTreatmentRepository.findByDispositionForUpdate(decision.getId())) {
+                record.setTensileDisposition(null);
+            }
         }
         notificationService.deleteByTensileTestId(test.getId());
         tensileTestRepository.delete(test);
-    }
-
-    private static boolean isDeletable(TensileTest test) {
-        if (test.getStatus() == TensileTestStatus.PENDING_REVIEW) {
-            return true;
-        }
-        TensileTestDisposition disposition = test.getDisposition();
-        return disposition != null && disposition.isSystemGenerated();
     }
 
     @Transactional(readOnly = true)
@@ -466,7 +464,7 @@ public class TensileTestService {
                 test.getReviewedBy(),
                 new ArrayList<>(samples),
                 toDispositionResponse(test.getDisposition()),
-                isDeletable(test),
+                true,
                 definition.getMinUts(),
                 definition.getMinYs(),
                 definition.getMinEl(),

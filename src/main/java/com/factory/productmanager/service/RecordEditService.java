@@ -18,6 +18,7 @@ public class RecordEditService {
  private final PermissionService permissions;
  private final RecordEditEventRepository events;
  private final MeltMaterialRepository materials;
+ private final TensileTestDispositionRepository tensileDispositions;
  private final ObjectMapper mapper;
  private User actor(String name) { return users.findByUsername(name).filter(u->!u.isDisabled()).orElseThrow(()->new AccessDeniedException("حساب فعال لازم است")); }
  private void require(User u, Permission p) { if(!permissions.hasPermission(u.getUsername(),p)) throw new AccessDeniedException("مجوز اصلاح این بخش را ندارید"); }
@@ -40,8 +41,9 @@ public class RecordEditService {
  }
  private Map<String,Object> heatState(PieceHeatTreatment r){return state("treatmentStage",r.getTreatmentStage(),"testPlateLabel",r.getTestPlateLabel(),"testPlateHardnessHb",r.getTestPlateHardnessHb(),"details",r.getDetails(),"tensileDispositionId",r.getTensileDisposition()==null?null:r.getTensileDisposition().getId());}
  public void heat(UUID id,UpdatePieceHeatTreatmentRequest r,String name){
-  User u=actor(name);require(u,Permission.MANAGE_HEAT_TREATMENT_LOG);PieceHeatTreatment h=lock(PieceHeatTreatment.class,id);active(h.getPiece());
-  TensileTestDisposition d=r.getTensileDispositionId()==null?null:em.find(TensileTestDisposition.class,r.getTensileDispositionId());
+  User u=actor(name);require(u,Permission.MANAGE_HEAT_TREATMENT_LOG);
+  TensileTestDisposition d=r.getTensileDispositionId()==null?null:tensileDispositions.findForHeatTreatmentLink(r.getTensileDispositionId()).orElse(null);
+  PieceHeatTreatment h=lock(PieceHeatTreatment.class,id);active(h.getPiece());
   if(r.getTensileDispositionId()!=null&&(d==null||!d.getTensileTest().getPiece().getId().equals(h.getPiece().getId())))throw new IllegalArgumentException("تعیین‌تکلیف باید مربوط به همین قطعه باشد");
   String before=json(heatState(h));h.setTreatmentStage(trim(r.getTreatmentStage()));h.setTestPlateLabel(trim(r.getTestPlateLabel()));h.setTestPlateHardnessHb(r.getTestPlateHardnessHb());h.setDetails(trim(r.getDetails()));h.setTensileDisposition(d);audit("heat-treatments",id,u,before,heatState(h));
  }

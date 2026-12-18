@@ -1,7 +1,9 @@
 package com.factory.productmanager.repository;
 
 import com.factory.productmanager.model.entity.PieceHeatTreatment;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -11,6 +13,10 @@ import java.util.UUID;
 public interface PieceHeatTreatmentRepository extends JpaRepository<PieceHeatTreatment, UUID> {
 
     List<PieceHeatTreatment> findByPieceIdOrderByCreatedAtDesc(UUID pieceId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM PieceHeatTreatment r WHERE r.tensileDisposition.id = :dispositionId ORDER BY r.id")
+    List<PieceHeatTreatment> findByDispositionForUpdate(@Param("dispositionId") UUID dispositionId);
 
     @Query("""
         SELECT r FROM PieceHeatTreatment r

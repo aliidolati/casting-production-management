@@ -34,7 +34,9 @@ public interface SystemNotificationRepository extends JpaRepository<SystemNotifi
 
     boolean existsByTensileTestId(UUID tensileTestId);
 
-    void deleteByTensileTestId(UUID tensileTestId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT n FROM SystemNotification n WHERE n.tensileTest.id = :testId")
+    Optional<SystemNotification> findByTensileTestIdForUpdate(@Param("testId") UUID testId);
 
     Page<SystemNotification> findByTypeAndRecipientIsNullOrderByCreatedAtDescIdDesc(
             NotificationType type, Pageable pageable

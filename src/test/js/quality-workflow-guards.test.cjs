@@ -109,3 +109,35 @@ test('editing a pending tensile test reports the automatic transfer', async () =
     await run('submitNewTensileTest({id: "piece"})');
     assert.equal(run('lastToast'), 'تست کشش ویرایش شد');
 });
+
+test('a test-entry operator can delete a reviewed tensile test after confirming', async () => {
+    const {run} = browser();
+    run(`globalThis.formatDateTime = () => "";
+        globalThis.renderTensileSamplesTable = () => "";
+        globalThis.renderTensileDispositionSummary = () => "";
+        globalThis.reviewedTest = {
+            id: "reviewed", testIndex: 1, status: "REJECTED",
+            disposition: {systemGenerated: false}, canDelete: true
+        };
+        AuthState.user = {role: "OPERATOR", permissions: ["REVIEW_TENSILE_TEST"]};`);
+    assert.doesNotMatch(run('renderTensileTestCard(reviewedTest)'), /btn-tensile-delete/);
+    run('AuthState.user.permissions = ["MANAGE_PIECE_ASSIGNMENT"];');
+    assert.match(run('renderTensileTestCard(reviewedTest)'), /btn-tensile-delete/);
+
+    run(`globalThis.deleteButton = {
+            dataset: {id: "reviewed"},
+            addEventListener(type, handler) { this[type] = handler; }
+        };
+        document.querySelectorAll = selector => selector === ".btn-tensile-delete" ? [deleteButton] : [];
+        globalThis.confirm = message => { globalThis.confirmation = message; return true; };
+        globalThis.TensileTestAPI = {delete: async id => { globalThis.deletedTest = id; }};
+        globalThis.refreshTensilePanel = async () => {};
+        globalThis.showToast = () => {};
+        TensileState.visibleTests = [reviewedTest];
+        TensileState.editingTestId = reviewedTest.id;
+        attachTensilePanelEvents({id: "piece"});`);
+    await run('deleteButton.click()');
+    assert.match(run('confirmation'), /تست کشش و تعیین‌تکلیف آن/);
+    assert.equal(run('deletedTest'), 'reviewed');
+    assert.equal(run('TensileState.editingTestId'), null);
+});

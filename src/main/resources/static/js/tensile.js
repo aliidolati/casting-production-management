@@ -414,10 +414,18 @@ function attachTensilePanelEvents(piece) {
 
     document.querySelectorAll(".btn-tensile-delete").forEach((btn) => {
         btn.addEventListener("click", async () => {
-            if (!confirm("آیا از حذف این تست کشش مطمئن هستید؟")) return;
+            const testId = btn.dataset.id;
+            const test = TensileState.visibleTests.find((item) => item.id === testId);
+            const prompt = test?.disposition
+                ? "آیا تست کشش و تعیین‌تکلیف آن حذف شوند؟"
+                : "آیا از حذف این تست کشش مطمئن هستید؟";
+            if (!confirm(prompt)) return;
             try {
-                await TensileTestAPI.delete(btn.dataset.id);
+                await TensileTestAPI.delete(testId);
+                if (TensileState.editingTestId === testId) TensileState.editingTestId = null;
                 showToast("تست کشش حذف شد");
+                if (typeof loadTracking === "function") loadTracking();
+                if (typeof refreshNotificationCenter === "function") refreshNotificationCenter();
                 await refreshTensilePanel(piece);
             } catch (error) {
                 showToast(error.message, "error");

@@ -314,7 +314,7 @@ public class HeatTreatmentService {
             return null;
         }
 
-        TensileTestDisposition disposition = tensileTestDispositionRepository.findById(dispositionId)
+        TensileTestDisposition disposition = tensileTestDispositionRepository.findForHeatTreatmentLink(dispositionId)
                 .orElseThrow(() -> new ResourceNotFoundException("تعیین‌تکلیف کشش انتخاب‌شده پیدا نشد"));
 
         if (!disposition.getTensileTest().getPiece().getId().equals(pieceId)) {

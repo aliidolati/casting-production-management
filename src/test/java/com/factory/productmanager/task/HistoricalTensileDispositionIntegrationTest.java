@@ -2,6 +2,7 @@ package com.factory.productmanager.task;
 
 import com.factory.productmanager.model.entity.*;
 import com.factory.productmanager.repository.PieceStageHistoryRepository;
+import com.factory.productmanager.repository.SystemNotificationReadRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class HistoricalTensileDispositionIntegrationTest extends TaskTestBase {
     @Autowired PieceStageHistoryRepository histories;
+    @Autowired SystemNotificationReadRepository notificationReads;
     private Piece piece() {
         var p=newPiece("HISTORY-"+UUID.randomUUID(),"قطعه آزمایشی",1);
         p.getPieceDefinition().setMinUts(new BigDecimal("300"));definitionRepository.saveAndFlush(p.getPieceDefinition());
@@ -29,6 +31,64 @@ class HistoricalTensileDispositionIntegrationTest extends TaskTestBase {
         body.put("inspectionResult",next.equals("APPROVED")?"ACCEPTED":"REJECTED");body.put("durationHours",1);return body;
     }
     private Piece reload(Piece p) { pieceRepository.flush();return pieceRepository.findById(p.getId()).orElseThrow(); }
+
+    @Test
+    void testEntryOperatorCanDeleteAManuallyRejectedTestLinkedToAHeatTreatment() throws Exception {
+        Piece piece = piece();
+        String testId = test(piece, 100);
+        String testUrl = "/api/tensile-tests/" + testId;
+        String heatUrl = "/api/pieces/" + piece.getId() + "/heat-treatments";
+        User operator = newUser("tensile-delete-" + UUID.randomUUID(), Role.OPERATOR,
+                Set.of(Permission.MANAGE_PIECE_ASSIGNMENT));
+        User reviewer = newUser("tensile-review-" + UUID.randomUUID(), Role.OPERATOR,
+                Set.of(Permission.REVIEW_TENSILE_TEST));
+        String response = call(put(testUrl + "/disposition"), reviewer, decision("AGING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("REJECTED"))
+                .andExpect(jsonPath("$.canDelete").value(true))
+                .andReturn().getResponse().getContentAsString();
+        String dispositionId = JsonPath.read(response, "$.disposition.id");
+        String batchCode = "HT-" + UUID.randomUUID();
+        call(post(heatUrl), admin, Map.of("batchCode", batchCode, "treatmentDate", "2026-11-02",
+                "tensileDispositionId", dispositionId, "details", "عملیات آزمایشی"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tensileDispositionId").value(dispositionId));
+
+        call(delete(testUrl), reviewer).andExpect(status().isForbidden());
+        call(delete(testUrl), operator).andExpect(status().isNoContent());
+        call(delete(testUrl), operator).andExpect(status().isNotFound());
+        call(get("/api/pieces/" + piece.getId() + "/tensile-tests"), operator)
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        call(get(heatUrl), admin).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].batchCode").value(batchCode))
+                .andExpect(jsonPath("$[0].details").value("عملیات آزمایشی"))
+                .andExpect(jsonPath("$[0].tensileDispositionId").doesNotExist());
+        assertEquals(HeatTreatmentSubStage.STAGE_3, reload(piece).getHeatTreatmentSubStage());
+        assertEquals(PieceStage.HEAT_TREATMENT, reload(piece).getCurrentStage());
+        assertEquals(1, histories.findByPieceIdOrderByChangedAtDesc(piece.getId()).size());
+    }
+
+    @Test
+    void deletingAManuallyReviewedAutoApprovalAlsoRemovesItsNotificationAndReceipt() throws Exception {
+        Piece piece = piece();
+        String testId = test(piece, 400);
+        String testUrl = "/api/tensile-tests/" + testId;
+        UUID notificationId = notificationRepository.findByTensileTestIdForUpdate(UUID.fromString(testId))
+                .orElseThrow().getId();
+        call(post("/api/notifications/" + notificationId + "/read"), admin).andExpect(status().isNoContent());
+        assertTrue(notificationReads.existsByNotificationIdAndUserId(notificationId, admin.getId()));
+
+        call(put(testUrl + "/disposition"), admin, decision("APPROVED")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.disposition.systemGenerated").value(false));
+        User operator = newUser("tensile-delete-" + UUID.randomUUID(), Role.OPERATOR,
+                Set.of(Permission.MANAGE_PIECE_ASSIGNMENT));
+        call(delete(testUrl), operator).andExpect(status().isNoContent());
+        pieceRepository.flush();
+        assertFalse(notificationRepository.existsById(notificationId));
+        assertFalse(notificationReads.existsByNotificationIdAndUserId(notificationId, admin.getId()));
+        assertEquals(PieceStage.SHOT_BLASTING, reload(piece).getCurrentStage());
+        assertEquals(1, histories.findByPieceIdOrderByChangedAtDesc(piece.getId()).size());
+    }
 
     @Test
     void correctingAnOlderPendingTestApprovesItAndMovesThePieceOnce() throws Exception {
