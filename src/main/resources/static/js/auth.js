@@ -49,6 +49,11 @@ function clearSession() {
     AuthState.user = null;
 }
 
+function setLoginPasswordVisible(visible) {
+    document.getElementById("input-login-password").type = visible ? "text" : "password";
+    document.getElementById("login-show-password").setAttribute("aria-pressed", String(visible));
+}
+
 function showLoginScreen(message) {
     if (typeof resetTrackingHighlights === "function") resetTrackingHighlights();
     if (typeof BatchQuality !== "undefined") BatchQuality.close();
@@ -79,6 +84,7 @@ function showLoginScreen(message) {
         passwordInput.removeAttribute("aria-describedby");
     }
 
+    setLoginPasswordVisible(false);
     document.getElementById("form-login").reset();
     if (message) usernameInput.focus();
 }
@@ -245,6 +251,10 @@ function openChangePasswordModal() {
 document.addEventListener("DOMContentLoaded", () => {
     document.getElementById("btn-change-password").addEventListener("click", openChangePasswordModal);
 
+    document.getElementById("login-show-password").addEventListener("click", () => {
+        setLoginPasswordVisible(document.getElementById("input-login-password").type === "password");
+    });
+
     document.getElementById("form-login").addEventListener("submit", async (e) => {
         e.preventDefault();
 
@@ -261,6 +271,7 @@ document.addEventListener("DOMContentLoaded", () => {
         usernameInput.removeAttribute("aria-describedby");
         passwordInput.removeAttribute("aria-describedby");
 
+        setLoginPasswordVisible(false);
         await withButtonLoader(submitBtn, async () => {
             try {
                 const result = await AuthAPI.login({ username, password });

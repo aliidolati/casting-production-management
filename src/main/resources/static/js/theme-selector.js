@@ -115,6 +115,11 @@
 
         function sync() {
             const activeId = global.ThemeManager.currentId();
+            if (host.classList.contains("login-theme-slot")) {
+                const label = global.ThemeManager.current().label;
+                toggle.querySelector(".theme-toggle-label").textContent = label;
+                toggle.setAttribute("aria-label", LABEL + "، " + label);
+            }
             cards().forEach((card) => {
                 const selected = card.dataset.themeId === activeId;
                 card.setAttribute("aria-checked", selected ? "true" : "false");

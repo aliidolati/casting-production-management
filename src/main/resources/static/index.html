@@ -8,11 +8,11 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Cpath d='M8 22V10h6a4 4 0 010 8h-3v4z' fill='%23fff'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="css/fonts.css?v=48">
     <link rel="stylesheet" href="css/tokens.css?v=1">
-    <link rel="stylesheet" href="css/style.css?v=20261211-tracking-highlights">
+    <link rel="stylesheet" href="css/style.css?v=foundry-login-1">
     <link rel="stylesheet" href="css/dashboard-experience.css?v=20261210-1">
     <link rel="stylesheet" href="css/smart-watch.css?v=20261209-watch">
     <link rel="stylesheet" href="css/uicons.css?v=4">
-    <link rel="stylesheet" href="css/theme-selector.css?v=1">
+    <link rel="stylesheet" href="css/theme-selector.css?v=foundry-login-1">
     <link rel="stylesheet" href="css/tasks.css?v=2">
     <link rel="stylesheet" href="css/performance.css?v=1">
     <link rel="stylesheet" href="css/radiography-workflow.css?v=3">
@@ -22,6 +22,7 @@
     <link rel="stylesheet" href="css/mechanical-similarity.css?v=2">
     <link rel="stylesheet" href="css/batch-quality.css?v=1">
     <link rel="stylesheet" href="css/production-line-changes.css?v=1">
+    <link rel="stylesheet" href="css/login.css?v=foundry-login-1">
     <!-- تم باید قبل از اولین رنگ‌آمیزی (هم‌زمان) اعمال شود تا صفحه چشمک نزند -->
     <script src="js/theme-definitions.js?v=20261102-integrated"></script>
     <script src="js/theme-manager.js?v=20261102-integrated"></script>
@@ -30,23 +31,132 @@
 
     <!-- صفحه‌ی ورود -->
     <div class="login-screen" id="login-screen">
-        <div class="login-theme-slot" data-theme-selector></div>
-        <form class="login-card" id="form-login">
-            <div class="login-brand">
-                <div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></div>
-                <h1 class="app-title">سیستم مدیریت تولید</h1>
+        <div class="login-card">
+            <svg class="login-wave" viewBox="0 0 1120 666" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--login-paper)" d="M0 0H450C462 159 790 274 542 666H0Z"/></svg>
+            <div class="login-scene" aria-hidden="true">
+                <svg class="login-art" viewBox="0 0 600 540" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                 <linearGradient id="login-sky" x2=".3" y2="1"><stop stop-color="var(--color-accent)" stop-opacity=".12"/><stop offset="1" stop-color="var(--login-ink)" stop-opacity=".23"/></linearGradient>
+                 <linearGradient id="login-iron"><stop stop-color="var(--login-deep)"/><stop offset=".35" stop-color="var(--login-ink)"/><stop offset=".7" stop-color="var(--login-mid)"/><stop offset="1" stop-color="var(--login-deep)"/></linearGradient>
+                 <linearGradient id="login-edge"><stop stop-color="var(--login-mid)"/><stop offset=".5" stop-color="var(--login-pale)"/><stop offset="1" stop-color="var(--login-ink)"/></linearGradient>
+                 <linearGradient id="login-fire" x2="0" y2="1"><stop stop-color="#ff5c19"/><stop offset=".58" stop-color="#ffae32"/><stop offset="1" stop-color="#fff5a1"/></linearGradient>
+                 <radialGradient id="login-halo"><stop stop-color="#ffae4c" stop-opacity=".92"/><stop offset="1" stop-color="#ffb751" stop-opacity="0"/></radialGradient>
+                 <pattern id="login-grid" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.25" fill="var(--login-ink)" opacity=".3"/></pattern>
+                 <pattern id="login-truss" width="28" height="18" patternUnits="userSpaceOnUse"><path d="M0 0L14 18 28 0" fill="none" stroke="var(--login-ink)" stroke-width="2.5"/></pattern>
+                 <pattern id="login-windows" width="10" height="12" patternUnits="userSpaceOnUse"><rect width="6" height="8" fill="var(--login-paper)"/></pattern>
+                 <clipPath id="login-city"><path d="M60 337Q4 221 112 149C164 108 223 124 286 89C380 39 473 101 474 193C478 254 559 282 521 365Q462 457 267 450Q118 446 60 337"/></clipPath>
+                 <g id="login-ring">
+                 <path fill="url(#login-iron)" d="M-46 0v19C-46 43 46 43 46 19V0"/>
+                 <ellipse rx="46" ry="17" fill="var(--login-mid)"/><ellipse rx="30" ry="11" fill="var(--login-deep)"/>
+                 <path d="M-45 19C-38 40 38 40 45 19" fill="none" stroke="var(--login-mid)" stroke-width="2"/>
+                 <g fill="var(--login-ink)"><ellipse cx="-38" rx="3" ry="1.8"/><ellipse cx="38" rx="3" ry="1.8"/><ellipse cy="14" rx="4" ry="1.5"/><ellipse cy="-14" rx="4" ry="1.5"/></g>
+                 </g>
+                </defs>
+                <g clip-path="url(#login-city)">
+                <rect width="600" height="510" fill="url(#login-sky)"/>
+                <circle cx="361" cy="179" r="59" fill="var(--login-paper)" opacity=".83"/>
+                <g opacity=".43" fill="var(--login-mid)">
+                <path d="M10 317V225L106 253V229L169 256V231L249 258V366H10M353 319V265L420 239V264L512 218V377H357"/>
+                <path d="M398 270l5-110h16l6 110M435 254l3-70h13l5 70M76 262l5-80h14l4 80"/>
+                <path d="M407 151Q439 143 428 124T456 90M444 175Q469 169 458 140" stroke="var(--login-paper)" opacity=".85" stroke-width="10" fill="none" stroke-linecap="round"/>
+                <path d="M402 171h17m-17 9h17m18 13h15m-15 9h15m-371 3h16" stroke="var(--login-paper)" stroke-width="5"/>
+                <path fill="url(#login-windows)" d="M45 266h203v34H45zM380 273h150v24H380z"/>
+                </g>
+                <g opacity=".26" fill="var(--login-ink)">
+                <rect x="36" y="306" width="500" height="5"/><rect x="36" y="324" width="500" height="4"/>
+                <rect x="36" y="307" width="500" height="18" fill="url(#login-truss)"/>
+                <path d="M92 310v76h7v-76M454 308v82h7v-82M80 362h96v-91l14-7 14 7v90h48v-30h55v45h121v-22h24v-10h68v110H50z"/>
+                </g>
+                <path d="M0 395L251 342 610 405V550H0Z" fill="var(--login-pale)" opacity=".76"/>
+                </g>
+                <g fill="none" stroke="var(--login-mid)" opacity=".6"><path d="M71 196a229 229 0 0 1 398 -35" stroke-dasharray="4 7"/><path d="M74 368L365 470M118 400L448 320M272 479L551 394M27 383L204 340"/><circle cx="71" cy="196" r="4"/><circle cx="469" cy="161" r="4"/></g>
+                <path fill="url(#login-grid)" d="M18 238h71v71H18zM465 290h85v69h-85z"/>
+                <g fill="var(--login-mid)"><path d="M108 119h16m-8-8v16M500 220h16m-8-8v16M47 340h13m-6-6v12" fill="none" stroke="var(--login-mid)" stroke-width="2"/><circle cx="343" cy="54" r="4"/><circle cx="57" cy="165" r="4"/></g>
+                <!-- crane and trunnion -->
+                <path d="M170 41V98M190 41V98" stroke="var(--login-ink)" stroke-width="4"/>
+                <g transform="translate(0 -42)"><path d="M154 102h52v29l-14 15h-24l-14-15Z" fill="var(--login-deep)"/>
+                <path d="M157 109h46v17h-46z" fill="#f3a043"/><path d="M157 124l10-15h8l-11 17h-7zm15 2 11-17h8l-11 17zm16 0 11-17h4v6l-7 11z" fill="var(--login-ink)"/>
+                <path d="M180 144c0 14-13 12-13 25a14 14 0 0 0 28-1" stroke="var(--login-ink)" fill="none" stroke-width="8" stroke-linecap="round"/>
+                </g>
+                <ellipse cx="304" cy="421" rx="215" ry="30" fill="var(--login-ink)" opacity=".11"/>
+                <ellipse cx="353" cy="429" rx="134" ry="18" fill="var(--login-ink)" opacity=".13"/>
+                <!-- stacked sand mold -->
+                <path fill="var(--login-deep)" d="M251 366l125-29 102 27v63l-126 32-101-32z"/>
+                <path fill="var(--login-ink)" d="M251 366l101 28v65l-101-32z"/>
+                <path fill="url(#login-edge)" d="M251 366l124-30 103 28-126 31Z"/>
+                <path d="M247 391l105 30 130-32v8l-130 33-105-30Z" fill="var(--login-mid)"/>
+                <path d="M247 391l105 30v9l-105-30Z" fill="var(--login-pale)" opacity=".6"/>
+                <path d="M268 375v51m68-32v51m31-49v50m94-75v50" stroke="var(--login-mid)" stroke-width="8"/>
+                <path d="M275 381v46m68-29v46m31-47v48m94-73v48" stroke="var(--login-deep)" opacity=".6" stroke-width="5"/>
+                <path d="M266 366l109-25 86 23-109 25Z" fill="var(--login-ink)"/>
+                <ellipse cx="366" cy="364" rx="47" ry="14" fill="var(--login-deep)"/>
+                <ellipse cx="366" cy="366" rx="41" ry="10" fill="#f7621c"/>
+                <ellipse cx="366" cy="366" rx="32" ry="7" fill="#ffd158"/>
+                <circle class="login-glow" cx="366" cy="356" r="82" fill="url(#login-halo)"/>
+                <!-- ladle -->
+                <g transform="rotate(32 218 214)">
+                <path d="M122 143L144 284C151 328 284 328 292 284L314 143" fill="url(#login-iron)"/>
+                <path d="M127 161Q166 190 259 180L252 309Q184 327 144 284Z" fill="var(--login-deep)" opacity=".35"/>
+                <path d="M267 169L255 301Q266 299 270 295L287 161" fill="#ff9953" opacity=".58"/>
+                <path d="M133 210C146 251 294 251 303 210L306 195C284 235 151 235 130 195Z" fill="var(--login-mid)"/>
+                <path d="M139 263C155 302 277 302 297 263L294 280C271 318 161 318 142 280Z" fill="var(--login-mid)"/>
+                <path d="M146 273C168 304 273 302 291 274M138 206C157 239 274 242 299 205" stroke="var(--login-pale)" stroke-width="2" fill="none" opacity=".65"/>
+                <path fill="var(--login-deep)" d="M115 139v18c4 48 195 49 206 0v-18Z"/>
+                <ellipse cx="218" cy="139" rx="103" ry="40" fill="url(#login-edge)"/>
+                <ellipse cx="218" cy="139" rx="90" ry="32" fill="#7d3220"/>
+                <path d="M135 152Q191 109 301 126L331 129 313 151C276 181 163 174 135 152" fill="url(#login-fire)"/>
+                <path d="M155 155Q202 135 265 142T330 133Q304 160 255 163T155 155" fill="#fff49d"/>
+                <path d="M123 156Q154 187 239 180" stroke="var(--login-mid)" stroke-width="4" fill="none"/>
+                <g fill="var(--login-deep)"><circle cx="158" cy="222" r="3"/><circle cx="245" cy="232" r="3"/><circle cx="278" cy="224" r="3"/></g>
+                </g>
+                <circle cx="180" cy="232" r="31" fill="var(--login-deep)"/><circle cx="180" cy="232" r="25" fill="var(--login-mid)"/>
+                <path d="M168 232V140q12-20 24 0v92" fill="var(--login-ink)"/>
+                <circle cx="180" cy="232" r="17" fill="var(--login-ink)"/><circle cx="180" cy="232" r="10" fill="var(--login-pale)"/><circle cx="180" cy="232" r="6" fill="var(--login-deep)"/>
+                <!-- molten stream -->
+                <circle cx="344" cy="207" r="69" fill="url(#login-halo)" opacity=".62"/>
+                <path d="M305 187Q362 185 373 222C381 264 365 318 379 366Q369 374 351 365C366 311 348 278 351 243Q353 212 314 207Z" fill="#ff701b"/>
+                <path d="M304 191Q362 188 368 231C374 272 361 322 373 366H358C370 325 350 256 356 239Q357 207 313 201Z" fill="#ffbd37"/>
+                <path class="login-stream" d="M314 196Q363 195 363 238C367 280 362 317 368 365H362L359 234Q358 204 314 196" fill="#fff8b2"/>
+                <path d="M325 363l23-1-12-15 23 12 4-24 9 23 19-16-9 17 20 4-35 6Z" fill="#fff8b2"/>
+                <g stroke="#ff8b25" stroke-width="3" stroke-linecap="round" fill="none"><path d="M343 340l-9-13m50 6 13-21m14 41 13-6m-105 7-22-9m81-68 5-11m-40 23-2-14m42-65 12-10m-91-30 2-9m28 10 5-15"/></g>
+                <g class="login-sparks" fill="#ff8c29"><circle cx="321" cy="320" r="4"/><circle cx="398" cy="334" r="3"/><circle cx="403" cy="299" r="3"/><circle cx="330" cy="305" r="2"/><circle cx="387" cy="243" r="3"/><circle cx="347" cy="180" r="3"/><circle cx="282" cy="146" r="3"/></g>
+                <use href="#login-ring" transform="translate(171 424) scale(1.13)"/><use href="#login-ring" transform="translate(171 403) scale(1.13)"/><use href="#login-ring" transform="translate(171 382) scale(1.13)"/><use href="#login-ring" transform="translate(233 449) scale(.83)"/>
+                </svg>
             </div>
-            <div class="form-group">
+            <div class="login-brand"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path fill="currentColor" d="M22 1 43 12v13l-6-4v-6L22 7 8 15v17l14 8 8-5 5 4-13 8L2 36V12Z"/><path fill="currentColor" d="m13 19 10-5 12 7-7 12-10-1Z"/><path fill="#fa8935" d="m14 19 10-1 16 8-14-2Z M40 27Q30 39 40 40Q50 39 40 27"/></svg>مدیریت تولید قطعات ریخته‌گری</div>
+            <div class="login-theme-slot" data-theme-selector></div>
+            <form id="form-login" aria-labelledby="login-title">
+                <h1 id="login-title">ورود به سامانه</h1>
                 <label for="input-login-username">نام کاربری</label>
-                <input type="text" id="input-login-username" required autocomplete="username" />
-            </div>
-            <div class="form-group">
+                <div class="login-field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 5 0 0 1 6-5h4a6 5 0 0 1 6 5v2"/>
+                    </svg>
+                    <input type="text" id="input-login-username" required autocomplete="username"
+                           autocapitalize="none" spellcheck="false" placeholder="نام کاربری خود را وارد کنید">
+                </div>
                 <label for="input-login-password">رمز عبور</label>
-                <input type="password" id="input-login-password" required autocomplete="current-password" />
-            </div>
-            <div class="form-error" id="login-error" role="alert"></div>
-            <button type="submit" class="btn btn-primary btn-login-submit" id="btn-login-submit">ورود</button>
-        </form>
+                <div class="login-field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 1 1 10 0v3M12 15v2"/>
+                    </svg>
+                    <input type="password" id="input-login-password" required autocomplete="current-password"
+                           autocapitalize="none" spellcheck="false" placeholder="رمز عبور خود را وارد کنید">
+                    <button id="login-show-password" type="button" aria-label="نمایش رمز عبور"
+                            aria-controls="input-login-password" aria-pressed="false">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                            <path class="login-eye-slash" d="m3 3 18 18"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="form-error" id="login-error" role="alert"></div>
+                <button type="submit" class="btn btn-primary btn-login-submit" id="btn-login-submit">
+                    ورود
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+                </button>
+            </form>
+        </div>
     </div>
 
     <!-- پوسته‌ی اصلی اپلیکیشن (تا زمان احراز هویت مخفی است) -->
@@ -1616,7 +1726,7 @@
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
     <script src="js/api.js?v=20261211-batch-quality"></script>
 
-    <script src="js/auth.js?v=20261211-tracking-highlights"></script>
+    <script src="js/auth.js?v=foundry-login-1"></script>
 
     <script src="js/app.js?v=20261211-tracking-highlights"></script>
     <script src="js/dashboard.js?v=20261210-hub"></script>
@@ -1663,6 +1773,6 @@
 
 
     <script src="js/task-router.js?v=20261209-watch"></script>
-    <script src="js/theme-selector.js?v=20261102-integrated"></script>
+    <script src="js/theme-selector.js?v=foundry-login-1"></script>
 </body>
 </html>

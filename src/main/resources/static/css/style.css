@@ -72,83 +72,6 @@ textarea) {
 }
 
 /* ===========================
-   صفحه‌ی ورود (Login)
-   =========================== */
-.login-screen {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: transparent;
-    padding: 24px;
-}
-
-.login-card {
-    width: 100%;
-    max-width: 400px;
-    background-color: var(--color-surface);
-    border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-border);
-    padding: 40px 36px;
-}
-
-.login-brand {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 28px;
-    text-align: center;
-}
-
-.login-brand .brand-icon {
-    width: 48px;
-    height: 48px;
-    font-size: 20px;
-    border-radius: 14px;
-}
-
-.btn-login-submit {
-    width: 100%;
-    margin-top: 8px;
-}
-
-@keyframes login-enter {
-    from {
-        opacity: 0;
-        transform: translateY(12px);
-        filter: blur(4px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-        filter: blur(0);
-    }
-}
-
-.login-brand,
-.login-card .form-group,
-.btn-login-submit {
-    animation: login-enter 400ms ease-out both;
-}
-
-.login-card .form-group {
-    animation-delay: 100ms;
-}
-
-.btn-login-submit {
-    animation-delay: 200ms;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .login-brand,
-    .login-card .form-group,
-    .btn-login-submit {
-        animation: none;
-    }
-}
-
-/* ===========================
    اطلاعات کاربر در هدر
    =========================== */
 .header-user {
@@ -586,11 +509,6 @@ textarea) {
     width: 20px;
     height: 20px;
     display: block;
-}
-
-.login-brand .brand-icon svg {
-    width: 24px;
-    height: 24px;
 }
 
 .main-nav {
@@ -2521,17 +2439,6 @@ select.stage-select {
     font-size: 12px;
     margin-top: 4px;
     display: none;
-}
-
-#login-error {
-    display: block;
-}
-
-#login-error:empty {
-    margin-top: 0;
-    min-height: 0;
-    font-size: 0;
-    line-height: 0;
 }
 
 .form-actions {
@@ -5698,10 +5605,6 @@ input[type="radio"] {
         border-left: none;
         border-right: none;
         box-shadow: none;
-    }
-
-    .login-card {
-        padding: 28px 22px;
     }
 
     .header-user {

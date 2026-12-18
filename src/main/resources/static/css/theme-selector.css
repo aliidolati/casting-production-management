@@ -334,17 +334,6 @@
     border: 0;
 }
 
-/* ---------- صفحه‌ی ورود ---------- */
-.login-screen {
-    position: relative;
-}
-
-.login-theme-slot {
-    position: absolute;
-    top: 16px;
-    inset-inline-end: 16px;
-}
-
 /* ---------- ریسپانسیو ---------- */
 @media (max-width: 560px) {
     .theme-toggle {
