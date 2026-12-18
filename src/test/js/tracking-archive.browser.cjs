@@ -248,6 +248,67 @@ const { chromium } = require('playwright');
         assert.equal(await highlightedOnly.isChecked(), false);
         assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'false');
 
+        // Exercise the new workspace against synthetic data, without starting Spring or a database.
+        await page.setViewportSize({width: 1440, height: 1000});
+        await page.evaluate(() => { AuthState.user = { role: 'MANAGER', permissions: [] }; });
+        for (const css of ['dashboard-experience.css', 'foundry-workspace.css']) {
+            await page.addStyleTag({ path: path.join(root, 'css', css) });
+        }
+        for (const js of ['theme-definitions', 'theme-manager', 'production-flow', 'piece-workspace',
+            'workspace-layout', 'tensile', 'notes', 'welding-station', 'heat-treatment-log', 'welding-map',
+            'scrap', 'melt-passport']) {
+            await page.addScriptTag({ path: path.join(root, 'js', js + '.js') });
+        }
+        await page.locator('#workspace-toggle').click();
+        assert.equal(await page.locator('#workspace-toggle').getAttribute('aria-expanded'), 'false');
+        await page.evaluate(() => {
+            showSection('dashboard-section');
+            document.getElementById('dashboard-tab-overview').hidden = true;
+            const alerts = document.getElementById('dashboard-tab-alerts');
+            alerts.hidden = false;
+            alerts.classList.add('active');
+        });
+        assert.equal(await page.locator('#dashboard-alerts-grid .alert-widget:visible').count(), 6);
+        assert.equal(await page.locator('#dashboard-alerts-grid .alert-widget-header svg:visible').count(), 6);
+        await page.evaluate(() => {
+            TensileTestAPI.getByPiece = async () => [{testIndex: 1, status: 'PENDING_REVIEW', samples: [{sampleIndex: 1, uts: 355}]}];
+            PieceLimitsAPI.read = async () => ({ version: 1, base: { uts: 300 }, overrides: {uts: 350}, effective: { uts: 350 } });
+            SpectrometryAPI.history = async () => ({items: [
+                {pieceId: 'other', testDate: '2026-03-20', al: '98.92'},
+                {pieceId: 'sample', testDate: '2026-03-21', al: '98.01'}
+            ], totalPages: 1});
+            loadPieceMeltPassports = () => {};
+            renderPieceProfileModal({ id: 'sample', pieceName: 'نمونه', pieceNumber: 8, projectCode: 'TEST',
+                currentStage: 'RADIOGRAPHY', radiographySubStage: 'SHOT' }, [], [], [
+                {content: 'نمونه یادداشت', createdAt: '2026-03-21T11:00:00'}
+            ]);
+        });
+        const rail = page.locator('.piece-columns .flow-rail');
+        assert.equal(await rail.locator('.flow-step[data-sub]:not([data-sub=""]):visible').count(), 10);
+        assert.equal(await rail.locator('.flow-group .piece-flow-icon:visible').count(), 3);
+        assert.equal(await page.locator('.piece-shortcuts button:visible').count(), 6);
+        assert.equal(await page.locator('#piece-chemistry tbody tr').count(), 1);
+        assert.match(await page.locator('#piece-chemistry tbody').innerText(), /98[.]01/);
+        assert.ok(await page.locator('#notes-list .note-content').isVisible());
+        assert.ok(await page.locator('.piece-welding h3').isVisible());
+        assert.ok(await page.locator('.piece-minima .is-specific').isVisible());
+        const themes = await page.evaluate(() => ThemeManager.list().map(t => t.id));
+        assert.ok(themes.length > 0);
+        for (const theme of themes) {
+            await page.evaluate(id => ThemeManager.apply(id, {persist: false}), theme);
+            assert.ok(await rail.locator('[aria-current=step]').isVisible(), theme);
+            assert.equal(await rail.evaluate(el => getComputedStyle(el).flexDirection), 'column', theme);
+        }
+        await page.locator('[data-limits]').click();
+        assert.match(await page.locator('[data-impact]').innerText(), /در محدوده/);
+        await page.locator('#limit-uts').fill('۳۶۰');
+        assert.equal(await page.locator('[data-output=uts]').innerText(), '۳۶۰');
+        assert.match(await page.locator('[data-impact]').innerText(), /زیر حد مجاز UTS/);
+        await page.locator('#piece-limit-form [data-cancel]').click();
+        await page.setViewportSize({width: 390, height: 844});
+        assert.ok(await page.locator('.piece-workspace').evaluate(el => el.scrollWidth <= el.clientWidth + 2));
+        assert.equal(await page.locator('.flow-step[data-sub="VT"]:visible').count(), 1);
+        assert.equal(mutations.length, 5);
         assert.deepEqual(errors, []);
         console.log('Tracking browser smoke passed, including local highlights, archive filtering, radiography backlog and editable process dates.');
     } finally { await browser.close(); }

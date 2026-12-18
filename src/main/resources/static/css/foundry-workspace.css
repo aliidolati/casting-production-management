@@ -1,0 +1,284 @@
+/* Screen-only surfaces. Use the live theme palette, including status and focus colors. */
+@media screen {
+    #app-shell {
+        --rail: 204px;
+        --panel-shadow: 0 6px 22px color-mix(in srgb, var(--color-text) 5%, transparent);
+        background: color-mix(in srgb, var(--color-surface) 85%, var(--color-accent-soft));
+    }
+    #app-shell.rail-mini { --rail: 72px; }
+    #workspace-toggle {
+        display: none; place-items: center; cursor: pointer; border-radius: 12px;
+        width: 40px; height: 40px; border: 1px solid var(--color-border);
+        color: var(--color-accent-text); background: var(--color-accent-soft);
+    }
+    #app-shell :where(button, [role=button]):focus-visible, .piece-workspace :focus-visible {
+        outline: 2px solid var(--color-accent-text); outline-offset: 2px;
+    }
+    #app-shell .app-main { min-width: 0; }
+    #app-shell :is(.card-tilt-wrap, .card-tilt) { perspective: none; transform: none !important; }
+    #app-shell :is(.profile-head, .profile-stat, .smart-watch-stat, .smart-watch-content,
+        .report-group, .metric, .dashboard-panel, .stat-card, .alert-widget, .bottleneck-card) {
+        border: 1px solid var(--color-border); border-radius: 19px; box-shadow: var(--panel-shadow);
+    }
+    #app-shell .profile-head, #app-shell .metric, #dashboard-section .stat-card-hero {
+        background: var(--color-surface-elevated);
+    }
+    #dashboard-section .stat-card-hero .stat-value, #tracking-metrics .metric-value,
+    #profile-root .profile-stat strong { font-variant-numeric: tabular-nums; font-size: clamp(22px, 2vw, 32px); }
+    #dashboard-section .stat-card-hero { padding: 18px; min-height: 124px; }
+    #dashboard-section .stat-card-secondary { padding: 12px; min-height: 0; }
+    #dashboard-section .dashboard-filters { border-radius: 16px; gap: 12px; }
+    #dashboard-section .stage-bar-row {
+        font: inherit; color: inherit; background: transparent; padding: 8px; width: 100%;
+        border: 0; border-radius: 12px; cursor: pointer; text-align: start;
+    }
+    #dashboard-section .stage-bar-fill { display: block; }
+    #dashboard-section .stage-bar-row:hover { background: var(--color-accent-soft); }
+    #dashboard-alerts-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 14px; }
+    #dashboard-alerts-grid .alert-widget { min-width: 0; padding: 15px 18px; }
+    #dashboard-alerts-grid .alert-widget-header { flex-wrap: wrap; }
+    #dashboard-alerts-grid .alert-widget-title { flex-basis: 110px; }
+    #dashboard-alerts-grid .alert-widget-list { max-height: 218px; scrollbar-width: thin; }
+    #dashboard-alerts-grid .alert-widget-list > * { flex-shrink: 0; overflow-wrap: anywhere; }
+    #dashboard-alerts-grid .alert-widget-empty { text-align: center; padding: 18px 4px; color: var(--color-text-secondary); }
+
+    #tracking-metrics { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-bottom: 14px; }
+    #tracking-metrics .metric { padding: 14px; }
+    #tracking-metrics .metric-label { display: flex; align-items: center; gap: 8px; }
+    .piece-metric-art, .piece-flow-icon {
+        flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px;
+        background: var(--color-accent-soft); color: var(--color-accent-text); border-radius: 10px;
+    }
+    :is(.piece-metric-art, .piece-flow-icon) :is(img, svg), #tracking-stages-row .stage-card-icon :is(img,svg) {
+        width: 21px; height: 21px; object-fit: contain; outline: none;
+    }
+    #tracking-stages-row { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 9px; margin-bottom: 20px; }
+    #tracking-stages-row .stage-card {
+        min-width: 0; display: grid; align-items: center; grid-template-columns: auto 1fr;
+        gap: 3px 8px; padding: 10px; text-align: start; border-radius: 14px;
+    }
+    #tracking-stages-row .stage-card.active { background: var(--color-accent-soft); box-shadow: none; }
+    #tracking-stages-row .stage-card-icon { grid-row: span 2; width: 32px; height: 32px; margin: 0; }
+    #tracking-stages-row .stage-card-name { font-size: 12px; margin: 0; white-space: normal; }
+    #tracking-stages-row .stage-card-count { justify-self: start; font-size: 11px; margin: 0; padding: 1px 6px; }
+    #profile-root [hidden] { display: none; }
+    .profile-views { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+    .profile-views button[aria-pressed=true] { color: var(--color-text-on-accent); background: var(--color-accent); }
+}
+@media screen and (min-width: 1101px) {
+    #workspace-toggle { display: grid; }
+    #app-shell .app-header { position: sticky; top: 0; }
+    #app-shell .header-content { max-width: none; height: 68px; padding: 0; flex-wrap: nowrap; }
+    #workspace-nav {
+        position: fixed; inset-inline-start: 32px; top: 104px; max-height: calc(100dvh - 130px);
+        width: var(--rail); padding: 10px; flex-direction: column; overflow: auto;
+        border-radius: 21px; background: var(--color-surface); box-shadow: var(--panel-shadow);
+    }
+    #workspace-nav .nav-motion-indicator { display: none; }
+    #workspace-nav .nav-btn { padding: 13px 15px; gap: 12px; color: var(--color-text-secondary); }
+    #workspace-nav .nav-btn.active { color: var(--color-text-on-accent); background: var(--color-accent); }
+    #workspace-nav .nav-btn .fi { font-size: 18px; }
+    .rail-mini #workspace-nav .nav-btn { font-size: 0; justify-content: center; gap: 0; padding-inline: 5px; }
+    #app-shell .app-main { margin: 20px auto 36px; margin-inline-start: calc(var(--rail) + 16px); max-width: none; padding-inline: 20px; }
+}
+@media screen and (max-width: 1299px) {
+    #tracking-stages-row { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    #dashboard-alerts-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media screen and (max-width: 760px) {
+    #app-shell .app-main, #app-shell .app-header { padding-inline: 12px; }
+    #app-shell .header-user { max-width: 100%; }
+    #tracking-stages-row, #tracking-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    #dashboard-alerts-grid { grid-template-columns: minmax(0,1fr); }
+    #dashboard-nav .dashboard-tabs { max-width: 100%; overflow-x: auto; }
+}
+
+/* The production rail stays fully expanded. Only the chemistry table scrolls sideways. */
+@media screen {
+    #modal-box:has(.piece-workspace) {
+        max-width: min(1320px,97vw); max-height: 94dvh;
+        background: var(--color-surface-hover); border-radius: 22px;
+    }
+    #modal-box:has(.piece-workspace) > .modal-header {
+        position: sticky; top: 0; z-index: 4; background: var(--color-surface-elevated);
+    }
+    #nested-modal-box:has(#piece-limit-form) { max-width: min(620px,96vw); }
+    .piece-workspace { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+    .piece-workspace .profile-info-grid {
+        grid-template-columns: repeat(6,minmax(0,1fr)); margin: 0; padding: 14px;
+        border: 1px solid var(--color-border); border-radius: 16px;
+        background: var(--color-surface); overflow-wrap: anywhere;
+    }
+    .piece-workspace .profile-current-stage, .piece-workspace .profile-stage-actions,
+    .piece-shortcuts, .piece-heading, .piece-workspace h3, .piece-pending {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 0;
+    }
+    .piece-workspace .profile-current-stage { justify-content: flex-start; }
+    .piece-workspace .profile-stage-actions { margin-inline-start: auto; }
+    .piece-shortcuts button {
+        min-height: 42px; width: auto; gap: 7px; padding: 6px 12px; font-size: 12px;
+        font-weight: 600; color: var(--color-text); border-radius: 12px;
+    }
+    .piece-shortcuts .profile-radiography-icon::after { content: "رادیوگرافی"; }
+    .piece-shortcuts .profile-welding-map-icon::after { content: "نقشه جوش"; }
+    .piece-shortcuts .profile-tensile-icon::after { content: "تست کشش"; }
+    .piece-shortcuts .profile-heat-log-icon::after { content: "عملیات حرارتی"; }
+    .piece-shortcuts .profile-melt-icon::after { content: "شناسنامه ذوب"; }
+    .piece-columns {
+        display: grid; align-items: start; gap: 16px;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+    .piece-details { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); min-width: 0; }
+    .piece-details #profile-radiography-workflow:empty { display: none; }
+    .piece-panel, .piece-columns .production-flow {
+        min-width: 0; margin: 0; padding: 16px; border-radius: 18px;
+        background: var(--color-surface-elevated); border: 1px solid var(--color-border);
+        box-shadow: 0 5px 16px color-mix(in srgb, var(--color-text) 4%, transparent);
+    }
+    .piece-workspace h3 { font-size: 15px; color: var(--color-text); }
+    .piece-workspace h3 i { color: var(--color-accent-text); }
+    .piece-workspace .flow-step.is-group-start { --flow-head: 38px; }
+    .piece-workspace .flow-group { font-size: 13px; font-weight: 700; }
+    .piece-workspace .flow-row {
+        grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 5px 8px;
+        grid-template-areas: "name status" "date operator"; padding-block: 8px;
+    }
+    .piece-workspace .flow-label-row { grid-area: name; flex-wrap: wrap; min-height: 0; }
+    .piece-workspace .flow-status { grid-area: status; justify-self: end; }
+    .piece-workspace .flow-date { grid-area: date; }
+    .piece-workspace .flow-operator { grid-area: operator; }
+    .piece-workspace :is(.flow-label, .flow-meta-val, .piece-welding .substage-badge) {
+        white-space: normal; overflow-wrap: anywhere; overflow: visible;
+    }
+    .piece-workspace :is(.flow-date, .flow-operator, .history-meta) { flex-wrap: wrap; }
+    .piece-workspace .flow-step.is-current .flow-row { border-radius: 10px; }
+    .piece-heading { margin-bottom: 14px; color: var(--color-text-secondary); font-size: 12px; }
+    .piece-heading h3 { margin-inline-end: auto; }
+    .piece-minima { display: grid; gap: 8px; grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .piece-minima > div {
+        display: grid; gap: 6px; justify-items: center; padding: 10px 4px; background: var(--color-surface-hover);
+        border-radius: 13px; border: 1px solid var(--color-border); font-size: 12px; overflow-wrap: anywhere;
+    }
+    .piece-minima strong { font-size: 20px; font-variant-numeric: tabular-nums; }
+    .piece-minima .is-specific { background: var(--color-accent-soft); color: var(--color-accent-text); }
+    .piece-minima .is-specific::after { content: "اختصاصی"; font-size: 11px; }
+    .piece-pending { margin-top: 12px; }
+    .piece-pending button { white-space: normal; }
+    .piece-workspace :is(.profile-notes, .profile-history) { margin: 0; padding: 0; border: 0; }
+    .piece-welding .profile-info-label { display: none; }
+    .piece-welding h3 { margin-bottom: 12px; }
+    .piece-workspace .history-row { flex-wrap: wrap; gap: 8px; }
+    .piece-table-scroll { max-width: 100%; overflow-x: auto; }
+    .piece-table-scroll .data-table { width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+    .piece-table-scroll .data-table :is(th,td) { text-align: center; padding: 9px 7px; white-space: nowrap; }
+    .piece-table-scroll caption { text-align: right; font-size: 12px; margin-bottom: 10px; color: var(--color-text-secondary); }
+    #piece-limit-form { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+    #piece-limit-form input[inputmode] { max-width: 120px; padding: 8px; text-align: center; }
+    #piece-limit-form [data-error] { color: var(--color-danger-text); }
+    #piece-limit-form [data-error]:empty { display: none; }
+    #piece-limit-form summary { cursor: pointer; color: var(--color-accent-text); }
+    #piece-limit-form [data-history] { overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 1000px) {
+    .piece-columns { grid-template-columns: minmax(0,1fr); }
+    .piece-workspace .profile-info-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media screen and (max-width: 600px) {
+    #modal-box:has(.piece-workspace) .modal-body, .piece-panel, .piece-columns .production-flow { padding: 10px; }
+    .piece-workspace .profile-info-grid, .piece-minima { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .piece-shortcuts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .piece-shortcuts button { width: 100%; padding-inline: 5px; }
+    .piece-workspace .flow-step { padding-inline-start: 20px; --flow-pad: 6px; }
+    .piece-workspace .flow-row { grid-template-columns: minmax(0,1fr) auto; grid-template-areas: "name status" "date date" "operator operator"; }
+    .piece-workspace .flow-meta-key { display: inline; }
+}
+
+@media screen {
+    .piece-flow-head { display: none; }
+    .piece-impact {
+        background: var(--color-surface-hover); padding: 12px; font-size: 13px;
+        border: 1px solid var(--color-border); border-radius: 12px;
+    }
+    .piece-impact [data-impact] { max-height: 135px; overflow: auto; margin-top: 6px; line-height: 2; }
+    .piece-impact .limit-failure { color: var(--color-danger-text); }
+    #app-shell .report-hub-group { border-radius: 18px; box-shadow: var(--panel-shadow); }
+    #dashboard-alerts-grid .alert-widget-header { padding-bottom: 10px; border-bottom: 1px solid var(--color-border); }
+    #dashboard-alerts-grid .alert-widget-header svg { width: 23px; height: 23px; }
+    #dashboard-alerts-grid .alert-widget-list { gap: 0; }
+    #dashboard-alerts-grid .alert-item-btn:not(:hover) { background: transparent; }
+    #dashboard-alerts-grid .alert-item-btn + .alert-item-btn { border-top-color: var(--color-border); }
+    #dashboard-alerts-grid .alert-item-btn { padding: 9px 5px; border-radius: 6px; }
+    #dashboard-alerts-grid .alert-item-btn::after { content: "‹"; font-size: 18px; color: var(--color-accent-text); direction: ltr; }
+    #dashboard-alerts-grid .alert-widget { min-height: 155px; }
+    #dashboard-tab-alerts .dashboard-panel { margin-top: 16px; }
+}
+@media screen and (min-width: 760px) {
+    #dashboard-nav .dashboard-tab { flex: 1; }
+}
+@media screen and (min-width: 1101px) {
+    #app-shell .table-wrap-sticky .data-table thead th { top: 69px; }
+    .piece-columns { grid-template-columns: minmax(427px,5fr) minmax(0,7fr); }
+    .piece-workspace .flow-step { --row-size: 37px; --flow-pad: 5px; padding-inline-start: 22px; }
+    .piece-workspace .flow-step.is-grouped { --row-size: 32px; }
+    .piece-workspace .flow-row, .piece-flow-head {
+        display: grid; grid-template-columns: minmax(0,1.52fr) 82px minmax(0,1fr) 81px;
+        gap: 5px; grid-template-areas: "name date operator status"; padding-block: 4px;
+    }
+    .piece-flow-head {
+        color: var(--color-text-secondary); border-bottom: 1px solid var(--color-border);
+        padding-inline: 27px 5px; font-size: 11px; font-weight: 600;
+    }
+    .piece-workspace .flow-label { font-size: 12px; }
+    .piece-workspace .flow-group { background: var(--color-accent-soft); margin-inline: -5px; }
+    .piece-workspace .flow-status { justify-self: start; padding-inline: 5px; }
+    .piece-workspace .flow-meta-key {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+    .piece-workspace .flow-date { font-variant-numeric: tabular-nums; }
+    .piece-workspace .flow-row .piece-flow-icon { width: 24px; height: 24px; background: transparent; }
+    .piece-workspace .flow-row .piece-flow-icon :is(svg,img) { width: 18px; height: 18px; }
+}
+@media screen {
+    .piece-stat-icon {
+        width: 36px; height: 36px; padding: 8px; position: absolute; inset-inline-end: 16px;
+        border-radius: 12px; color: var(--color-text-on-accent); background: var(--color-accent);
+    }
+    #dashboard-section .stat-card-hero .stat-value { padding-inline-end: 42px; }
+    .tensile-samples-table .tensile-limit-basis > * {
+        color: var(--color-text-secondary); background: var(--color-surface-hover); font-size: 12px;
+    }
+    .piece-weld-result { font-size: 12px; color: var(--color-accent-text); }
+    .piece-welding .history-row { justify-content: flex-start; }
+    .piece-welding .history-meta { width: 100%; }
+}
+/* Preserve column filters, sorting, row selection and inline editing on narrow screens. */
+@media screen and (max-width: 700px) {
+    #tracking-table, #tracking-table :is(thead,tbody), .smart-watch-table, .smart-watch-table tbody {
+        display: block; min-width: 0; width: 100%;
+    }
+    #tracking-table thead tr, #tracking-table tr[data-piece-id]:not([hidden]), .smart-watch-table tbody tr {
+        display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px;
+        align-items: center; padding: 12px; border-bottom: 1px solid var(--color-border);
+    }
+    #tracking-table :is(td,th), #dashboard-section .smart-watch-table td {
+        width: auto; min-inline-size: 0; padding: 5px; border: 0; white-space: normal; overflow-wrap: anywhere;
+        position: static; text-align: start; box-shadow: none;
+    }
+    #tracking-table tr[data-piece-id][hidden] { display: none; }
+    #tracking-table tr[data-piece-id] td:nth-child(5) { grid-column: 1 / -1; }
+    #tracking-table thead th:nth-child(5) { display: none; }
+    #tracking-table tr[data-piece-id] td:nth-child(6)::before { content: "تاریخ انجام"; }
+    #tracking-table tr[data-piece-id] td:nth-child(7)::before { content: "ورود به مرحله"; }
+    #tracking-table .th-filter-input, #tracking-table .process-date-input { min-width: 0; max-width: 100%; }
+    .smart-watch-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .smart-watch-table td:nth-child(1)::before { content: "عنوان پایش"; }
+    .smart-watch-table td:nth-child(2)::before { content: "قطعه"; }
+    .smart-watch-table td:nth-child(3)::before { content: "کد پروژه"; }
+    .smart-watch-table td:nth-child(4)::before { content: "شروط"; }
+    .smart-watch-table td:nth-child(5)::before { content: "وضعیت"; }
+    .smart-watch-table td:nth-child(6)::before { content: "آخرین بررسی"; }
+    .smart-watch-table td:nth-child(7)::before { content: "آخرین تحقق"; }
+    .smart-watch-table td:nth-child(8)::before { content: "دفعات تحقق"; }
+    .smart-watch-table td:nth-child(9)::before { content: "انقضا"; }
+    #tracking-table td::before, .smart-watch-table td::before { display: block; font-size: 11px; color: var(--color-text-secondary); }
+}

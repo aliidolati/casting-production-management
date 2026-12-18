@@ -6,6 +6,7 @@ import com.factory.productmanager.model.dto.PieceDefinitionRequest;
 import com.factory.productmanager.model.dto.PieceDefinitionResponse;
 import com.factory.productmanager.model.dto.UpdatePieceDefinitionRequest;
 import com.factory.productmanager.model.entity.PieceDefinition;
+import com.factory.productmanager.model.entity.TensileLimits;
 import com.factory.productmanager.model.entity.Project;
 import com.factory.productmanager.repository.PieceDefinitionRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ public class PieceDefinitionService {
     private final DrawingStorageService drawingStorageService;
     private final DrawingHistoryService drawingHistory;
     private final CatalogDeletionService deletion;
+    private final PieceLimitsService limits;
 
     public PieceDefinitionResponse createPieceDefinition(PieceDefinitionRequest request) {
         Project project = projectService.findProjectOrThrow(request.getProjectId());
@@ -76,6 +78,7 @@ public class PieceDefinitionService {
     public PieceDefinitionResponse updateDefinition(UUID id, UpdatePieceDefinitionRequest request) {
         PieceDefinition definition = findDefinitionOrThrow(id);
 
+        TensileLimits oldBase = TensileLimits.base(definition);
         boolean exists = pieceDefinitionRepository.existsByProjectIdAndRowNumAndIdNot(
                 definition.getProject().getId(),
                 request.getRowNum(),
@@ -102,6 +105,7 @@ public class PieceDefinitionService {
             definition.setRadiographyInterpretationHours(request.getRadiographyInterpretationHours());
         }
 
+        limits.definitionChanged(definition, oldBase);
         PieceDefinition saved = pieceDefinitionRepository.save(definition);
         return toResponse(saved);
     }

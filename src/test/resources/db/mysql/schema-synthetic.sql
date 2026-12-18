@@ -377,6 +377,10 @@ CREATE TABLE `piece_welding_dispatches` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `pieces` (
+  limit_uts DECIMAL(10,2) NULL,
+  limit_ys DECIMAL(10,2) NULL,
+  limit_el DECIMAL(10,2) NULL,
+  limit_hb DECIMAL(10,2) NULL,
   `id` binary(16) NOT NULL,
   `created_at` datetime(6) NOT NULL,
   `current_stage` enum('CASTING','DELIVERED','HEAT_TREATMENT','NOT_STARTED','RADIOGRAPHY','READY','ROUGH_MACHINING','SCRAPPED','SHOT_BLASTING','TENSILE','WELDING') COLLATE utf8mb4_unicode_ci NOT NULL,
@@ -783,6 +787,11 @@ CREATE TABLE `tensile_test_samples` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `tensile_tests` (
+  limit_uts DECIMAL(10,2) NULL,
+  limit_ys DECIMAL(10,2) NULL,
+  limit_el DECIMAL(10,2) NULL,
+  limit_hb DECIMAL(10,2) NULL,
+  limits_captured BIT(1) NULL,
   `id` binary(16) NOT NULL,
   `below_threshold` bit(1) NOT NULL,
   `created_at` datetime(6) NOT NULL,

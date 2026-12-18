@@ -26,6 +26,7 @@
     <!-- تم باید قبل از اولین رنگ‌آمیزی (هم‌زمان) اعمال شود تا صفحه چشمک نزند -->
     <script src="js/theme-definitions.js?v=20261102-integrated"></script>
     <script src="js/theme-manager.js?v=20261102-integrated"></script>
+    <link rel="stylesheet" href="css/foundry-workspace.css?v=20261218-workspace-2">
 </head>
 <body>
 
@@ -166,10 +167,13 @@
     <header class="app-header">
         <div class="header-content">
             <div class="header-brand">
+                <button type="button" id="workspace-toggle" aria-controls="workspace-nav" aria-expanded="true" aria-label="منوی سامانه">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+                </button>
                 <div class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"/></svg></div>
                 <h1 class="app-title">سیستم مدیریت تولید</h1>
             </div>
-            <nav class="main-nav" aria-label="بخش‌های سامانه">
+            <nav class="main-nav" id="workspace-nav" aria-label="بخش‌های سامانه">
                 <button class="nav-btn active" data-section="dashboard" id="nav-btn-dashboard"><i class="fi fi-rr-dashboard" aria-hidden="true"></i>داشبورد</button>
                 <button class="nav-btn hidden" data-section="spectrometry" id="nav-btn-spectrometry"><i class="fi fi-rr-flask" aria-hidden="true"></i>کوانتومتری</button>
                 <button class="nav-btn hidden" data-section="aging-analysis" id="nav-btn-aging-analysis"><i class="fi fi-rr-flask" aria-hidden="true"></i>تحلیل پیرسازی</button>
@@ -345,16 +349,19 @@
 
                 <div class="stats-grid stats-grid-primary card-tilt-wrap" id="dashboard-kpi-primary">
                     <div class="stat-card card-tilt stat-card-hero stat-card-wip" data-stat="wip">
+                        <svg class="piece-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4m0 16h16M9 15v-4m5 4V6m5 9V9"/></svg>
                         <span class="stat-value" id="stat-wip">—</span>
                         <span class="stat-label">در جریان تولید</span>
                         <span class="stat-sublabel" id="stat-wip-percent"></span>
                     </div>
                     <div class="stat-card card-tilt stat-card-hero stat-card-scrap" data-stat="scrap">
+                        <svg class="piece-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 5v5m4-5v5"/></svg>
                         <span class="stat-value" id="stat-scrap-rate">—</span>
                         <span class="stat-label">نرخ اسقاط</span>
                         <span class="stat-sublabel">با احتساب بایگانی‌ها؛ به‌جز قطعات شروع‌نشده</span>
                     </div>
                     <div class="stat-card card-tilt stat-card-hero stat-card-cycle" data-stat="cycle">
+                        <svg class="piece-stat-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
                         <span class="stat-value" id="stat-cycle-time">—</span>
                         <span class="stat-label">میانگین زمان چرخه (روز)</span>
                     </div>
@@ -1724,12 +1731,12 @@
 
     <script src="js/jalali.js?v=20261102-integrated"></script>
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
-    <script src="js/api.js?v=20261211-batch-quality"></script>
+    <script src="js/api.js?v=20261218-workspace-1"></script>
 
     <script src="js/auth.js?v=foundry-login-1"></script>
 
     <script src="js/app.js?v=20261211-tracking-highlights"></script>
-    <script src="js/dashboard.js?v=20261210-hub"></script>
+    <script src="js/dashboard.js?v=20261218-workspace-1"></script>
     <script src="js/dashboard-experience.js?v=20261211-batch-quality"></script>
     <script src="js/production-line-changes.js?v=1"></script>
     <script src="js/projects.js?v=20261128-production-line-changes"></script>
@@ -1740,11 +1747,11 @@
     <script src="js/heat-treatment-log.js?v=20261102-integrated"></script>
     <script src="js/rough-machining.js?v=20261102-integrated"></script>
     <script src="js/scrap.js?v=20261102-integrated"></script>
-    <script src="js/welding-station.js?v=20261129-uicons"></script>
+    <script src="js/welding-station.js?v=20261218-workspace-2"></script>
     <script src="js/notes.js?v=20261102-integrated"></script>
     <script src="js/drawing-history.js?v=20261102"></script>
     <script src="js/welding-map.js?v=20261102-drawings"></script>
-    <script src="js/tensile.js?v=20261218-test-deletion"></script>
+    <script src="js/tensile.js?v=20261218-workspace-2"></script>
 
     <script src="js/record-edit.js?v=20261102-integrated"></script>
     <script src="js/tensile-quality-report.js?v=20261114-reports"></script>
@@ -1757,15 +1764,16 @@
     <script src="js/mechanical-similarity.js?v=3"></script>
     <script src="js/batch-quality-math.js?v=1"></script>
     <script src="js/batch-quality.js?v=2"></script>
-    <script src="js/production-flow.js?v=20261102-integrated"></script>
-    <script src="js/tracking.js?v=20261211-tracking-highlights"></script>
+    <script src="js/production-flow.js?v=20261218-workspace-2"></script>
+    <script src="js/piece-workspace.js?v=20261218-workspace-2"></script>
+    <script src="js/tracking.js?v=20261218-workspace-2"></script>
     <script src="js/smart-watch.js?v=20261209-watch"></script>
     <script src="js/notifications.js?v=20261209-watch"></script>
     <script src="js/users.js?v=20261108-unified-correction"></script>
     <script src="js/tasks-common.js?v=20261102-integrated"></script>
     <script src="js/tasks.js?v=20261102-integrated"></script>
     <script src="js/task-detail.js?v=20261102-integrated"></script>
-    <script src="js/profile.js?v=20261107-delegated-access"></script>
+    <script src="js/profile.js?v=20261218-workspace-1"></script>
     <script src="js/performance.js?v=20261107-delegated-access"></script>
     <script src="js/radiography-workflow.js?v=20261102-integrated"></script>
     <script src="js/melt-passport.js?v=20261112-membership"></script>
@@ -1774,5 +1782,6 @@
 
     <script src="js/task-router.js?v=20261209-watch"></script>
     <script src="js/theme-selector.js?v=foundry-login-1"></script>
+    <script src="js/workspace-layout.js?v=1"></script>
 </body>
 </html>

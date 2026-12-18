@@ -7,6 +7,7 @@ import com.factory.productmanager.model.dto.*;
 import com.factory.productmanager.model.entity.Permission;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceDefinition;
+import com.factory.productmanager.model.entity.TensileLimits;
 import com.factory.productmanager.model.entity.PieceStage;
 import com.factory.productmanager.model.entity.PieceStageHistory;
 import com.factory.productmanager.model.entity.PieceSubStageHistory;
@@ -487,6 +488,7 @@ public class PieceService {
 
     private PieceResponse toResponse(Piece piece, long defectsCount, LocalDateTime stageEnteredAt, boolean admin) {
         PieceDefinition definition = piece.getPieceDefinition();
+        TensileLimits limits = TensileLimits.effective(piece);
         boolean hasDrawing = definition.getDrawingImagePath() != null
                 && !definition.getDrawingImagePath().isBlank();
         boolean castingLocked = !admin && piece.getCurrentStage() == PieceStage.CASTING;
@@ -509,10 +511,10 @@ public class PieceService {
                 piece.getRoughMachiningSubStage(),
                 stageEnteredAt,
                 hasDrawing,
-                definition.getMinUts(),
-                definition.getMinYs(),
-                definition.getMinEl(),
-                definition.getMinHb(),
+                limits.getMinUts(),
+                limits.getMinYs(),
+                limits.getMinEl(),
+                limits.getMinHb(),
                 piece.getProcessDate(),
                 piece.getArchivedAt(),
                 new ArrayList<>(moves.stages()),

@@ -11,6 +11,7 @@ import com.factory.productmanager.model.dto.TensileTestResponse;
 import com.factory.productmanager.model.entity.HeatTreatmentSubStage;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceDefinition;
+import com.factory.productmanager.model.entity.TensileLimits;
 import com.factory.productmanager.model.entity.PieceHeatTreatment;
 import com.factory.productmanager.model.entity.PieceStage;
 import com.factory.productmanager.model.entity.TensileInspectionResult;
@@ -91,11 +92,7 @@ public class TensileTestService {
             test.getSamples().add(sample);
         }
 
-        ThresholdEvaluation evaluation = evaluateThresholds(test, piece.getPieceDefinition());
-        test.setBelowThreshold(!evaluation.failures().isEmpty());
-        test.setThresholdFailures(
-                evaluation.failures().isEmpty() ? null : String.join(",", evaluation.failures())
-        );
+        ThresholdEvaluation evaluation = evaluateAndCapture(test);
 
         if (evaluation.passesCompletely()) {
             applySystemApproval(test);
@@ -154,11 +151,7 @@ public class TensileTestService {
             samples.remove(samples.size() - 1);
         }
 
-        ThresholdEvaluation evaluation = evaluateThresholds(test, piece.getPieceDefinition());
-        test.setBelowThreshold(!evaluation.failures().isEmpty());
-        test.setThresholdFailures(
-                evaluation.failures().isEmpty() ? null : String.join(",", evaluation.failures())
-        );
+        ThresholdEvaluation evaluation = evaluateAndCapture(test);
 
         boolean autoApprove = test.getStatus() == TensileTestStatus.PENDING_REVIEW
                 && test.getDisposition() == null
@@ -194,6 +187,7 @@ public class TensileTestService {
 
         TensileTestDisposition disposition = test.getDisposition();
         boolean existingDecision = disposition != null;
+        if (!existingDecision) evaluateAndCapture(test);
         Piece piece = test.getPiece();
         boolean eligibleMovement = piece.getCurrentStage() == PieceStage.TENSILE && piece.getArchivedAt() == null;
         Boolean requestedMovement = request.getApplyStageMove();
@@ -299,10 +293,25 @@ public class TensileTestService {
      * وارد نشده، نتیجه ناقص محسوب می‌شود و تست برای بررسی دستی می‌ماند.
      */
     public static boolean meetsDefinedMinimums(TensileTest test) {
-        return evaluateThresholds(test, test.getPiece().getPieceDefinition()).passesCompletely();
+        return evaluateThresholds(test, TensileLimits.basis(test)).passesCompletely();
     }
 
-    private static ThresholdEvaluation evaluateThresholds(TensileTest test, PieceDefinition definition) {
+    static void refreshLimits(TensileTest test) {
+        evaluateAndCapture(test);
+    }
+
+    private static ThresholdEvaluation evaluateAndCapture(TensileTest test) {
+        boolean open = test.getStatus() == TensileTestStatus.PENDING_REVIEW && test.getDisposition() == null;
+        TensileLimits limits = open ? TensileLimits.effective(test.getPiece()) : TensileLimits.basis(test);
+        test.setLimitSnapshot(limits);
+        test.setLimitsCaptured(true);
+        ThresholdEvaluation evaluation = evaluateThresholds(test, limits);
+        test.setBelowThreshold(!evaluation.failures().isEmpty());
+        test.setThresholdFailures(evaluation.failures().isEmpty() ? null : String.join(",", evaluation.failures()));
+        return evaluation;
+    }
+
+    private static ThresholdEvaluation evaluateThresholds(TensileTest test, TensileLimits definition) {
         Set<String> failures = new LinkedHashSet<>();
         boolean anyThreshold = false;
         boolean anyMissingValue = false;
@@ -329,7 +338,7 @@ public class TensileTestService {
             }
         }
 
-        return new ThresholdEvaluation(failures, anyThreshold && !anyMissingValue);
+        return new ThresholdEvaluation(failures, anyThreshold && !anyMissingValue && !test.getSamples().isEmpty());
     }
 
     private static BigDecimal valueOf(TensileTestSample sample, int parameterIndex) {
@@ -432,7 +441,7 @@ public class TensileTestService {
     // ------------------------------------------------------------------
 
     private TensileTestResponse toResponse(TensileTest test) {
-        PieceDefinition definition = test.getPiece().getPieceDefinition();
+        TensileLimits definition = TensileLimits.basis(test);
 
         List<TensileSampleDto> samples = test.getSamples().stream()
                 .map(s -> new TensileSampleDto(

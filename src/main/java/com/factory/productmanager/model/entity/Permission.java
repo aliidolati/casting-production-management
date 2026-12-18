@@ -27,6 +27,7 @@ public enum Permission {
     MANAGE_WELDING_MAP("مدیریت نقشه جوشکاری"),
     // نام این مقدار به‌دلیل رکوردهای موجود در جدول user_permissions حفظ شده،
     // ولی از این پس فقط «ثبت تست کشش» توسط اپراتور را کنترل می‌کند
+    MANAGE_PIECE_TENSILE_LIMITS("تعیین حداقل خواص اختصاصی قطعه"),
     MANAGE_PIECE_ASSIGNMENT("ثبت تست کشش"),
     REVIEW_TENSILE_TEST("تعیین‌تکلیف تست کشش"),
     // جدا از UPDATE_HEAT_TREATMENT_SUBSTAGE: آن یکی جابه‌جایی زیرمرحله است،

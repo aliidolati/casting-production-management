@@ -56,3 +56,5 @@ No production/default datasource was started or modified during implementation. 
 The first PR run successfully compiled Java and passed the isolated MySQL job. The fast job found one existing test-order dependency: `ScrapIntegrationTest.bulkFailureRollsBackTheFirstPiecesReasonStageAndHistory` runs without a surrounding test transaction to exercise actual rollback, then commits two successful scraps. Those fixtures survived in the shared H2 `testdb`, so the later global tracking counter expected 2 but found 4.
 
 ScrapIntegrationTest now uses its own synthetic H2 database/upload directory. The MySQL subclass similarly selects a dedicated `scrap-mysql` profile and the owned `scrap_workflow_synthetic` schema through IsolatedMysql. All existing assertions (including exact global scrap counts) and runtime behavior remain unchanged. Full CI must be rerun on this fix; prior green MySQL results are not results for the new commit.
+
+MANAGE_PIECE_TENSILE_LIMITS is an explicit grant separate from test entry and review. It defaults off for nonmanagers. Archived pieces reject limit writes.

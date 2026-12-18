@@ -319,6 +319,11 @@ const PieceAPI = {
    Tensile Test API
    =========================== */
 
+const PieceLimitsAPI = {
+    read: id => apiRequest(`/pieces/${encodeURIComponent(id)}/tensile-limits`),
+    update: (id, body) => apiRequest(`/pieces/${encodeURIComponent(id)}/tensile-limits`, "PUT", body),
+};
+
 const TensileTestAPI = {
     getSampleLabels: () => apiRequest("/tensile-tests/sample-labels"),
     getByPiece: (pieceId) => apiRequest(`/pieces/${pieceId}/tensile-tests`),

@@ -68,4 +68,11 @@ class SecuritySeedingAuditTest {
         assertEquals(Set.of(Permission.CORRECT_PIECE_STAGE),admin.getPermissions());
     }
 
+
+    @Test void managingTensileTestsDoesNotGrantLimitEditsOnRestart() {
+        var user = operator(Set.of(Permission.MANAGE_PIECE_ASSIGNMENT));
+        seeder(user).run();
+        assertFalse(user.getPermissions().contains(Permission.MANAGE_PIECE_TENSILE_LIMITS));
+        assertFalse(PermissionService.DEFAULT_OPERATOR_PERMISSIONS.contains(Permission.MANAGE_PIECE_TENSILE_LIMITS));
+    }
 }

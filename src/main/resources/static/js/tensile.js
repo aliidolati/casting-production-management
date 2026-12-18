@@ -342,7 +342,12 @@ function renderTensileSamplesTable(test) {
             <thead>
                 <tr><th>نمونه</th><th>UTS</th><th>YS</th><th>EL</th><th>HB</th><th>توضیحات</th></tr>
             </thead>
-            <tbody>${rows}</tbody>
+            <tbody>
+                <tr class="tensile-limit-basis"><th scope="row">حداقل مبنای تست</th>
+                    ${[test.minUts, test.minYs, test.minEl, test.minHb].map(value => `<td>${formatTensileNumber(value)}</td>`).join("")}
+                    <td></td></tr>
+                ${rows}
+            </tbody>
         </table>
     `;
 }

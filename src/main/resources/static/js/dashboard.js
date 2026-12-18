@@ -476,13 +476,13 @@ function renderStageDistribution(stageCounts) {
         .map(({ stage, count }) => {
             const width = maxCount > 0 ? Math.max((count / maxCount) * 100, count > 0 ? 2 : 0) : 0;
             return `
-                <div class="stage-bar-row${count === 0 ? " is-zero" : ""}">
+                <button type="button" data-track-stage="${stage}" title="مشاهدهٔ این مرحله در ردیابی قطعات" class="stage-bar-row${count === 0 ? " is-zero" : ""}">
                     <span class="stage-bar-label">${stageLabel(stage)}</span>
-                    <div class="stage-bar-track" aria-hidden="true">
-                        <div class="stage-bar-fill stage-${stage}" style="width: ${width}%"></div>
-                    </div>
+                    <span class="stage-bar-track" aria-hidden="true">
+                        <span class="stage-bar-fill stage-${stage}" style="width: ${width}%"></span>
+                    </span>
                     <span class="stage-bar-count">${formatFaNumber(count)}</span>
-                </div>`;
+                </button>`;
         })
         .join("");
 }
@@ -546,7 +546,7 @@ function renderNeedsWeldingAlerts(items, total) {
                 ${item.notes ? `<span class="alert-defect-line">${escapeHtml(item.notes)}</span>` : ""}
             </div>`;
             return renderAlertItemButton(item, {
-                extra,
+                extraHtml: extra,
                 className: "alert-item-welding",
             });
         })
