@@ -28,4 +28,6 @@ public class RadiographyReportLineResponse {
     private String iqiReal;
     private String result;
     private List<RadiographyDefectResponse> defects;
+    private long reviewRevision;
+    private RadiographyStampDtos.Course courseReview;
 }

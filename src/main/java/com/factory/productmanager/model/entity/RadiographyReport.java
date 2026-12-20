@@ -15,6 +15,7 @@ import java.util.UUID;
  * هر قطعه به‌ازای هر قالب فقط یک گزارش دارد؛ ثبت مجدد، همان گزارش را ویرایش می‌کند.
  */
 @Entity
+@org.hibernate.annotations.DynamicUpdate
 @Table(
         name = "radiography_reports",
         uniqueConstraints = @UniqueConstraint(
@@ -88,4 +89,10 @@ public class RadiographyReport {
             this.status = "DRAFT";
         }
     }
+
+    @Column(name = "interpreter_stamp", columnDefinition = "longtext")
+    private String interpreterStamp;
+
+    @Column(name = "quality_stamp", columnDefinition = "longtext")
+    private String qualityStamp;
 }

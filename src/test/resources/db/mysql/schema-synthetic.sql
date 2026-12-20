@@ -476,6 +476,8 @@ CREATE TABLE `radiography_defects` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `radiography_report_lines` (
+  review_revision bigint NOT NULL DEFAULT 0,
+  course_review text NULL,
   `id` binary(16) NOT NULL,
   `iqi_real` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `result` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -533,6 +535,8 @@ CREATE TABLE `radiography_report_versions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `radiography_reports` (
+  interpreter_stamp longtext NULL,
+  quality_stamp longtext NULL,
   `id` binary(16) NOT NULL,
   `created_at` datetime(6) NOT NULL,
   `created_by` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
@@ -815,6 +819,7 @@ CREATE TABLE `user_permissions` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `users` (
+  course_stamp varchar(2) NULL UNIQUE,
   `id` binary(16) NOT NULL,
   `created_at` datetime(6) NOT NULL,
   `full_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,

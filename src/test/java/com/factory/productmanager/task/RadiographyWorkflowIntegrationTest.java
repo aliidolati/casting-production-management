@@ -105,6 +105,46 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
                 .andReturn().getResponse().getContentAsString();
     }
 
+    @Test
+    void stampsAreIndependentAndOnlyDelegatedApprovalReopens() throws Exception {
+        assign(reviewer, interpreter);
+        String api = "/api/radiography/stamps/";
+        String url = api + piece.getId();
+        call(put(api + "users/" + interpreter.getId()), reviewer, Map.of("code", "AB"))
+                .andExpect(status().isForbidden());
+        call(put(api + "users/" + interpreter.getId()), admin, Map.of("code", "ad"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value("AD"));
+        call(put(api + "users/" + otherInterpreter.getId()), admin, Map.of("code", "RM"))
+                .andExpect(status().isOk());
+        String saved = saveReport(interpreter, null).andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(saved, "$.id");
+        String line = url + "/lines/" + JsonPath.<String>read(saved, "$.lines[0].id");
+        uploadSignature(reviewer);
+        uploadSignature(interpreter);
+        act(url + "/reports/" + id + "/MANAGER", reviewer, Map.of()).andExpect(status().isNoContent());
+        act(url + "/reports/" + id + "/INTERPRETER", interpreter, Map.of()).andExpect(status().isNoContent());
+        act(line, interpreter, Map.of("action","APPROVE","revision",0)).andExpect(status().isNoContent());
+        pieceRepository.flush();
+        String edited = saveReport(interpreter, "RS").andExpect(jsonPath("$.lines[0].courseReview.code").value("AD"))
+                .andExpect(jsonPath("$.qualityStamp.userId").value(reviewer.getId().toString()))
+                .andExpect(jsonPath("$.interpreterStamp.userId").value(interpreter.getId().toString()))
+                .andReturn().getResponse().getContentAsString();
+        int rev = JsonPath.read(edited, "$.lines[0].reviewRevision");
+        act(line, interpreter, Map.of("action","ASSIGN","userId",otherInterpreter.getId(),"revision",rev))
+                .andExpect(status().isNoContent());
+        pieceRepository.flush();
+        act(line, editorOnly, Map.of("action","APPROVE","revision",rev+1)).andExpect(status().isForbidden());
+        act(line, otherInterpreter, Map.of("action","APPROVE","revision",rev+1)).andExpect(status().isNoContent());
+        pieceRepository.flush();
+        saveReport(interpreter, "RS").andExpect(jsonPath("$.lines[0].courseReview.code").value("RM"));
+        saveReport(interpreter, "RT").andExpect(jsonPath("$.lines[0].courseReview.state").value("PENDING"))
+                .andExpect(jsonPath("$.lines[0].courseReview.userId").value(otherInterpreter.getId().toString()))
+                .andExpect(jsonPath("$.qualityStamp.userId").value(reviewer.getId().toString()));
+        act(line, otherInterpreter, Map.of("action","RETURN","reason","اصلاح","revision",rev+3))
+                .andExpect(status().isNoContent());
+        saveReport(interpreter, "RT").andExpect(jsonPath("$.lines[0].courseReview.reason").value("اصلاح"));
+    }
+
     private Piece reloadPiece() {
         pieceRepository.flush();
         return pieceRepository.findById(piece.getId()).orElseThrow();

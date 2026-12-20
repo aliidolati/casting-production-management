@@ -64,6 +64,7 @@ public class RadiographyReportService {
     private final PieceService pieceService;
     private final UserRepository userRepository;
     private final RadiographyWorkflowGate workflowGate;
+    private final RadiographyStampService stamps;
     private final RadiographyDefectMapper defectMapper;
 
     private String resolveDisplayName(String username) {
@@ -260,6 +261,7 @@ public class RadiographyReportService {
                     return created;
                 });
 
+        if (report.getId() != null) stamps.assertEditable(report, userRepository.findByUsername(username).orElseThrow());
         if (report.getPartName() == null || report.getPartName().isBlank()) {
             report.setPartName(piece.getPieceDefinition().getPieceName());
         }
@@ -281,8 +283,13 @@ public class RadiographyReportService {
         for (RadiographyReportLine line : report.getLines()) {
             RadiographyReportLineRequest req = byTemplateLine.get(line.getTemplateLine().getId());
             if (req == null) continue;
-            line.setIqiReal(trimToNull(req.getIqiReal()));
-            line.setResult(normalizeResult(req.getResult()));
+            String iqi = trimToNull(req.getIqiReal());
+            String result = normalizeResult(req.getResult());
+            if (!java.util.Objects.equals(iqi, line.getIqiReal()) || !java.util.Objects.equals(result, line.getResult())) {
+                stamps.changed(line);
+                line.setIqiReal(iqi);
+                line.setResult(result);
+            }
         }
         report.setStatus(workflowGate.isPendingReview(pieceId) ? STATUS_PENDING_MANAGER_APPROVAL : resolveStatus(report, request.getStatus()));
 
@@ -296,10 +303,13 @@ public class RadiographyReportService {
         return toReportResponse(saved, defectsByReportLine(pieceId));
     }
 
-    public void deleteReport(UUID reportId) {
+    public void deleteReport(UUID reportId, String username) {
         RadiographyReport report = reportRepository.findById(reportId)
                 .orElseThrow(() -> new ResourceNotFoundException("گزارش رادیوگرافی با شناسه " + reportId + " پیدا نشد"));
         workflowGate.assertReportEditable(report.getPiece().getId());
+        User actor = userRepository.findByUsername(username).orElseThrow();
+        stamps.assertEditable(report, actor);
+        report.getLines().forEach(line -> stamps.cancel(line, actor, "حذف گزارش"));
         reportRepository.delete(report);
     }
 
@@ -382,7 +392,7 @@ public class RadiographyReportService {
                 report.getCreatedBy(),
                 report.getUpdatedAt(),
                 report.getUpdatedBy(),
-                lines
+                lines, stamps.footer(report.getInterpreterStamp()), stamps.footer(report.getQualityStamp())
         );
     }
 
@@ -402,7 +412,8 @@ public class RadiographyReportService {
                 templateLine.getTh(),
                 line.getIqiReal(),
                 line.getResult(),
-                defects.stream().map(this::toDefectResponse).toList()
+                defects.stream().map(this::toDefectResponse).toList(),
+                line.getReviewRevision(), stamps.review(line)
         );
     }
 

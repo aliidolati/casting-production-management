@@ -73,6 +73,7 @@ public class RadiographyWorkflowService {
     private final SignatureStorageService signatureStorage;
     private final ObjectMapper objectMapper;
     private final Clock clock;
+    private final RadiographyStampService stamps;
 
     // =====================================================================
     // 1) تخصیص مفسر
@@ -177,6 +178,9 @@ public class RadiographyWorkflowService {
         // گزارش‌ها به وضعیت قابل‌ویرایش برمی‌گردند (قفل «در انتظار مدیر» برداشته می‌شود)
         setReportStatuses(workflow.getPiece().getId(), RadiographyReportService.STATUS_IN_INTERPRETATION, false);
 
+        for (var report : reportRepository.findByPieceIdOrderByCreatedAtAsc(workflow.getPiece().getId())) {
+            report.getLines().forEach(line -> stamps.cancel(line, actor, cleanReason));
+        }
         close(workflow, RadiographyWorkflowStatus.CANCELLED, op.base());
         eventRecorder.record(workflow, RadiographyWorkflowAction.RADIOGRAPHY_WORKFLOW_CANCELLED, actor,
                 previous.name(), RadiographyWorkflowStatus.CANCELLED.name(), cleanReason, op.tick());

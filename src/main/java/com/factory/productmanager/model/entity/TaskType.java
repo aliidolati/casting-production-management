@@ -10,6 +10,7 @@ public enum TaskType {
     RADIOGRAPHY_INTERPRETATION,
     /** بررسی و تأیید نهایی گزارش رادیوگرافی توسط مدیر */
     RADIOGRAPHY_MANAGER_APPROVAL,
+    RADIOGRAPHY_COURSE_APPROVAL,
     MELT_PASSPORT_ENTRY,
     MELT_PASSPORT_APPROVAL;
 

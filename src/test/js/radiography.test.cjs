@@ -9,7 +9,7 @@ function fixture() {
         escapeHtml: value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;')
             .replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;'),
     });
-    for (const filename of ['radiography.js', 'radiography-report.js']) {
+    for (const filename of ['radiography.js', 'radiography-stamps.js', 'radiography-report.js', 'radiography-workflow.js']) {
         vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../main/resources/static/js', filename), 'utf8'), context);
     }
     return code => vm.runInContext(code, context);
@@ -55,4 +55,30 @@ test('free-text defects retain line breaks and render literal text without a cat
     const html = run('renderReportDefectChip(textDefect, true)');
     assert.ok(html.includes('  L4 → بررسی\n&lt;img src=x&gt;  '));
     assert.doesNotMatch(html, /F\.M\.L|rt-defect-chip-weld|<img/);
+});
+
+test('course stamps print inside the existing row without live controls', () => {
+    const run = fixture();
+    run(`var line={id:'a',templateLineId:'x',courseCode:'L1',defects:[]};
+        var sealed={...line,courseReview:{state:'APPROVED',code:'AD',name:'<test>'}}`);
+    const plain=run('renderRadiographyReportLineRow(line,0,false)');
+    const marked=run('renderRadiographyReportLineRow(sealed,0,false)');
+    assert.equal(marked.match(/<td/g).length,plain.match(/<td/g).length);
+    assert.match(marked,/rt-ink">AD/);
+    assert.doesNotMatch(marked,/rt-more|<test>/);
+});
+
+test('course recipient only gets approve and return, footer stamping is independent', () => {
+    const run=fixture();
+    run(`var AuthState={user:{id:"reviewer"}},hasPermission=()=>true,isManager=()=>false;
+        var line={id:"a",courseReview:{state:"PENDING",userId:"reviewer"}};
+        Object.assign(RadiographyReportState,{piece:{},selectedTemplateId:"t",reports:[{templateId:"t",lines:[line]}],
+          workflow:{open:true,interpreter:{id:"owner"},permissions:{canEditReport:false}}});`);
+    assert.equal(run("canFillRadiographyReport()"),false);
+    assert.equal(run("rtCourseActions(line,false).map(x=>x[0]).join()"),'APPROVE,RETURN');
+    assert.match(run("rtFooterButtons(false)"),/MANAGER/);
+    assert.doesNotMatch(run("rtFooterButtons(false)"),/INTERPRETER/);
+    run('AuthState.user.id="owner"');
+    assert.match(run("rtFooterButtons(true)"),/INTERPRETER/);
+    assert.equal(run("rtCourseActions(line,true).some(a=>a[0]==='APPROVE')"),false);
 });

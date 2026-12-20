@@ -123,6 +123,7 @@ function renderProfile(p) {
             )}
         </div>
 
+        ${isManager() || isSelf ? '<div id="rt-personal-stamp" class="task-card"></div>' : ""}
         ${isSelf || canSeePerformance ? `<div class="profile-views" role="group" aria-label="بخش‌های پروفایل">
             <button type="button" class="btn btn-secondary" aria-controls="profile-task-card" aria-pressed="true"><i class="fi fi-rr-clipboard-list" aria-hidden="true"></i> وظایف</button>
             ${canSeePerformance ? '<button type="button" class="btn btn-secondary" aria-controls="profile-performance" aria-pressed="false">ارزیابی عملکرد</button>' : ""}
@@ -162,6 +163,7 @@ function renderProfile(p) {
         })
     );
     document.getElementById("btn-profile-edit")?.addEventListener("click", () => openProfileEditModal(p));
+    if (typeof rtProfileStamp === "function") rtProfileStamp(p.id);
     if (isSelf && typeof renderProfileSignatureCard === "function") renderProfileSignatureCard();
     if (canSeePerformance && typeof mountPerformance === "function") mountPerformance(p.id);
 }

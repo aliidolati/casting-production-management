@@ -72,6 +72,7 @@ public class PieceService {
     private final StageCorrectionPolicy stageCorrectionPolicy;
     private final java.time.Clock clock;
     private final RadiographyWorkflowGate radiographyWorkflowGate;
+    private final RadiographyStampService radiographyStamps;
     private final TensileTrackingService tensileTrackingService;
     private final MeltPassportGate meltPassportGate;
 
@@ -1862,7 +1863,10 @@ public class PieceService {
         List<RadiographyDefect> toConfirm = dispatch.getDefects().stream()
                 .filter(d -> d.getStatus() == DefectStatus.NEEDS_WELDING && !d.isWeldingConfirmed())
                 .toList();
-        toConfirm.forEach(d -> d.setWeldingConfirmed(true));
+        toConfirm.forEach(d -> {
+            radiographyStamps.changed(d.getReportLine());
+            d.setWeldingConfirmed(true);
+        });
         if (!toConfirm.isEmpty()) {
             radiographyDefectRepository.saveAll(toConfirm);
         }

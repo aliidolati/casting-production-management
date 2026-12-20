@@ -31,4 +31,6 @@ public class RadiographyReportResponse {
     private LocalDateTime updatedAt;
     private String updatedBy;
     private List<RadiographyReportLineResponse> lines;
+    private RadiographyStampDtos.Footer interpreterStamp;
+    private RadiographyStampDtos.Footer qualityStamp;
 }

@@ -38,6 +38,7 @@ const { chromium } = require('playwright');
             await RadiographyReportAPI.save(id, { templateId: template.id, lines: [{ templateLineId: template.lines[0].id, result: 'RS' }] });
             await openRadiographyReportModal(piece);
         }, process.env.RADIOGRAPHY_PIECE);
+        await page.locator('.rt-more').first().click();
         await page.locator('.btn-rt-add-defect').first().click();
         await page.locator('.rt-pos-start').fill('L4');
         await page.locator('#btn-rt-pos-add').click();

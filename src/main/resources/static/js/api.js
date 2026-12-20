@@ -570,6 +570,14 @@ const TaskAPI = {
    Radiography Workflow API (تفسیر و تأیید گزارش رادیوگرافی) + امضای پروفایل
    =========================== */
 
+const RadiographyStampAPI = {
+    code: id => apiRequest(`/radiography/stamps/users/${id}`),
+    setCode: (id, code) => apiRequest(`/radiography/stamps/users/${id}`, "PUT", {code}),
+    candidates: piece => apiRequest(`/radiography/stamps/${piece}/candidates`),
+    decide: (piece, line, data) => apiRequest(`/radiography/stamps/${piece}/lines/${line}`, "POST", data),
+    sign: (piece, report, type) => apiRequest(`/radiography/stamps/${piece}/reports/${report}/${type}`, "POST"),
+};
+
 const RadiographyWorkflowAPI = {
     queue: (params) => apiRequest(`/radiography/queue${taskQueryString(params)}`),
     interpreters: () => apiRequest("/radiography/interpreters"),

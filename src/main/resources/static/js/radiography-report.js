@@ -62,7 +62,11 @@ function canManageRadiographyTemplates() {
 function canFillRadiographyReport() {
     // گزارشِ «در انتظار تأیید مدیر» قفل است (سرور هم همین را اعمال می‌کند)
     const locked = (RadiographyReportState.reports || []).some((r) => r.status === "PENDING_MANAGER_APPROVAL");
-    return hasPermission("MANAGE_RADIOGRAPHY_DEFECTS") && (isManager() || !locked);
+    const wf = RadiographyReportState.workflow;
+    const reviewing = RadiographyReportState.selectedTemplateId && currentReport()?.lines?.some(l =>
+        l.courseReview?.state === "PENDING" && l.courseReview.userId === AuthState.user?.id);
+    return !reviewing && !RadiographyReportState.piece?.archivedAt && hasPermission("MANAGE_RADIOGRAPHY_DEFECTS")
+        && (isManager() || (!locked && (!wf?.open || wf.permissions.canEditReport)));
 }
 
 function rtMmToPx(mm) {
@@ -743,19 +747,27 @@ async function saveRadiographyDesigner() {
    تکمیل گزارش در پروفایل قطعه
    =========================== */
 
-async function openRadiographyReportModal(piece) {
+async function openRadiographyReportModal(piece, focusLineId = null) {
+    let state;
     let templates;
     let reports;
     try {
-        [templates, reports] = await Promise.all([
+        [templates, reports, state] = await Promise.all([
             RadiographyReportAPI.getTemplates(piece.pieceDefinitionId),
             RadiographyReportAPI.getByPiece(piece.id),
+            RadiographyWorkflowAPI.pieceState(piece.id),
         ]);
     } catch (error) {
         showToast(error.message, "error");
         return;
     }
 
+    RadiographyReportState.workflow = state.workflow;
+    if (focusLineId) {
+        const target = reports.find(r => r.lines.some(l => l.id === focusLineId));
+        if (!target) return showToast("این کورس دیگر در گزارش وجود ندارد", "error");
+        RadiographyReportState.selectedTemplateId = target.templateId;
+    }
     RadiographyReportState.piece = piece;
     RadiographyReportState.templates = templates;
     RadiographyReportState.reports = reports;
@@ -773,6 +785,11 @@ async function openRadiographyReportModal(piece) {
         { size: "sheet" }
     );
     attachRadiographyReportPanelEvents();
+    if (focusLineId) {
+        const row = [...document.querySelectorAll("#rt-pages tr")].find(r => r.dataset.reportLineId === focusLineId);
+        row?.classList.add("rt-review-target");
+        row?.scrollIntoView({block: "center"});
+    }
 }
 
 function currentReport() {
@@ -845,6 +862,7 @@ function renderRadiographyReportPanel() {
                 <label for="rt-template-select">قالب گزارش</label>
                 <select id="rt-template-select">${templateOptions}</select>
             </div>
+            ${rtFooterButtons(canFill)}
             <span class="substage-badge substage-badge-neutral">${escapeHtml(reportStatusLabel(status))}</span>
         </div>
         <form id="form-rt-report" class="rt-report-form">
@@ -872,11 +890,12 @@ function buildReportPages() {
     buildSheetPages(container, {
         lines: currentReportLines(),
         renderHeader: (pageIndex) => renderSheetHeader(meta, pageIndex),
-        renderRow: (line, index) => renderRadiographyReportLineRow(line, index, canFill),
+        renderRow: (line, index) => renderRadiographyReportLineRow(line, index, canFill, true),
+        footerStamps: rtFooterStamps(currentReport()),
     });
 }
 
-function renderRadiographyReportLineRow(line, index, canFill) {
+function renderRadiographyReportLineRow(line, index, canFill, live = false) {
     const templateLineId = line.templateLineId || line.id;
     const resultCells = RADIOGRAPHY_RESULT_OPTIONS.map(
         (opt) => `
@@ -900,11 +919,7 @@ function renderRadiographyReportLineRow(line, index, canFill) {
             ${resultCells}
             <td class="rt-defect-cell">
                 <div class="rt-defect-list">${defects.map((d) => renderReportDefectChip(d, canFill)).join("")}</div>
-                ${
-                    canFill
-                        ? `<button type="button" class="btn btn-secondary btn-sm btn-rt-add-defect rt-cell-btn no-print">+ عیب</button>`
-                        : ""
-                }
+                ${typeof rtCourseMarkup === "function" ? rtCourseMarkup(line, live, canFill) : ""}
             </td>
         </tr>`;
 }
@@ -944,6 +959,7 @@ function attachRadiographyReportPanelEvents() {
     if (!pages) return;
 
     buildReportPages();
+    rtBindStamps(pages);
     attachSheetMetaSync(pages);
 
     const dateInput = document.getElementById("rt-report-date");
@@ -981,12 +997,6 @@ function attachRadiographyReportPanelEvents() {
 
     // ثبت / ویرایش عیب: دکمه‌ی «+ عیب» و کلیک روی متن هر عیب
     pages.addEventListener("click", (e) => {
-        const addBtn = e.target.closest(".btn-rt-add-defect");
-        if (addBtn) {
-            const tr = addBtn.closest("tr");
-            showReportLineDefectForm(tr.dataset.templateLineId, tr.dataset.courseCode);
-            return;
-        }
         openDefectFromChip(e.target.closest(".rt-defect-chip[data-id]"));
     });
     pages.addEventListener("keydown", (e) => {

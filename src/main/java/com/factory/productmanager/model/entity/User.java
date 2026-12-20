@@ -73,4 +73,6 @@ public class User {
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();
     }
+    @Column(name = "course_stamp", length = 2, unique = true)
+    private String courseStamp;
 }

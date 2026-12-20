@@ -47,6 +47,7 @@ public class RadiographyDefectService {
     private final UserRepository userRepository;
     private final RadiographyDefectMapper defectMapper;
     private final RadiographyWorkflowGate workflowGate;
+    private final RadiographyStampService stamps;
 
     private String resolveDisplayName(String username) {
         return userRepository.findByUsername(username)
@@ -73,6 +74,7 @@ public class RadiographyDefectService {
             if (!line.getReport().getPiece().getId().equals(pieceId)) {
                 throw new IllegalStateException("این سطر گزارش متعلق به قطعه‌ی دیگری است");
             }
+            stamps.defectChanged(line);
             defect.setReportLine(line);
             defect.setCourse(line.getTemplateLine().getCourseCode());
 
@@ -111,16 +113,21 @@ public class RadiographyDefectService {
         if (request.getEntryMode() != null && request.getEntryMode() != defect.getEntryMode()) {
             throw new IllegalArgumentException("حالت ثبت عیب پس از ذخیره قابل تغییر نیست");
         }
+        var before = defect.getReportLine() == null ? null : toResponse(defect);
         if (defect.getEntryMode() == RadiographyDefectEntryMode.FREE_TEXT) {
             applyFreeTextFields(defect, request);
-            return toResponse(radiographyDefectRepository.save(defect));
+            var result = toResponse(radiographyDefectRepository.save(defect));
+            stamps.defectEdited(defect.getReportLine(), before, result);
+            return result;
         }
         assertNoFreeText(request);
         if (defect.getReportLine() != null) {
             applyChainFields(defect, request);
             RadiographyDefect saved = radiographyDefectRepository.save(defect);
             RadiographyDefect second = applySecondDefect(saved, request.getSecondDefect());
-            return defectMapper.toResponse(saved, second);
+            var result = defectMapper.toResponse(saved, second);
+            stamps.defectEdited(defect.getReportLine(), before, result);
+            return result;
         }
 
         applyDefectFields(defect, request);
@@ -158,6 +165,7 @@ public class RadiographyDefectService {
             throw new IllegalStateException("جوشکاری این عیب قبلاً تایید شده است");
         }
 
+        stamps.defectChanged(defect.getReportLine());
         defect.setWeldingConfirmed(true);
         return toResponse(radiographyDefectRepository.save(defect));
     }
@@ -170,6 +178,7 @@ public class RadiographyDefectService {
         if (defect.getParentDefect() != null) {
             throw new IllegalStateException("عیب دوم همراه عیب اول حذف می‌شود؛ زنجیره را ویرایش کنید");
         }
+        stamps.defectChanged(defect.getReportLine());
         // اول عیب دوم، چون کلید خارجی آن به عیب اول اشاره می‌کند
         radiographyDefectRepository.findByParentDefectId(defect.getId()).ifPresent(second -> {
             radiographyDefectRepository.delete(second);

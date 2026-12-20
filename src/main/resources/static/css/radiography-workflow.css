@@ -266,3 +266,40 @@
     image-rendering: auto;
     mix-blend-mode: multiply;
 }
+
+/* Course marks stay in the existing defect cell in both screen and print layouts. */
+.rt-ink {
+    display:inline-grid; place-items:center; box-sizing:border-box;
+    width:6mm; height:6mm; border:1.5px solid currentColor;
+    font: bold 10px/1 Arial,sans-serif; color:#254a78; transform:rotate(-6deg);
+    print-color-adjust:exact; -webkit-print-color-adjust:exact;
+}
+.rt-defect-cell > .rt-ink {position:absolute; top:50%; right:1.5mm; margin-top:-3mm}
+.rt-sheet-table tbody td.rt-defect-cell:has(> .rt-ink) {padding-right:9mm}
+@media screen {
+    .rt-more {
+        position:absolute; right:1px; top:50%; transform:translateY(-50%);
+        width:25px; height:32px; border:0; border-radius:6px; cursor:pointer;
+        background:#eef2f6; color:#244564; font:bold 21px/1 Arial; padding:0;
+    }
+    .rt-more:hover,.rt-more:focus-visible {background:#d7eaff}
+    .rt-more.rt-PENDING {background:#ffe5a0; color:#744400}
+    .rt-more.rt-RETURNED {background:#ffe0dc; color:#97211a}
+    .rt-sheet-table tbody td.rt-defect-cell:has(> .rt-more) {padding-right:29px}
+    .rt-sheet-table tbody td.rt-defect-cell:has(> .rt-more):has(> .rt-ink) {padding-right:58px}
+    .rt-defect-cell:has(> .rt-more) > .rt-ink {right:30px}
+    .rt-review-target td {background:#fff5cb}
+}
+.rt-code-form {display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+.rt-code-form input {max-width:5rem; text-align:center; text-transform:uppercase}
+.rt-actions-dialog {
+    background:var(--color-surface); color:var(--color-text-primary); border:none;
+    border-radius:16px; padding:20px; width:min(360px,92vw); margin:auto;
+    box-shadow:0 12px 64px #0e233b38; font:inherit; overflow-wrap:anywhere;
+}
+.rt-actions-dialog::backdrop {background:#09162d66}
+.rt-actions-dialog[open],.rt-action-items,.rt-action-items form,.rt-action-items label {display:grid; gap:10px}
+.rt-actions-dialog :is(h3,p) {margin:0}
+.rt-actions-dialog select,.rt-actions-dialog textarea {width:100%; min-width:0; font:inherit; padding:8px}
+.rt-action-error {color:#b63824}
+.rt-action-error:empty {display:none}
