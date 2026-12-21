@@ -16,6 +16,7 @@ public class MysqlTestContextInitializer implements ApplicationContextInitialize
                 : profiles.contains("spectrometry-mysql") ? "spectrometry_synthetic"
                 : profiles.contains("aging-analysis-mysql") ? "aging_analysis_synthetic"
                 : profiles.contains("smart-watch-mysql") ? "smart_watch_synthetic"
+                : profiles.contains("highlights-mysql") ? "highlights_synthetic"
                 : profiles.contains("mysql-schema") ? "schema_baseline_synthetic" : "cloud_business_synthetic";
         if (profiles.contains("mysql-schema")) {
             try (var c = IsolatedMysql.connect(schema); var statement = c.createStatement()) {

@@ -1,6 +1,6 @@
 # Frontend architecture
 
-Tracking highlights are kept in memory while the tracking section is open. The row bookmark and bulk bar apply or remove highlights locally. The highlighted-only filter narrows the current server page without changing server pagination or summary counts. Stage changes clear affected highlights, and leaving tracking, signing out or reloading clears them all.
+Tracking reads the signed-in user's `highlightedPieceIds` with each page. The row bookmark and bulk actions use `PieceAPI.updateHighlights` and update the UI after the server confirms the write. A refresh waits for a pending write. Leaving tracking or signing out resets the local filter and page cache. Other sessions see changes on their next tracking load. The highlighted-only filter still narrows the current page and leaves pagination and summary counts unchanged.
 
 Update 2026-11-07: The add/edit definition forms expose optional standard radiography hours next to tensile minima. The tracking filter panel displays the server's `radiographyBacklogHours` in Persian digits beside the radiography substage selector when SHOT or INTERPRETATION is selected. The request sequence guard prevents a late response from replacing a newer filter result.
 

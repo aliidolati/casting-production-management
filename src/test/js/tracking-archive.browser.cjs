@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-// Real DOM/styles and API wrappers, synthetic read-only HTTP responses; no application/database startup.
+// Real DOM/styles and API wrappers, synthetic HTTP responses; no application/database startup.
 (async () => {
     const root = path.resolve(__dirname, '../../main/resources/static');
     const output = path.resolve(__dirname, '../../../target/tracking-archive-browser');
@@ -14,6 +14,9 @@ const { chromium } = require('playwright');
     const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_BIN });
     const requests = [];
     const mutations = [];
+    const highlights = new Map();
+    const highlightWrites = [];
+    let rejectHighlight = false;
     let processDate = '2026-03-21';
     let activeStage = 'CASTING';
     let includeSecondActivePiece = false;
@@ -26,6 +29,15 @@ const { chromium } = require('playwright');
             if (!url.pathname.startsWith('/api/')) return route.fulfill({ contentType: 'text/html', body: html });
             if (route.request().method() !== 'GET') {
                 const body = route.request().postDataJSON();
+                if (url.pathname === '/api/pieces/tracking/highlights' && route.request().method() === 'PUT') {
+                    highlightWrites.push(body);
+                    if (rejectHighlight) return route.fulfill({ status: 400, json: { message: 'خطای آزمایشی' } });
+                    for (const piece of body.pieces) {
+                        if (body.highlighted) highlights.set(piece.id, piece.currentStage);
+                        else highlights.delete(piece.id);
+                    }
+                    return route.fulfill({ status: 204 });
+                }
                 mutations.push({ path: url.pathname, body });
                 if (url.pathname.endsWith('/process-date')) processDate = body.processDate;
                 return route.fulfill({ json: body });
@@ -47,6 +59,8 @@ const { chromium } = require('playwright');
             const body = url.pathname.endsWith('/summary')
                 ? { totalCount: items.length, inProgressCount: 1, stageCounts: { CASTING: 1, SCRAPPED: archived ? 1 : 0 } }
                 : { items, totalElements: items.length, page: 0, size: 50, totalPages: 1, radiographyBacklogHours: hours };
+            if (body.items) body.highlightedPieceIds = items
+                .filter(p => highlights.get(p.id) === p.currentStage).map(p => p.id);
             await route.fulfill({ json: body });
         });
         await page.goto('https://tracking.test/');
@@ -204,8 +218,18 @@ const { chromium } = require('playwright');
         const removeHighlights = page.getByRole('button', { name: 'برداشتن هایلایت', exact: true });
         const highlightedOnly = page.getByRole('checkbox', { name: 'فقط هایلایت‌شده‌ها' });
 
+        const waitForSave = () => page.waitForFunction(() => !TrackingState.highlightWrite);
+        rejectHighlight = true;
+        await bookmark.click();
+        await waitForSave();
+        assert.equal(await bookmark.getAttribute('aria-pressed'), 'false');
+        assert.equal(await page.locator('#toast').innerText(), 'خطای آزمایشی');
+        rejectHighlight = false;
         await bookmark.press('Space');
+        await waitForSave();
+        assert.deepEqual(highlightWrites.at(-1), { highlighted: true, pieces: [{ id: 'active', currentStage: 'CASTING' }] });
         assert.equal(await bookmark.getAttribute('aria-pressed'), 'true');
+        assert.equal(await bookmark.evaluate(el => el === document.activeElement), true);
         assert.equal(await row.evaluate(el => el.classList.contains('tracking-highlighted-row')), true);
         assert.equal(await page.evaluate(() => window.profileOpens), 0);
         await page.locator('#select-all-checkbox').check();
@@ -213,18 +237,25 @@ const { chromium } = require('playwright');
         assert.equal(await removeHighlights.isEnabled(), true);
         assert.equal(await page.locator('#bulk-stage-group').isVisible(), false);
         await removeHighlights.click();
+        await waitForSave();
         assert.equal(await bookmark.getAttribute('aria-pressed'), 'false');
         assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'false');
         await applyHighlights.click();
+        await waitForSave();
+        assert.deepEqual(highlightWrites.at(-1), { highlighted: true, pieces: [
+            { id: 'active', currentStage: 'CASTING' }, { id: 'second', currentStage: 'CASTING' },
+        ] });
         assert.equal(await bookmark.getAttribute('aria-pressed'), 'true');
         assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'true');
 
         await highlightedOnly.check();
         await secondBookmark.click();
+        await waitForSave();
         assert.equal(await secondRow.isVisible(), false);
         assert.equal(await row.isVisible(), true);
         assert.deepEqual(await page.evaluate(() => [...TrackingState.selectedPieceIds]), ['active']);
         await removeHighlights.click();
+        await waitForSave();
         assert.equal(await row.isVisible(), false);
         await page.getByText('در این صفحه قطعهٔ هایلایت‌شده‌ای وجود ندارد').waitFor();
         assert.equal(await page.locator('#select-all-checkbox').isDisabled(), true);
@@ -234,7 +265,13 @@ const { chromium } = require('playwright');
         assert.equal(mutations.length, 5);
 
         await bookmark.click();
-        await secondBookmark.click();
+        await waitForSave();
+        // Refresh immediately, before the outstanding server write returns.
+        await page.evaluate(async () => {
+            document.querySelector('tr[data-piece-id=second] .tracking-highlight-button').click();
+            await loadTracking();
+        });
+        assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'true');
         activeStage = 'RADIOGRAPHY';
         await page.evaluate(() => loadTracking());
         assert.equal(await bookmark.getAttribute('aria-pressed'), 'false');
@@ -246,6 +283,9 @@ const { chromium } = require('playwright');
             await loadTracking();
         });
         assert.equal(await highlightedOnly.isChecked(), false);
+        assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'true');
+        highlights.clear(); // Removed on another device
+        await page.evaluate(() => loadTracking());
         assert.equal(await secondBookmark.getAttribute('aria-pressed'), 'false');
 
         // Exercise the new workspace against synthetic data, without starting Spring or a database.
@@ -310,6 +350,6 @@ const { chromium } = require('playwright');
         assert.equal(await page.locator('.flow-step[data-sub="VT"]:visible').count(), 1);
         assert.equal(mutations.length, 5);
         assert.deepEqual(errors, []);
-        console.log('Tracking browser smoke passed, including local highlights, archive filtering, radiography backlog and editable process dates.');
+        console.log('Tracking browser smoke passed, including server-backed highlights, archive filtering, radiography backlog and editable process dates.');
     } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

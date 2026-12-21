@@ -6,6 +6,7 @@ import com.factory.productmanager.model.entity.HeatTreatmentSubStage;
 import com.factory.productmanager.model.entity.PieceStage;
 import com.factory.productmanager.model.entity.RadiographySubStage;
 import com.factory.productmanager.model.entity.RoughMachiningSubStage;
+import com.factory.productmanager.security.AuthenticatedUserDetails;
 import com.factory.productmanager.service.PieceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -343,6 +345,13 @@ public class PieceController {
         return ResponseEntity.ok(pieceService.searchPieces(q));
     }
 
+    @PutMapping("/tracking/highlights")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateHighlights(@Valid @RequestBody UpdatePieceHighlightsRequest request,
+                                 @AuthenticationPrincipal AuthenticatedUserDetails user) {
+        pieceService.updateHighlights(user.getUserId(), request);
+    }
+
     @GetMapping("/tracking")
     public ResponseEntity<TrackingPageResponse> listTrackingPieces(
             @RequestParam(required = false) String q,
@@ -359,7 +368,8 @@ public class PieceController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @RequestParam(defaultValue = "false") boolean includeArchived,
-            @RequestParam(defaultValue = "false") boolean watchedByMe, Authentication authentication
+            @RequestParam(defaultValue = "false") boolean watchedByMe,
+            @AuthenticationPrincipal AuthenticatedUserDetails user
     ) {
         return ResponseEntity.ok(pieceService.listTrackingPieces(
                 q,
@@ -375,7 +385,8 @@ public class PieceController {
                 sortDir,
                 page,
                 size,
-                includeArchived, watchedByMe ? smartWatches.trackingAccess(authentication.getName()) : null
+                includeArchived, watchedByMe ? smartWatches.trackingAccess(user.getUsername()) : null,
+                user.getUserId()
         ));
     }
 
