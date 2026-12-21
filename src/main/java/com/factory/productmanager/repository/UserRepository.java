@@ -75,4 +75,7 @@ public interface UserRepository extends JpaRepository<User, UUID> {
             ORDER BY LOWER(COALESCE(u.fullName, u.username))
             """)
     List<UserRefResponse> findAssignableUsers(@Param("permission") Permission permission);
+    boolean existsByCourseStampAndIdNot(String courseStamp, UUID id);
+
+    java.util.List<com.factory.productmanager.model.entity.User> findByDisabledFalseAndCourseStampIsNotNullOrderByUsernameAsc();
 }

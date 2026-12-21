@@ -44,4 +44,11 @@ public class RadiographyReportLine {
      */
     @Column(name = "result", length = 20)
     private String result;
+
+    @Version
+    @Column(name = "review_revision", nullable = false, columnDefinition = "bigint default 0")
+    private long reviewRevision;
+
+    @Column(name = "course_review", columnDefinition = "text")
+    private String courseReview;
 }

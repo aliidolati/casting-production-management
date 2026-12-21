@@ -236,6 +236,16 @@ async function loadPieceRadiographyWorkflow(piece) {
 async function loadTaskWorkflowPanel(task) {
     const region = document.getElementById("task-workflow-region");
     if (!region || !task.workflowId) return;
+    if (task.taskType === "RADIOGRAPHY_COURSE_APPROVAL") {
+        if (!task.part) return;
+        region.innerHTML = '<button class="btn btn-primary" type="button">مشاهده و بررسی کورس</button>';
+        region.firstElementChild.onclick = async () => {
+            try {
+                await openRadiographyReportModal(await PieceAPI.getById(task.part.id), task.workflowId);
+            } catch (e) { showToast(e.message, "error"); }
+        };
+        return;
+    }
     let wf;
     try {
         wf = await RadiographyWorkflowAPI.get(task.workflowId);
@@ -502,7 +512,7 @@ function rwBuildDocumentPages(container, doc) {
             lines: report.lines || [],
             renderHeader: (pageIndex) => renderSheetHeader(meta, pageIndex),
             renderRow: (line, index) => renderRadiographyReportLineRow(line, index, false),
-            footerStamps,
+            footerStamps: rtFooterStamps(report, footerStamps),
         });
     });
 }

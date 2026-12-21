@@ -69,6 +69,7 @@ function taskPriorityBadge(priority) {
 const TASK_TYPE_LABELS = {
     MELT_PASSPORT_ENTRY: 'تکمیل شناسنامه ذوب',
     MELT_PASSPORT_APPROVAL: 'تأیید شناسنامه ذوب',
+    RADIOGRAPHY_COURSE_APPROVAL: "تأیید کورس",
     RADIOGRAPHY_INTERPRETATION: "تفسیر رادیوگرافی",
     RADIOGRAPHY_MANAGER_APPROVAL: "تأیید مدیر رادیوگرافی",
 };

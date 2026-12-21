@@ -82,8 +82,8 @@ public class RadiographyReportController {
 
     @DeleteMapping("/api/radiography-reports/{reportId}")
     @PreAuthorize("@permissionChecker.has(authentication, 'MANAGE_RADIOGRAPHY_DEFECTS')")
-    public ResponseEntity<Void> deleteReport(@PathVariable UUID reportId) {
-        radiographyReportService.deleteReport(reportId);
+    public ResponseEntity<Void> deleteReport(@PathVariable UUID reportId, Authentication authentication) {
+        radiographyReportService.deleteReport(reportId, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 }

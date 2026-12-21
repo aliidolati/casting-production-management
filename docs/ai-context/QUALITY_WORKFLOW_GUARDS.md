@@ -53,3 +53,13 @@ approval and notification rules. Final tests retain their evaluated basis.
 Pre-V50 decisions have no recorded historical minimum. On the first subsequent
 specification change, their previous applicable basis is retained as a fallback.
 Audit history is available through /api/record-edits/piece-limits/{pieceId}.
+
+## Optional course seals and draft report signatures (V51)
+
+Apply V51 once on the pre-upgrade schema before starting the new version. Existing users and reports have empty seals and signatures. The existing MySQL TaskTypeSchemaRepair handles legacy task enums. V51 adds fields to users, radiography_report_lines and radiography_reports. It does not backfill historical versions.
+
+A manager defines the unique two-letter course seal in the user's profile. The assigned interpreter can sign a line or delegate it to an active user with a seal. Each pending line has one RADIOGRAPHY_COURSE_APPROVAL task whose workflowId identifies the report line. A recipient can approve or return it with a reason. Reassignment, withdrawal, report deletion and workflow cancellation close pending tasks. Pending reviews are optional and can be resolved on the live report after formal issue. Captured documents retain the state at capture.
+
+IQI, result and defect changes preserve the interpreter's own mark. A delegated approval becomes a new pending task for the previous approver. A line version prevents stale decisions. Neither action modifies footer approvals or moves the piece.
+
+The responsible interpreter and users with REVIEW_RADIOGRAPHY_REPORT can stamp their respective footer slots independently. The stored JSON includes a copy of the user's profile signature at signing time. Treat these columns and report snapshots as sensitive data. The report UI displays saved footer signatures, falling back to workflow signatures for missing slots in archived versions. The existing issue and final-review operations still handle workflow tasks, versioning and VT movement.

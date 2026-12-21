@@ -21,7 +21,7 @@ class MeltTaskTypeMigrationMysqlTest {
                     String codes = "'GENERAL','RADIOGRAPHY_INTERPRETATION','RADIOGRAPHY_MANAGER_APPROVAL'";
                     s.execute("CREATE TABLE tasks(id INT PRIMARY KEY, task_type " + (nativeEnum ? "ENUM("+codes+")" : "VARCHAR(48)")
                             + " NULL, value INT NOT NULL, CONSTRAINT business_check CHECK(value>=0)"
-                            + ", CONSTRAINT current_type_check CHECK(task_type IN ("+codes+",'MELT_PASSPORT_ENTRY','MELT_PASSPORT_APPROVAL'))"
+                            + ", CONSTRAINT current_type_check CHECK(task_type IN ("+codes+",'MELT_PASSPORT_ENTRY','MELT_PASSPORT_APPROVAL','RADIOGRAPHY_COURSE_APPROVAL'))"
                             + ", CONSTRAINT mixed_business_check CHECK(task_type IS NULL OR value<100)"
                             + (nativeEnum ? "" : ", CONSTRAINT old_type_check CHECK(task_type IN ("+codes+"))") + ")");
                     s.execute("INSERT INTO tasks VALUES(1,NULL,1),(2,'RADIOGRAPHY_INTERPRETATION',2)");
