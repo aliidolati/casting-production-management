@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RadiographyStampMigrationMysqlTest {
     @Test
     void existingLinesStartWithNoStamp() throws Exception {
-        String schema = "rt_stamp_upgrade";
+        String schema = "rt_stamp_upgrade_synthetic";
         try (var connection = IsolatedMysql.connect(schema); var statement = connection.createStatement()) {
             IsolatedMysql.assertOwned(connection, schema);
             for (String table : new String[]{"users","radiography_reports","radiography_report_lines"}) {
