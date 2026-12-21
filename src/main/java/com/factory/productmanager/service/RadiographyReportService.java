@@ -11,6 +11,7 @@ import com.factory.productmanager.model.dto.RadiographyTemplateRequest;
 import com.factory.productmanager.model.dto.RadiographyTemplateResponse;
 import com.factory.productmanager.model.dto.SaveRadiographyReportRequest;
 import com.factory.productmanager.model.entity.DefectStatus;
+import com.factory.productmanager.model.entity.User;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceDefinition;
 import com.factory.productmanager.model.entity.RadiographyDefect;
