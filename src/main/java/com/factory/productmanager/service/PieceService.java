@@ -7,6 +7,7 @@ import com.factory.productmanager.model.dto.*;
 import com.factory.productmanager.model.entity.Permission;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceDefinition;
+import com.factory.productmanager.model.entity.PieceHighlight;
 import com.factory.productmanager.model.entity.TensileLimits;
 import com.factory.productmanager.model.entity.PieceStage;
 import com.factory.productmanager.model.entity.PieceStageHistory;
@@ -19,6 +20,7 @@ import com.factory.productmanager.model.entity.RadiographyDefect;
 import com.factory.productmanager.model.entity.RadiographySubStage;
 import com.factory.productmanager.model.entity.RoughMachiningSubStage;
 import com.factory.productmanager.model.entity.SubStageKind;
+import com.factory.productmanager.repository.PieceHighlightRepository;
 import com.factory.productmanager.repository.PieceRepository;
 import com.factory.productmanager.repository.PieceSearchTerm;
 import com.factory.productmanager.repository.PieceStageHistoryRepository;
@@ -34,6 +36,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -57,6 +60,7 @@ import java.util.stream.IntStream;
 @RequiredArgsConstructor
 public class PieceService {
     private final PieceRepository pieceRepository;
+    private final PieceHighlightRepository highlights;
     private final PieceStageHistoryRepository pieceStageHistoryRepository;
     private final PieceSubStageHistoryRepository pieceSubStageHistoryRepository;
     private final PieceWeldingDispatchRepository pieceWeldingDispatchRepository;
@@ -1331,6 +1335,35 @@ public class PieceService {
                 .toList();
     }
 
+    // After waiting for piece locks, read the latest bookmarks for this account.
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public void updateHighlights(UUID ownerId, UpdatePieceHighlightsRequest request) {
+        Map<UUID, PieceStage> stages = new HashMap<>();
+        for (var target : request.pieces()) {
+            if (stages.put(target.id(), target.currentStage()) != null) {
+                throw new IllegalArgumentException("قطعهٔ تکراری در فهرست هایلایت");
+            }
+        }
+        // Tracking allows reading archived pieces too. A bookmark never edits the production record.
+        List<Piece> pieces = pieceRepository.lockForHighlights(stages.keySet());
+        if (pieces.size() != stages.size()) {
+            throw new ResourceNotFoundException("یک یا چند قطعه پیدا نشد");
+        }
+        if (pieces.stream().anyMatch(p -> p.getCurrentStage() != stages.get(p.getId()))) {
+            throw new IllegalStateException("مرحلهٔ قطعه تغییر کرده است. فهرست را به‌روز کنید");
+        }
+        if (!request.highlighted()) {
+            highlights.removeForOwner(ownerId, stages.keySet());
+            return;
+        }
+        Set<UUID> existing = highlights.highlightedIds(ownerId, stages.keySet());
+        var owner = userRepository.getReferenceById(ownerId);
+        highlights.saveAll(pieces.stream()
+                .filter(piece -> !existing.contains(piece.getId()))
+                .map(piece -> new PieceHighlight(owner, piece))
+                .toList());
+    }
+
     @Transactional(readOnly = true)
     public TrackingPageResponse listTrackingPieces(
             String keyword,
@@ -1349,7 +1382,7 @@ public class PieceService {
             boolean includeArchived
     ) {
         return listTrackingPieces(keyword, pieceName, projectCode, stage, dateFrom, dateTo, radiographySubStage,
-                heatTreatmentSubStage, roughMachiningSubStage, sortBy, sortDir, page, size, includeArchived, null);
+                heatTreatmentSubStage, roughMachiningSubStage, sortBy, sortDir, page, size, includeArchived, null, null);
     }
 
     @Transactional(readOnly = true)
@@ -1367,7 +1400,8 @@ public class PieceService {
             String sortDir,
             int page,
             int size,
-            boolean includeArchived, com.factory.productmanager.watch.SmartWatchService.TrackingAccess watchAccess
+            boolean includeArchived, com.factory.productmanager.watch.SmartWatchService.TrackingAccess watchAccess,
+            UUID ownerId
     ) {
         int safeSize = Math.min(100, Math.max(1, size));
         int safePage = Math.max(0, page);
@@ -1413,7 +1447,7 @@ public class PieceService {
                     .build());
         }
         return new TrackingPageResponse(items, idPage.getTotalElements(), safePage, safeSize, totalPages,
-                radiographyBacklogHours);
+                radiographyBacklogHours, ownerId == null || ids.isEmpty() ? Set.of() : highlights.highlightedIds(ownerId, ids));
     }
 
     @Transactional(readOnly = true)
@@ -1621,6 +1655,7 @@ public class PieceService {
         history.setStage(newStage);
         history.setChangedBy(displayName);
         pieceStageHistoryRepository.save(history);
+        highlights.clearForStageChange(piece.getId());
     }
 
     private void closeOpenWeldingDispatch(UUID pieceId, String displayName) {
@@ -1680,6 +1715,7 @@ public class PieceService {
         history.setStage(PieceStage.WELDING);
         history.setChangedBy(displayName);
         history = pieceStageHistoryRepository.save(history);
+        highlights.clearForStageChange(saved.getId());
 
         return toResponse(
                 saved,
@@ -1800,6 +1836,7 @@ public class PieceService {
         p.setHeatTreatmentSubStage(d.getOriginHeatTreatmentSubStage());p.setRoughMachiningSubStage(d.getOriginRoughMachiningSubStage());
         var restored=new PieceStageHistory();restored.setPiece(p);restored.setStage(d.getOriginStage());restored.setChangedBy(resolveDisplayName(username));pieceStageHistoryRepository.save(restored);
         p.setProcessDate(d.getOriginProcessDate());pieceRepository.saveAndFlush(p);
+        highlights.clearForStageChange(p.getId());
         return toResponse(p);
     }
 

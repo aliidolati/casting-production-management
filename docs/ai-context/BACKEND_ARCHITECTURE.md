@@ -1,5 +1,7 @@
 # Backend architecture
 
+Tracking highlights are private to the authenticated user. `GET /api/pieces/tracking` includes only the highlighted IDs on the returned page. `PUT /api/pieces/tracking/highlights` accepts a boolean `highlighted` and 1–100 distinct `pieces` with `id` and `currentStage`. PieceService locks the requested pieces in ID order and rejects the whole request for a missing piece or stale stage. Successful writes return 204 and leave production versions untouched. A main stage change, including welding dispatch or cancellation, removes all owners' highlights for the affected piece in the same transaction. Substage changes retain them.
+
 Update 2026-11-01 (items 2–1/2–2 only): normal progression uses independent ADVANCE_PIECE_STAGE; forward skips require MANAGER or an explicitly permitted ADMIN, a reason and an atomic audit. Other category-2 permission splits are deferred. See [Stage movement access](STAGE_MOVEMENT_ACCESS.md) for legacy-route guards, upgrade grants, V39 and validation limits.
 
 Update 2026-11-01: category 1 introduces MANAGER (full access), explicit-grant ADMIN/OPERATOR, manager-only account management and access audit. Historical ADMIN-as-full-access descriptions below are superseded by [User access](USER_ACCESS.md). V38 and the sanitized fixture include the new audit table; runtime upgrade requires explicit initial-manager selection. Local Java/MySQL validation is blocked by missing Maven dependencies; see the linked implementation/upgrade notes.

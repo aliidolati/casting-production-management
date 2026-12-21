@@ -29,6 +29,10 @@ public interface PieceRepository extends JpaRepository<Piece, UUID>, PieceReposi
     @Query("select p from Piece p where p.id = :id")
     Optional<Piece> lockById(@Param("id") UUID id);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Piece p where p.id in :ids order by p.id")
+    List<Piece> lockForHighlights(@Param("ids") Collection<UUID> ids);
+
     @Query("""
         select p from Piece p join fetch p.pieceDefinition d join fetch d.project project
         where p.archivedAt is null

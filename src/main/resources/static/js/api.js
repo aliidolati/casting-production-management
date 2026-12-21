@@ -260,6 +260,10 @@ const PieceAPI = {
         apiRequest(`/pieces?pieceDefinitionId=${pieceDefinitionId}${archived ? "&archived=true" : ""}`),
     getTrackingSummary: (params = {}) =>
         apiRequest(`/pieces/tracking/summary?${trackingQueryString(params)}`),
+    updateHighlights: (pieces, highlighted) =>
+        apiRequest("/pieces/tracking/highlights", "PUT", {
+            pieces: pieces.map(({ id, currentStage }) => ({ id, currentStage })), highlighted,
+        }),
     listTracking: (params = {}) =>
         apiRequest(`/pieces/tracking?${trackingQueryString(params)}`),
     getById: (id) => apiRequest(`/pieces/${id}`),
