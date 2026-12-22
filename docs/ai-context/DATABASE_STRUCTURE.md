@@ -1,5 +1,7 @@
 # Database structure
 
+V53 extends legacy MySQL enum-style checks on `radiography_workflow_events.action` for `RADIOGRAPHY_COURSE_STAMPED` and `RADIOGRAPHY_COURSE_STAMP_REMOVED`. The MySQL startup repair runs the same repeatable script. Existing actions, unrelated checks and rows are preserved. The audit uses the current event columns and requires no backfill.
+
 V52 adds `piece_highlights` with a unique user/piece pair, a piece index, and cascading foreign keys to `users` and `pieces`. The synthetic fixture has 61 tables and 71 foreign keys. Verify the table and constraints during upgrade or apply the standalone V52 script before serving the new tracking API. Automatic migration is unverified. Previous highlights existed only in browser memory and have no durable source to backfill.
 
 Update 2026-11-28: V48 adds [production line change history](PRODUCTION_LINE_CHANGES.md) with a piece foreign key, a responsible-user snapshot, and optional end date.

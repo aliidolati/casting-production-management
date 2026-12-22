@@ -267,7 +267,6 @@ function buildSheetPages(container, { lines, renderHeader, renderRow, footerStam
             let offset = 0;
             while (offset < text.length) {
                 const fragment = chip.cloneNode(true);
-                if (offset > 0) fragment.querySelector(".rt-free-text-weld")?.remove();
                 const content = fragment.querySelector(".rt-free-text");
                 content.textContent = text[offset];
                 appendContinuation(fragment);

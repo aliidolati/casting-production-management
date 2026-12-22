@@ -17,7 +17,7 @@ const { chromium } = require('playwright');
                 .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
                 .replaceAll("'", '&#39;');
         });
-        for (const script of ['radiography.js', 'radiography-report.js']) {
+        for (const script of ['radiography.js', 'radiography-stamps.js', 'radiography-report.js']) {
             await page.addScriptTag({ path: path.join(staticRoot, 'js', script) });
         }
         for (const width of [1440, 390]) {
@@ -85,15 +85,17 @@ const { chromium } = require('playwright');
         assert.equal(await page.locator('.rt-welded').isVisible(), false);
         const freeText = '  L4 → بررسی\n<img src=x>  ';
         await page.locator('#rt-defect-free-text').fill(freeText);
-        assert.equal(await page.locator('#rt-chain-text .rt-free-text').textContent(), freeText);
+        await page.locator('#rt-text-welded').check();
+        assert.equal(await page.locator('#rt-chain-text').textContent(), freeText);
         await page.locator('#rt-text-defect-type').selectOption('F.M.L');
         await page.locator('button[type=submit]').click();
         assert.deepEqual(await page.evaluate(() => window.sent), {
             pieceId: 'synthetic-piece',
-            payload: { reportLineId: 'saved-line', entryMode: 'FREE_TEXT', freeText, welded: false, defectType: 'F.M.L', defectTypeCustom: null },
+            payload: { reportLineId: 'saved-line', entryMode: 'FREE_TEXT', freeText, welded: true, defectType: 'F.M.L', defectTypeCustom: null },
         });
         await page.evaluate((freeText) => showReportLineDefectForm('line', 'C1',
-            { id: 'text', entryMode: 'FREE_TEXT', freeText, defectType: 'F.M.L' }), freeText);
+            { id: 'text', entryMode: 'FREE_TEXT', freeText, welded:true, defectType: 'F.M.L' }), freeText);
+        assert.equal(await page.locator('#rt-text-welded').isChecked(), true);
         assert.equal(await page.locator('#rt-defect-free-text').inputValue(), freeText);
         assert.equal(await page.locator('#rt-text-defect-type').inputValue(), 'F.M.L');
         assert.equal(await page.locator('.rt-welded').isVisible(), false);
@@ -103,7 +105,7 @@ const { chromium } = require('playwright');
             await page.emulateMedia({ media });
             const result = await page.evaluate((reportText) => {
                 const lines = [{ id: 'line', templateLineId: 'template-line', courseCode: 'C1',
-                    defects: [{ id: 'text', entryMode: 'FREE_TEXT', freeText: reportText }] }];
+                    defects: [{ id: 'text', entryMode: 'FREE_TEXT', freeText: reportText, welded:true }] }];
                 const fixture = document.getElementById('fixture');
                 buildSheetPages(fixture, { lines, renderHeader: () => '', renderRow: (line, index) => renderRadiographyReportLineRow(line, index, true) });
                 const pages = [...fixture.querySelectorAll('.rt-page-table-wrap')];
@@ -117,7 +119,46 @@ const { chromium } = require('playwright');
             assert.ok(result.fits);
             assert.equal(result.text, reportText);
         }
-        console.log('Radiography passed: structured defect order, free-text form and pagination, escaping.');
+        await page.emulateMedia({media:'screen'});
+        await page.evaluate(() => {
+            window.AuthState = {user:{id:'me'}};
+            window.hasPermission = () => false;
+            window.taskFormatDateTime = () => '';
+            window.actions = [];
+            window.RadiographyStampAPI = {
+                decide: async (...args) => window.actions.push(args),
+                remove: async (...args) => window.actions.push(args)
+            };
+            const line = {id:'line', templateLineId:'t1', courseCode:'C1', reviewRevision:3,
+                courseReview:{state:'APPROVED', userId:'me', code:'AD', name:'Tester', taskId:'task'}};
+            const report = {pieceId:'piece', id:'report', templateId:'t', lines:[line], qualityStamp:{userId:'me'}};
+            Object.assign(RadiographyReportState, {piece:{id:'piece'}, reports:[report], selectedTemplateId:'t'});
+            const fixture = document.getElementById('fixture');
+            fixture.innerHTML = rtFooterButtons(false) +
+                '<table><tr data-template-line-id="t1"><td>' + rtCourseMarkup(line,true,false) + '</td></tr></table>';
+            rtBindStamps(fixture);
+        });
+        await page.locator('.rt-more').click();
+        await page.locator('[data-action=REMOVE]').click();
+        assert.match(await page.locator('dialog form').textContent(), /دوباره/);
+        await page.locator('dialog button[type=submit]').click();
+        await page.evaluate(() => {
+            window.hasPermission = () => true;
+            window.isManager = () => true;
+            document.getElementById('fixture').insertAdjacentHTML('beforeend', '<div id="rt-pages"><input class="rt-iqi-real" value="10"></div>');
+        });
+        await page.locator('.rt-iqi-real').fill('12');
+        await page.locator('[data-rt-sign=MANAGER]').click();
+        await page.locator('dialog[open] [data-confirm]').click();
+        assert.match(await page.locator('dialog[open] [role=alert]').textContent(), /ذخیره/);
+        await page.locator('dialog[open] [data-dismiss]').click();
+        await page.locator('.rt-iqi-real').fill('10');
+        await page.locator('[data-rt-sign=MANAGER]').click();
+        await page.locator('dialog[open] [data-confirm]').click();
+        assert.deepEqual(await page.evaluate(() => window.actions), [
+            ['piece','line',{action:'REMOVE',revision:3}], ['piece','report','MANAGER']
+        ]);
+        console.log('Radiography passed: structured order, welded free text, pagination, escaping, stamp removal.');
     } finally {
         await browser.close();
     }

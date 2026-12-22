@@ -26,6 +26,16 @@ public class LegacyMysqlEnumRepair implements ApplicationRunner {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    private void expandCourseEventChecks() {
+        jdbcTemplate.execute((org.springframework.jdbc.core.ConnectionCallback<Void>) connection -> {
+            if ("MySQL".equalsIgnoreCase(connection.getMetaData().getDatabaseProductName())) {
+                org.springframework.jdbc.datasource.init.ScriptUtils.executeSqlScript(connection,
+                        new org.springframework.core.io.ClassPathResource("db/migration/V53__radiography_course_events.sql"));
+            }
+            return null;
+        });
+    }
+
     @Override
     public void run(ApplicationArguments args) {
         convertIfEnum("pieces", "radiography_sub_stage", "VARCHAR(32) NULL");
@@ -35,6 +45,7 @@ public class LegacyMysqlEnumRepair implements ApplicationRunner {
         allowNullIfRequired("radiography_defects", "status", "VARCHAR(32) NULL");
         allowNullIfRequired("radiography_defects", "defect_type", "VARCHAR(255) NULL");
         allowNullIfRequired("piece_welding_dispatches", "notes", "TEXT NULL");
+        expandCourseEventChecks();
         remapLegacyRadiographyValues();
     }
 

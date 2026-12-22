@@ -50,11 +50,11 @@ test('text positions are escaped in report chips and the visual preview', () => 
 test('free-text defects retain line breaks and render literal text without a category or welding marker', () => {
     const run = fixture();
     const text = '  L4 → بررسی\n<img src=x>  ';
-    run(`var textDefect = { id: 'text', entryMode: 'FREE_TEXT', defectType: 'F.M.L', freeText: ${JSON.stringify(text)} };`);
+    run(`var textDefect = { id: 'text', entryMode: 'FREE_TEXT', welded:true, defectType: 'F.M.L', freeText: ${JSON.stringify(text)} };`);
     assert.equal(run('formatDefectChainText(textDefect)'), text);
     const html = run('renderReportDefectChip(textDefect, true)');
     assert.ok(html.includes('  L4 → بررسی\n&lt;img src=x&gt;  '));
-    assert.doesNotMatch(html, /F\.M\.L|rt-defect-chip-weld|<img/);
+    assert.doesNotMatch(html, /F\.M\.L|جوش|rt-free-text-weld|rt-defect-chip-weld|<img/);
 });
 
 test('course stamps print inside the existing row without live controls', () => {
@@ -81,4 +81,23 @@ test('course recipient only gets approve and return, footer stamping is independ
     run('AuthState.user.id="owner"');
     assert.match(run("rtFooterButtons(true)"),/INTERPRETER/);
     assert.equal(run("rtCourseActions(line,true).some(a=>a[0]==='APPROVE')"),false);
+});
+
+test('only the signer sees removal actions for a sealed course and each footer', () => {
+    const run = fixture();
+    run(`var AuthState={user:{id:"owner"}},hasPermission=()=>true;
+        var line={id:"a",courseReview:{state:"APPROVED",userId:"recipient"}};
+        Object.assign(RadiographyReportState,{piece:{},selectedTemplateId:"t",reports:[{templateId:"t",lines:[line],
+          interpreterStamp:{userId:"owner"},qualityStamp:{userId:"reviewer"}}],
+          workflow:{open:true,interpreter:{id:"owner"}}});`);
+    assert.equal(run("rtCourseActions(line,true).map(x=>x[0]).join()"),'DEFECT');
+    assert.match(run("rtFooterButtons(true)"),/حذف مهر من \(مفسر\)/);
+    assert.doesNotMatch(run("rtFooterButtons(true)"),/MANAGER/);
+    run('AuthState.user.id="recipient"; RadiographyReportState.workflow.open=false');
+    assert.equal(run("rtCourseActions(line,false).map(x=>x[0]).join()"),'REMOVE');
+    assert.equal(run("rtFooterButtons(false)"),'');
+    run('AuthState.user.id="reviewer"');
+    assert.match(run("rtFooterButtons(false)"),/حذف مهر من \(کنترل کیفیت\)/);
+    run('RadiographyReportState.piece.archivedAt="2026-01-01"');
+    assert.equal(run("rtFooterButtons(false)"),'');
 });

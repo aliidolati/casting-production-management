@@ -579,6 +579,7 @@ const RadiographyStampAPI = {
     setCode: (id, code) => apiRequest(`/radiography/stamps/users/${id}`, "PUT", {code}),
     candidates: piece => apiRequest(`/radiography/stamps/${piece}/candidates`),
     decide: (piece, line, data) => apiRequest(`/radiography/stamps/${piece}/lines/${line}`, "POST", data),
+    remove: (piece, report, type) => apiRequest(`/radiography/stamps/${piece}/reports/${report}/${type}`, "DELETE"),
     sign: (piece, report, type) => apiRequest(`/radiography/stamps/${piece}/reports/${report}/${type}`, "POST"),
 };
 

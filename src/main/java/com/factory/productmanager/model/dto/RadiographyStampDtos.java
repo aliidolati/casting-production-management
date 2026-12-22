@@ -9,7 +9,7 @@ import java.util.UUID;
 public final class RadiographyStampDtos {
     private RadiographyStampDtos() {}
 
-    public enum Action { ASSIGN, APPROVE, RETURN, WITHDRAW }
+    public enum Action { ASSIGN, APPROVE, RETURN, WITHDRAW, REMOVE }
     public enum State { PENDING, APPROVED, RETURNED }
     public record Code(@NotNull @Size(max = 8) String code) {}
     public record Candidate(UUID id, String name, String code) {}

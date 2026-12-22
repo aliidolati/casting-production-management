@@ -40,9 +40,15 @@ function rtFooterStamps(report, formal = {}) {
 
 function rtFooterButtons(canFill) {
     if (RadiographyReportState.piece.archivedAt || (!currentReport() && !canFill)) return "";
-    const button = (type, title) => `<button type="button" class="btn btn-secondary btn-sm" data-rt-sign="${type}">تأیید گزارش (${title})</button>`;
-    return (rtResponsible() ? button("INTERPRETER","مفسر") : "")
-        + (hasPermission("REVIEW_RADIOGRAPHY_REPORT") ? button("MANAGER","کنترل کیفیت") : "");
+    const report = currentReport();
+    function button(type, title, stamp, canSign) {
+        if (stamp && stamp.userId !== AuthState.user.id) return "";
+        if (!stamp && !canSign) return "";
+        return `<button type="button" class="btn btn-secondary btn-sm" data-rt-sign="${type}"
+                data-remove="${!!stamp}">${stamp ? "حذف مهر من" : "تأیید گزارش"} (${title})</button>`;
+    }
+    return button("INTERPRETER","مفسر",report?.interpreterStamp,rtResponsible())
+        + button("MANAGER","کنترل کیفیت",report?.qualityStamp,hasPermission("REVIEW_RADIOGRAPHY_REPORT"));
 }
 
 function rtCourseActions(line, canFill) {
@@ -51,6 +57,13 @@ function rtCourseActions(line, canFill) {
     const pending = c?.state === "PENDING";
     const choices = [];
     if (canFill) choices.push(["DEFECT","افزودن عیب"]);
+    if (c?.state === "APPROVED") {
+        if (c.userId === AuthState.user.id) {
+            choices.push(["REMOVE","حذف مهر من"]);
+            if (rtResponsible()) choices.push(["ASSIGN","ارسال برای تأیید کورس"]);
+        }
+        return choices;
+    }
     if (rtResponsible() && (line.id || canFill) && !(pending && c.userId === AuthState.user.id)) {
         choices.push(["ASSIGN", pending ? "تغییر تأییدکننده" : "ارسال برای تأیید کورس"]);
         if (pending) choices.push(["WITHDRAW","لغو ارجاع"]);
@@ -106,6 +119,16 @@ function rtRunAction(dialog, work) {
     });
 }
 
+// Removing a seal uses the revision the signer saw. Never save an unrelated edit as a side effect.
+function rtCheckSavedBeforeRemoval() {
+    if (!canFillRadiographyReport()) return;
+    const inputs = document.querySelectorAll("#rt-pages input");
+    if ([...inputs].some(input => input.type === "radio"
+            ? input.checked !== input.defaultChecked : input.value !== input.defaultValue)) {
+        throw new Error("قبل از حذف مهر، تغییرات گزارش را ذخیره کنید یا به حالت قبل برگردانید.");
+    }
+}
+
 function rtCourseMenu(line) {
     const c = line.courseReview;
     const state = {PENDING:"در انتظار تأیید", APPROVED:"تأیید شده", RETURNED:"برگشت برای اصلاح"};
@@ -126,10 +149,13 @@ function rtCourseMenu(line) {
         }
         const label = event.target.textContent;
         const piece = RadiographyReportState.piece;
-        const editable = canFillRadiographyReport();
+        const editable = action !== "REMOVE" && canFillRadiographyReport();
         box.innerHTML = "<p>در حال دریافت اطلاعات…</p>";
         try {
             let field = "";
+            if (action === "REMOVE") {
+                field = `<p>مهر شما از این کورس حذف شود؟${c.taskId ? " وظیفه تأیید دوباره برای شما باز می‌شود." : ""}</p>`;
+            }
             if (action === "ASSIGN") {
                 const users = await RadiographyStampAPI.candidates(piece.id);
                 if (!users.length) throw new Error("کاربر دیگری با مهر فعال وجود ندارد");
@@ -144,6 +170,7 @@ function rtCourseMenu(line) {
                 e.preventDefault();
                 const data = Object.fromEntries(new FormData(e.target));
                 rtRunAction(dialog, async () => {
+                    if (action === "REMOVE") rtCheckSavedBeforeRemoval();
                     let target = line;
                     if (editable) {
                         const report = await saveReportQuietly();
@@ -152,7 +179,7 @@ function rtCourseMenu(line) {
                             throw new Error("کورس تغییر کرده است. گزارش را دوباره باز کنید");
                     }
                     await RadiographyStampAPI.decide(piece.id, target.id, {action, revision:target.reviewRevision, ...data});
-                    showToast("عملیات کورس ثبت شد");
+                    showToast(action === "REMOVE" ? "مهر کورس حذف شد" : "عملیات کورس ثبت شد");
                 });
             };
         } catch (e) { box.textContent = e.message; }
@@ -165,14 +192,17 @@ function rtBindStamps(pages) {
         if (row) rtCourseMenu(currentReportLines().find(l => l.templateLineId === row.dataset.templateLineId));
     });
     document.querySelectorAll("[data-rt-sign]").forEach(button => button.onclick = () => {
-        const editable = canFillRadiographyReport();
+        const remove = button.dataset.remove === "true";
+        const editable = !remove && canFillRadiographyReport();
         const dialog = rtStampDialog(button.textContent,
-            `<p>${editable ? "تغییرات فرم ذخیره می‌شود. " : ""}امضای پروفایل شما در کادر انتخاب‌شده این گزارش ثبت شود؟</p>
-            <button class="btn btn-primary" type="button" data-confirm>ثبت مهر و امضای من</button>`);
+            `<p>${editable ? "تغییرات فرم ذخیره می‌شود. " : ""}${remove ? "مهر و امضای شما از این کادر در گزارش جاری حذف شود؟" : "امضای پروفایل شما در کادر انتخاب‌شده این گزارش ثبت شود؟"}</p>
+            <button class="btn btn-primary" type="button" data-confirm>${remove ? "حذف مهر من" : "ثبت مهر و امضای من"}</button>`);
         dialog.querySelector("[data-confirm]").onclick = () => rtRunAction(dialog, async () => {
+            if (remove) rtCheckSavedBeforeRemoval();
             const report = editable ? await saveReportQuietly() : currentReport();
-            await RadiographyStampAPI.sign(report.pieceId, report.id, button.dataset.rtSign);
-            showToast("تأیید گزارش ثبت شد");
+            const operation = remove ? RadiographyStampAPI.remove : RadiographyStampAPI.sign;
+            await operation(report.pieceId, report.id, button.dataset.rtSign);
+            showToast(remove ? "مهر گزارش حذف شد" : "تأیید گزارش ثبت شد");
         });
     });
 }
