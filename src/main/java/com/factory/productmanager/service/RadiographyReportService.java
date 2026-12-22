@@ -310,7 +310,7 @@ public class RadiographyReportService {
         workflowGate.assertReportEditable(report.getPiece().getId());
         User actor = userRepository.findByUsername(username).orElseThrow();
         stamps.assertEditable(report, actor);
-        report.getLines().forEach(line -> stamps.cancel(line, actor, "حذف گزارش"));
+        report.getLines().forEach(line -> stamps.reportDeleted(line, actor));
         reportRepository.delete(report);
     }
 

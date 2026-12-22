@@ -184,6 +184,13 @@ class RadiographyDefectIntegrationTest extends TaskTestBase {
         assertThat((String) JsonPath.read(body, "$.chainText")).startsWith("(L9-L2)(01)(1)");
     }
 
+    @Test void freeTextWeldingFlagDoesNotChangeTheReportText() throws Exception {
+        String text = "L3 جوش قبلی";
+        String body = create(Map.of("entryMode", "FREE_TEXT", "freeText", text, "welded", true));
+        assertThat((Boolean) JsonPath.read(body, "$.welded")).isTrue();
+        assertThat((String) JsonPath.read(body, "$.chainText")).isEqualTo(text);
+    }
+
     @Test void freeTextKeepsItsFormattingAndCanBeEditedWithoutRecordingWelding() throws Exception {
         String text = "  L4 → ریشوت\nجوش در شرح <نمونه>  ";
         String body = create(Map.of("entryMode", "FREE_TEXT", "freeText", text));

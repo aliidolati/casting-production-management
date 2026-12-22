@@ -32,6 +32,7 @@ public class RadiographyStampService {
     private final SignatureStorageService signatures;
     private final ObjectMapper json;
     private final Clock clock;
+    private final RadiographyWorkflowEventRecorder events;
 
     private static void require(boolean allowed) {
         if (!allowed) throw new ForbiddenOperationException("اجازه انجام این عملیات را ندارید");
@@ -95,14 +96,33 @@ public class RadiographyStampService {
         if (piece.getArchivedAt() != null) throw new IllegalStateException("قطعه بایگانی شده است");
     }
 
+    private RadiographyReport lockedReport(UUID pieceId, UUID reportId) {
+        RadiographyReport report = reports.lockForStamp(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("گزارش پیدا نشد"));
+        checkPiece(report.getPiece(), pieceId);
+        return report;
+    }
+
+    public void removeStamp(UUID pieceId, UUID reportId, RadiographyApprovalType type, String username) {
+        workflows.findByOpenKeyForUpdate(pieceId.toString());
+        User u = actor(username);
+        RadiographyReport report = lockedReport(pieceId, reportId);
+        boolean interpreter = type == RadiographyApprovalType.INTERPRETER;
+        Footer previous = footer(interpreter ? report.getInterpreterStamp() : report.getQualityStamp());
+        require(previous != null && previous.userId().equals(u.getId()));
+        if (interpreter) report.setInterpreterStamp(null);
+        else report.setQualityStamp(null);
+    }
+
     public void stamp(UUID pieceId, UUID reportId, RadiographyApprovalType type, String username) {
         RadiographyWorkflow wf = workflows.findByOpenKeyForUpdate(pieceId.toString()).orElse(null);
         User u = actor(username);
         boolean interpreter = type == RadiographyApprovalType.INTERPRETER;
         require(interpreter ? responsible(wf, u) : permitted(u, Permission.REVIEW_RADIOGRAPHY_REPORT));
-        RadiographyReport report = reports.findById(reportId)
-                .orElseThrow(() -> new ResourceNotFoundException("گزارش پیدا نشد"));
-        checkPiece(report.getPiece(), pieceId);
+        RadiographyReport report = lockedReport(pieceId, reportId);
+        Footer existing = footer(interpreter ? report.getInterpreterStamp() : report.getQualityStamp());
+        if (existing != null && !existing.userId().equals(u.getId()))
+            throw new ForbiddenOperationException("فقط صاحب مهر می‌تواند آن را تغییر دهد");
         String image = signatures.loadAsDataUrl(u.getSignaturePath(), u.getSignatureContentType());
         if (image == null) throw new IllegalStateException("ابتدا امضای خود را در پروفایل ثبت کنید");
         // Keep the actual signature as it was at signing time, including in printed draft copies.
@@ -121,11 +141,24 @@ public class RadiographyStampService {
         boolean pending = old != null && old.state() == State.PENDING;
         boolean owner = responsible(wf, u);
         boolean recipient = pending && u.getId().equals(old.userId());
-        require(owner || recipient);
+        boolean approved = old != null && old.state() == State.APPROVED;
+        boolean mine = approved && u.getId().equals(old.userId());
+        require(decision.action() == Action.REMOVE ? mine : (owner || recipient) && (!approved || mine));
         if (decision.revision() != line.getReviewRevision())
             throw new IllegalStateException("کورس تغییر کرده است. گزارش را دوباره باز کنید");
         OperationClock op = new OperationClock(clock);
         switch (decision.action()) {
+            case REMOVE -> {
+                if (old.taskId() == null) {
+                    line.setCourseReview(null);
+                } else {
+                    Task task = tasks.findById(old.taskId()).orElseThrow();
+                    operations.reopen(task, u, "حذف مهر تأیید کورس", op);
+                    line.setCourseReview(json.writeValueAsString(new Course(State.PENDING, u.getId(), name(u),
+                            null, task.getId(), old.interpreterId(), op.base(), null)));
+                }
+                logSeal(line, old, u, "حذف توسط صاحب مهر");
+            }
             case ASSIGN -> {
                 require(owner);
                 if (decision.userId() == null || decision.userId().equals(u.getId()))
@@ -133,6 +166,7 @@ public class RadiographyStampService {
                 User next = user(decision.userId());
                 if (next.isDisabled() || next.getCourseStamp() == null)
                     throw new IllegalStateException("تأییدکننده فعال و دارای مهر انتخاب کنید");
+                if (approved) logSeal(line, old, u, "ارجاع به " + name(next));
                 if (pending) cancel(line, u, "تغییر تأییدکننده");
                 assign(line, u, next, op);
             }
@@ -141,6 +175,7 @@ public class RadiographyStampService {
                 cancel(line, u, "لغو ارجاع");
             }
             case RETURN, APPROVE -> {
+                if (approved) throw new IllegalStateException("این کورس قبلاً مهر شده است");
                 boolean back = decision.action() == Action.RETURN;
                 require(recipient || (!pending && owner && !back));
                 String reason = back && decision.reason() != null ? decision.reason().trim() : "";
@@ -158,8 +193,31 @@ public class RadiographyStampService {
                 line.setCourseReview(json.writeValueAsString(new Course(back ? State.RETURNED : State.APPROVED,
                         u.getId(), name(u), back ? null : u.getCourseStamp(), pending ? old.taskId() : null,
                         interpreter.getId(), op.base(), back ? reason : null)));
+                if (!back) logSeal(line, review(line), u, null);
             }
         }
+    }
+
+    // Delegated reviews can finish after the formal workflow closes.
+    private void logSeal(RadiographyReportLine line, Course seal, User actor, String removalReason) {
+        RadiographyReport report = line.getReport();
+        RadiographyWorkflow workflow = workflows.findFirstByPieceIdOrderByCreatedAtDesc(report.getPiece().getId())
+                .orElseThrow(() -> new IllegalStateException("گردش‌کار کورس پیدا نشد"));
+        boolean removed = removalReason != null;
+        String detail = report.getTemplate().getName()
+                + (report.getReportNumber() == null ? "" : "، گزارش " + report.getReportNumber())
+                + "، کورس " + line.getTemplateLine().getCourseCode()
+                + "، مهر " + seal.code() + " (" + seal.name() + ")"
+                + (removed ? "، " + removalReason : "");
+        events.record(workflow, removed ? RadiographyWorkflowAction.RADIOGRAPHY_COURSE_STAMP_REMOVED
+                        : RadiographyWorkflowAction.RADIOGRAPHY_COURSE_STAMPED,
+                actor, removed ? seal.code() : null, removed ? null : seal.code(), detail, LocalDateTime.now(clock));
+    }
+
+    void reportDeleted(RadiographyReportLine line, User actor) {
+        Course c = review(line);
+        if (c != null && c.state() == State.APPROVED) logSeal(line, c, actor, "حذف گزارش");
+        else cancel(line, actor, "حذف گزارش");
     }
 
     private void assign(RadiographyReportLine line, User interpreter, User target, OperationClock op) {
@@ -211,6 +269,9 @@ public class RadiographyStampService {
         } else if (c.state() == State.APPROVED && !c.userId().equals(c.interpreterId())) {
             User interpreter = workflows.findByOpenKey(line.getReport().getPiece().getId().toString())
                     .map(RadiographyWorkflow::getInterpreter).orElseGet(() -> user(c.interpreterId()));
+            var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            User editor = auth == null ? null : users.findByUsername(auth.getName()).orElse(null);
+            logSeal(line, c, editor, "تغییر اطلاعات کورس و ارجاع مجدد");
             assign(line, interpreter, user(c.userId()), new OperationClock(clock));
         }
     }

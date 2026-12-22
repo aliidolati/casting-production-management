@@ -205,15 +205,14 @@ function defectChainParts(defect) {
 }
 
 function formatDefectChainText(defect) {
-    if (defect.entryMode === "FREE_TEXT") return (defect.welded ? "جوش — " : "") + (defect.freeText || "");
+    if (defect.entryMode === "FREE_TEXT") return defect.freeText || "";
     return defectChainParts(defect).join(" → ");
 }
 
 /** Keep Persian steps from merging into one RTL run across the arrows. */
 function formatDefectChainHtml(defect) {
     if (defect.entryMode === "FREE_TEXT") {
-        const label = defect.welded ? '<span class="rt-free-text-weld" dir="rtl">جوش</span>' : "";
-        return `${label}<span class="rt-free-text" dir="auto">${escapeHtml(defect.freeText || "")}</span>`;
+        return `<span class="rt-free-text" dir="auto">${escapeHtml(defect.freeText || "")}</span>`;
     }
     const steps = defectChainParts(defect).map(part => `<bdi dir="auto">${escapeHtml(part)}</bdi>`);
     return `<span class="rt-chain-inline" dir="ltr">${steps.join(" → ")}</span>`;

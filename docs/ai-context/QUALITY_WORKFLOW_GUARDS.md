@@ -63,3 +63,11 @@ A manager defines the unique two-letter course seal in the user's profile. The a
 IQI, result and defect changes preserve the interpreter's own mark. A delegated approval becomes a new pending task for the previous approver. A line version prevents stale decisions. Neither action modifies footer approvals or moves the piece.
 
 The responsible interpreter and users with REVIEW_RADIOGRAPHY_REPORT can stamp their respective footer slots independently. The stored JSON includes a copy of the user's profile signature at signing time. Treat these columns and report snapshots as sensitive data. The report UI displays saved footer signatures, falling back to workflow signatures for missing slots in archived versions. The existing issue and final-review operations still handle workflow tasks, versioning and VT movement.
+
+## Course history and signature removal (V53)
+
+On an unarchived piece, only the signer can remove their own course seal or footer signature from the current report. Removing a delegated seal reopens the same task for its signer. Removing a direct seal clears that line's review. Neither operation changes formal approvals, issued versions or piece stages. The UI asks users to save outstanding edits before removal.
+
+The latest radiography workflow records course sealing and removal in the same transaction, including replacement by delegation, invalidation on edit and report deletion. Events retain the acting user, time, template, available report number, course code, seal code, signer and removal reason. Existing history is unchanged.
+
+Free-text defects retain the welding flag independently of the literal report text. Structured chains still render their welding step.

@@ -24,6 +24,8 @@ const RW_VERSION_LABELS = {
 
 const RW_EVENT_LABELS = {
     RADIOGRAPHY_INTERPRETER_ASSIGNED: "تخصیص مفسر",
+    RADIOGRAPHY_COURSE_STAMPED: "ثبت مهر تأیید کورس",
+    RADIOGRAPHY_COURSE_STAMP_REMOVED: "حذف مهر تأیید کورس",
     RADIOGRAPHY_REPORT_STARTED: "شروع تکمیل گزارش",
     RADIOGRAPHY_REPORT_ISSUED: "صدور گزارش",
     RADIOGRAPHY_INTERPRETER_APPROVED: "تأیید مفسر",

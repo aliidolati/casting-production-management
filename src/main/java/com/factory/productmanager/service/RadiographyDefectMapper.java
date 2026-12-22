@@ -114,7 +114,7 @@ public class RadiographyDefectMapper {
      */
     private String chainText(List<DefectPositionDto> positions, RadiographyDefect defect, RadiographySecondDefectDto second) {
         if (defect.getFreeText() != null) {
-            return defect.isWelded() ? "جوش — " + defect.getFreeText() : defect.getFreeText();
+            return defect.getFreeText();
         }
         List<String> parts = new ArrayList<>();
         parts.add(join(positionsText(positions), typeAndClass(defect.getDefectType(), defect.getDefectTypeCustom(), defect.getDefectClass())));

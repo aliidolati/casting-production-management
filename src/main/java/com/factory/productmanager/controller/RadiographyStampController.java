@@ -39,6 +39,13 @@ public class RadiographyStampController {
         service.decide(pieceId, id, request, auth.getName());
     }
 
+    @DeleteMapping("/{pieceId}/reports/{id}/{type}")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void removeStamp(@PathVariable UUID pieceId, @PathVariable UUID id,
+                            @PathVariable RadiographyApprovalType type, Authentication auth) {
+        service.removeStamp(pieceId, id, type, auth.getName());
+    }
+
     @PostMapping("/{pieceId}/reports/{id}/{type}")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void stamp(@PathVariable UUID pieceId, @PathVariable UUID id,

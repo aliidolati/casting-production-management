@@ -145,6 +145,56 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
         saveReport(interpreter, "RT").andExpect(jsonPath("$.lines[0].courseReview.reason").value("اصلاح"));
     }
 
+    @Test
+    void onlySignerCanRemoveEachStampAndTheWorkflowRecordsCourseChanges() throws Exception {
+        String wf = assign(reviewer, interpreter);
+        String api = "/api/radiography/stamps/";
+        String url = api + piece.getId();
+        call(put(api + "users/" + interpreter.getId()), admin, Map.of("code", "AD")).andExpect(status().isOk());
+        String saved = saveReport(interpreter, "RS").andReturn().getResponse().getContentAsString();
+        String line = url + "/lines/" + JsonPath.<String>read(saved, "$.lines[0].id");
+        String footer = url + "/reports/" + JsonPath.<String>read(saved, "$.id") + "/MANAGER";
+        uploadSignature(reviewer);
+        act(footer, reviewer, Map.of()).andExpect(status().isNoContent());
+        act(line, interpreter, Map.of("action", "APPROVE", "revision", 0)).andExpect(status().isNoContent());
+        pieceRepository.flush();
+        call(delete(footer), admin).andExpect(status().isForbidden());
+        act(line, admin, Map.of("action", "REMOVE", "revision", 1)).andExpect(status().isForbidden());
+        call(delete(footer), reviewer).andExpect(status().isNoContent());
+        act(line, interpreter, Map.of("action", "REMOVE", "revision", 1)).andExpect(status().isNoContent());
+        pieceRepository.flush();
+        saveReport(interpreter, "RS").andExpect(jsonPath("$.lines[0].courseReview").doesNotExist())
+                .andExpect(jsonPath("$.qualityStamp").doesNotExist());
+        call(get("/api/radiography/workflows/" + wf), reviewer)
+                .andExpect(jsonPath("$.events[*].action").value(hasItem("RADIOGRAPHY_COURSE_STAMPED")))
+                .andExpect(jsonPath("$.events[*].action").value(hasItem("RADIOGRAPHY_COURSE_STAMP_REMOVED")))
+                .andExpect(jsonPath("$.events[*].reason").value(hasItem(org.hamcrest.Matchers.containsString("C1، مهر AD"))));
+    }
+
+    @Test
+    void delegatedSignerCanRemoveAndReapproveOnTheSameTask() throws Exception {
+        assign(reviewer, interpreter);
+        String api = "/api/radiography/stamps/";
+        call(put(api + "users/" + otherInterpreter.getId()), admin, Map.of("code", "RM")).andExpect(status().isOk());
+        String saved = saveReport(interpreter, "RS").andReturn().getResponse().getContentAsString();
+        String line = api + piece.getId() + "/lines/" + JsonPath.<String>read(saved, "$.lines[0].id");
+        act(line, interpreter, Map.of("action", "ASSIGN", "revision", 0, "userId", otherInterpreter.getId()))
+                .andExpect(status().isNoContent());
+        pieceRepository.flush();
+        act(line, otherInterpreter, Map.of("action", "APPROVE", "revision", 1)).andExpect(status().isNoContent());
+        pieceRepository.flush();
+        String signed = saveReport(interpreter, "RS").andReturn().getResponse().getContentAsString();
+        String taskId = JsonPath.read(signed, "$.lines[0].courseReview.taskId");
+        act(line, interpreter, Map.of("action", "REMOVE", "revision", 2)).andExpect(status().isForbidden());
+        act(line, otherInterpreter, Map.of("action", "REMOVE", "revision", 2)).andExpect(status().isNoContent());
+        pieceRepository.flush();
+        saveReport(interpreter, "RS").andExpect(jsonPath("$.lines[0].courseReview.state").value("PENDING"))
+                .andExpect(jsonPath("$.lines[0].courseReview.taskId").value(taskId));
+        assertThat(task(taskId).getStatus()).isEqualTo(TaskStatus.TODO);
+        act(line, otherInterpreter, Map.of("action", "APPROVE", "revision", 3)).andExpect(status().isNoContent());
+        assertThat(task(taskId).getStatus()).isEqualTo(TaskStatus.COMPLETED);
+    }
+
     private Piece reloadPiece() {
         pieceRepository.flush();
         return pieceRepository.findById(piece.getId()).orElseThrow();
