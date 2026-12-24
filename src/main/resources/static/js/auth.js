@@ -54,6 +54,36 @@ function setLoginPasswordVisible(visible) {
     document.getElementById("login-show-password").setAttribute("aria-pressed", String(visible));
 }
 
+// Keep the same scene throughout an attempt, including repeated session errors.
+function selectLoginScene(screen) {
+    const current = screen.dataset.activeScene;
+    if (current && !screen.classList.contains("hidden")) return;
+
+    const scenes = Array.from(screen.querySelectorAll(".login-art [data-login-scene]"));
+    if (!scenes.length) return;
+
+    const key = "pm_last_login_scene";
+    let last;
+    try {
+        last = localStorage.getItem(key);
+    } catch {
+        // Storage is optional for the illustration.
+    }
+    const choices = scenes.filter(scene =>
+        scene.dataset.loginScene !== current && scene.dataset.loginScene !== last
+    );
+    const selected = choices[Math.floor(Math.random() * choices.length)] || scenes[0];
+    for (const scene of scenes) {
+        scene.setAttribute("display", scene === selected ? "inline" : "none");
+    }
+    screen.dataset.activeScene = selected.dataset.loginScene;
+    try {
+        localStorage.setItem(key, screen.dataset.activeScene);
+    } catch {
+        // The current page still remembers its last scene.
+    }
+}
+
 function showLoginScreen(message) {
     if (typeof resetTrackingHighlights === "function") resetTrackingHighlights();
     if (typeof BatchQuality !== "undefined") BatchQuality.close();
@@ -62,7 +92,9 @@ function showLoginScreen(message) {
         closeSpectrometryPage();
     }
     document.getElementById("app-shell").classList.add("hidden");
-    document.getElementById("login-screen").classList.remove("hidden");
+    const loginScreen = document.getElementById("login-screen");
+    selectLoginScene(loginScreen);
+    loginScreen.classList.remove("hidden");
     if (typeof teardownNotificationCenter === "function") {
         teardownNotificationCenter();
     }
