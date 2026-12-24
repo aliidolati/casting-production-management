@@ -22,7 +22,7 @@
     <link rel="stylesheet" href="css/mechanical-similarity.css?v=2">
     <link rel="stylesheet" href="css/batch-quality.css?v=1">
     <link rel="stylesheet" href="css/production-line-changes.css?v=1">
-    <link rel="stylesheet" href="css/login.css?v=foundry-login-1">
+    <link rel="stylesheet" href="css/login.css?v=20261224-scenes-1">
     <!-- تم باید قبل از اولین رنگ‌آمیزی (هم‌زمان) اعمال شود تا صفحه چشمک نزند -->
     <script src="js/theme-definitions.js?v=20261102-integrated"></script>
     <script src="js/theme-manager.js?v=20261102-integrated"></script>
@@ -73,6 +73,55 @@
                 <g fill="none" stroke="var(--login-mid)" opacity=".6"><path d="M71 196a229 229 0 0 1 398 -35" stroke-dasharray="4 7"/><path d="M74 368L365 470M118 400L448 320M272 479L551 394M27 383L204 340"/><circle cx="71" cy="196" r="4"/><circle cx="469" cy="161" r="4"/></g>
                 <path fill="url(#login-grid)" d="M18 238h71v71H18zM465 290h85v69h-85z"/>
                 <g fill="var(--login-mid)"><path d="M108 119h16m-8-8v16M500 220h16m-8-8v16M47 340h13m-6-6v12" fill="none" stroke="var(--login-mid)" stroke-width="2"/><circle cx="343" cy="54" r="4"/><circle cx="57" cy="165" r="4"/></g>
+                <defs>
+                  <linearGradient id="login-silver">
+                    <stop offset="0.0" stop-color="var(--login-ink)"/>
+                    <stop offset="0.17" stop-color="var(--login-mid)"/>
+                    <stop offset="0.33" stop-color="var(--login-pale)"/>
+                    <stop offset="0.5" stop-color="#f8ffff"/>
+                    <stop offset="0.67" stop-color="var(--login-pale)"/>
+                    <stop offset="0.83" stop-color="var(--login-mid)"/>
+                    <stop offset="1.0" stop-color="var(--login-ink)"/>
+                  </linearGradient>
+                  <linearGradient id="login-shaft" x2="0" y2="1">
+                    <stop offset="0.0" stop-color="var(--login-deep)"/>
+                    <stop offset="0.125" stop-color="var(--login-mid)"/>
+                    <stop offset="0.25" stop-color="var(--login-pale)"/>
+                    <stop offset="0.375" stop-color="#fff"/>
+                    <stop offset="0.5" stop-color="var(--login-pale)"/>
+                    <stop offset="0.625" stop-color="var(--login-mid)"/>
+                    <stop offset="0.75" stop-color="var(--login-ink)"/>
+                    <stop offset="0.875" stop-color="var(--login-deep)"/>
+                    <stop offset="1.0" stop-color="var(--login-mid)"/>
+                  </linearGradient>
+                  <linearGradient id="login-barrel" x2="0" y2="1">
+                    <stop offset="0.0" stop-color="var(--login-deep)"/>
+                    <stop offset="0.25" stop-color="var(--login-ink)"/>
+                    <stop offset="0.5" stop-color="var(--login-mid)"/>
+                    <stop offset="0.75" stop-color="var(--login-ink)"/>
+                    <stop offset="1.0" stop-color="var(--login-deep)"/>
+                  </linearGradient>
+                  <linearGradient id="login-ramp" x2="0" y2="1">
+                    <stop offset="0.0" stop-color="#af391e"/>
+                    <stop offset="0.33" stop-color="#f15219"/>
+                    <stop offset="0.67" stop-color="#ffb332"/>
+                    <stop offset="1.0" stop-color="#fff09b"/>
+                  </linearGradient>
+                  <linearGradient id="login-amber">
+                    <stop offset="0.0" stop-color="#ff8b27"/>
+                    <stop offset="0.25" stop-color="#ffcc59"/>
+                    <stop offset="0.5" stop-color="#fff8ad"/>
+                    <stop offset="0.75" stop-color="#ffcc59"/>
+                    <stop offset="1.0" stop-color="#ff8b27"/>
+                  </linearGradient>
+                  <radialGradient id="login-ice">
+                    <stop stop-color="#fff"/>
+                    <stop offset=".18" stop-color="#a7ffff" stop-opacity=".93"/>
+                    <stop offset=".54" stop-color="#3ecbff" stop-opacity=".52"/>
+                    <stop offset="1" stop-color="#38baff" stop-opacity="0"/>
+                  </radialGradient>
+                </defs>
+                <g data-login-scene="casting">
                 <!-- crane and trunnion -->
                 <path d="M170 41V98M190 41V98" stroke="var(--login-ink)" stroke-width="4"/>
                 <g transform="translate(0 -42)"><path d="M154 102h52v29l-14 15h-24l-14-15Z" fill="var(--login-deep)"/>
@@ -122,6 +171,670 @@
                 <g stroke="#ff8b25" stroke-width="3" stroke-linecap="round" fill="none"><path d="M343 340l-9-13m50 6 13-21m14 41 13-6m-105 7-22-9m81-68 5-11m-40 23-2-14m42-65 12-10m-91-30 2-9m28 10 5-15"/></g>
                 <g class="login-sparks" fill="#ff8c29"><circle cx="321" cy="320" r="4"/><circle cx="398" cy="334" r="3"/><circle cx="403" cy="299" r="3"/><circle cx="330" cy="305" r="2"/><circle cx="387" cy="243" r="3"/><circle cx="347" cy="180" r="3"/><circle cx="282" cy="146" r="3"/></g>
                 <use href="#login-ring" transform="translate(171 424) scale(1.13)"/><use href="#login-ring" transform="translate(171 403) scale(1.13)"/><use href="#login-ring" transform="translate(171 382) scale(1.13)"/><use href="#login-ring" transform="translate(233 449) scale(.83)"/>
+                </g>
+                <g data-login-scene="machining" display="none">
+                  <ellipse cx="295" cy="429" rx="213" ry="27" fill="var(--login-ink)" opacity="0.12"/>
+                  <ellipse cx="288" cy="435" rx="153.36" ry="16" fill="var(--login-deep)" opacity="0.12"/>
+                  <rect x="90" y="372" width="386" height="52" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M90 372l18 -9h386l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M476 372l18 -9v52l-18 9Z"/>
+                  <rect x="97" y="380" width="373" height="8" fill="var(--login-mid)"/>
+                  <rect x="104" y="391" width="353" height="7" fill="var(--login-deep)"/>
+                  <rect x="106" y="405" width="82" height="12" fill="var(--login-deep)"/>
+                  <path fill="#ffcc59" d="M107 417l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M123 417l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M139 417l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M155 417l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M171 417l8 -12h8l-8 12Z"/>
+                  <rect x="101" y="423" width="65" height="12" rx="3" fill="var(--login-deep)"/>
+                  <rect x="412" y="423" width="55" height="12" rx="3" fill="var(--login-deep)"/>
+                  <rect x="86" y="176" width="85" height="191" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M86 176l18 -9h85l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M171 176l18 -9v191l-18 9Z"/>
+                  <rect x="92" y="184" width="69" height="178" rx="5" fill="url(#login-barrel)"/>
+                  <rect x="96" y="303" width="56" height="52" rx="6" fill="var(--login-deep)"/>
+                  <rect x="105" y="312" width="37" height="3" rx="1" fill="var(--login-mid)"/>
+                  <rect x="105" y="320" width="37" height="3" rx="1" fill="var(--login-mid)"/>
+                  <rect x="105" y="328" width="37" height="3" rx="1" fill="var(--login-mid)"/>
+                  <rect x="105" y="336" width="37" height="3" rx="1" fill="var(--login-mid)"/>
+                  <rect x="105" y="344" width="37" height="3" rx="1" fill="var(--login-mid)"/>
+                  <ellipse cx="148" cy="228" rx="37.62" ry="99" fill="url(#login-barrel)"/>
+                  <rect x="148" y="129" width="55" height="198" fill="url(#login-barrel)"/>
+                  <ellipse cx="203" cy="228" rx="37.62" ry="99" fill="var(--login-pale)"/>
+                  <ellipse cx="203" cy="228" rx="33.11" ry="93.06" fill="var(--login-pale)"/>
+                  <ellipse cx="203" cy="228" rx="36" ry="95" fill="var(--login-ink)"/>
+                  <ellipse cx="205" cy="228" rx="32" ry="85" fill="var(--login-mid)"/>
+                  <ellipse cx="206" cy="228" rx="28" ry="74" fill="var(--login-deep)"/>
+                  <ellipse cx="211" cy="228" rx="23" ry="60" fill="var(--login-ink)"/>
+                  <path fill="none" stroke="var(--login-pale)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.48" d="M159 131q-58 96 0 194"/>
+                  <path fill="none" stroke="var(--login-pale)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.48" d="M169 131q-58 96 0 194"/>
+                  <path fill="none" stroke="var(--login-pale)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity="0.48" d="M187 131q-58 96 0 194"/>
+                  <rect x="339" y="327" width="117" height="43" rx="4" fill="var(--login-mid)"/>
+                  <path fill="var(--login-mid)" d="M339 327l18 -9h117l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M456 327l18 -9v43l-18 9Z"/>
+                  <rect x="364" y="292" width="75" height="31" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M364 292l18 -9h75l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M439 292l18 -9v31l-18 9Z"/>
+                  <rect x="373" y="268" width="67" height="22" rx="4" fill="var(--login-mid)"/>
+                  <path fill="var(--login-mid)" d="M373 268l18 -9h67l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M440 268l18 -9v22l-18 9Z"/>
+                  <ellipse cx="211" cy="228" rx="23.56" ry="62" fill="url(#login-barrel)"/>
+                  <rect x="211" y="166" width="76" height="124" fill="url(#login-barrel)"/>
+                  <ellipse cx="287" cy="228" rx="23.56" ry="62" fill="var(--login-mid)"/>
+                  <ellipse cx="287" cy="228" rx="20.73" ry="58.28" fill="var(--login-mid)"/>
+                  <ellipse cx="287" cy="228" rx="22" ry="57" fill="var(--login-ink)"/>
+                  <ellipse cx="287" cy="228" rx="16.34" ry="43" fill="url(#login-shaft)"/>
+                  <rect x="287" y="185" width="118" height="86" fill="url(#login-shaft)"/>
+                  <ellipse cx="405" cy="228" rx="16.34" ry="43" fill="var(--login-pale)"/>
+                  <ellipse cx="405" cy="228" rx="14.38" ry="40.42" fill="var(--login-pale)"/>
+                  <ellipse cx="405" cy="228" rx="15" ry="40" fill="var(--login-mid)"/>
+                  <ellipse cx="406" cy="228" rx="10" ry="26" fill="var(--login-deep)"/>
+                  <ellipse cx="407" cy="228" rx="7" ry="21" fill="var(--login-ink)"/>
+                  <g transform="translate(405 228) scale(.38 1)">
+                    <g class="login-spindle">
+                <path d="M-29 0A29 29 0 0 1 0 -29M29 0A29 29 0 0 1 0 29" stroke="var(--login-pale)" stroke-width="4" fill="none"/></g>
+                  </g>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M308 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M315 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M322 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M329 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M336 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M343 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M350 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M357 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M364 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M371 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M378 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M385 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M392 186c-17 13 -17 70 0 84"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.34" d="M399 186c-17 13 -17 70 0 84"/>
+                  <rect x="192" y="130" width="32" height="39" rx="4" fill="var(--login-mid)"/>
+                  <path fill="var(--login-mid)" d="M192 130l18 -9h32l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M224 130l18 -9v39l-18 9Z"/>
+                  <rect x="195" y="134" width="25" height="29" rx="2" fill="var(--login-ink)"/>
+                  <ellipse cx="207" cy="146" rx="5" ry="5" fill="var(--login-deep)"/>
+                  <ellipse cx="207" cy="146" rx="4" ry="4" fill="var(--login-mid)"/>
+                  <ellipse cx="206" cy="145" rx="2.08" ry="2.08" fill="var(--login-pale)"/>
+                  <rect x="192" y="287" width="32" height="39" rx="4" fill="var(--login-mid)"/>
+                  <path fill="var(--login-mid)" d="M192 287l18 -9h32l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M224 287l18 -9v39l-18 9Z"/>
+                  <rect x="195" y="291" width="25" height="29" rx="2" fill="var(--login-ink)"/>
+                  <ellipse cx="207" cy="303" rx="5" ry="5" fill="var(--login-deep)"/>
+                  <ellipse cx="207" cy="303" rx="4" ry="4" fill="var(--login-mid)"/>
+                  <ellipse cx="206" cy="302" rx="2.08" ry="2.08" fill="var(--login-pale)"/>
+                  <rect x="174" y="209" width="29" height="39" rx="4" fill="var(--login-mid)"/>
+                  <path fill="var(--login-mid)" d="M174 209l18 -9h29l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M203 209l18 -9v39l-18 9Z"/>
+                  <ellipse cx="188" cy="227" rx="5" ry="5" fill="var(--login-deep)"/>
+                  <ellipse cx="188" cy="227" rx="4" ry="4" fill="var(--login-mid)"/>
+                  <ellipse cx="187" cy="226" rx="2.08" ry="2.08" fill="var(--login-pale)"/>
+                  <path fill="var(--login-pale)" d="M289 284L360 240 463 240 390 287Z"/>
+                  <path fill="var(--login-ink)" d="M289 284L390 287 463 240V263L390 309 291 302Z"/>
+                  <path fill="var(--login-deep)" d="M390 287L463 240V263L390 309Z"/>
+                  <path fill="#ffcc59" d="M284 278L302 257 344 269 305 287Z"/>
+                  <path fill="#ff8b27" d="M284 278L305 287 344 269V276L307 295 284 286Z"/>
+                  <ellipse cx="310" cy="273" rx="6" ry="4" fill="var(--login-ink)"/>
+                  <rect x="381" y="267" width="69" height="28" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M381 267l18 -9h69l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M450 267l18 -9v28l-18 9Z"/>
+                  <ellipse cx="397" cy="280" rx="6" ry="6" fill="var(--login-deep)"/>
+                  <ellipse cx="397" cy="280" rx="5" ry="5" fill="var(--login-mid)"/>
+                  <ellipse cx="396" cy="279" rx="2.6" ry="2.6" fill="var(--login-pale)"/>
+                  <ellipse cx="431" cy="280" rx="6" ry="6" fill="var(--login-deep)"/>
+                  <ellipse cx="431" cy="280" rx="5" ry="5" fill="var(--login-mid)"/>
+                  <ellipse cx="430" cy="279" rx="2.6" ry="2.6" fill="var(--login-pale)"/>
+                  <ellipse cx="414" cy="351" rx="8.36" ry="22" fill="url(#login-barrel)"/>
+                  <rect x="414" y="329" width="26" height="44" fill="url(#login-barrel)"/>
+                  <ellipse cx="440" cy="351" rx="8.36" ry="22" fill="var(--login-pale)"/>
+                  <ellipse cx="440" cy="351" rx="7.36" ry="20.68" fill="var(--login-pale)"/>
+                  <ellipse cx="440" cy="351" rx="6" ry="18" fill="var(--login-deep)"/>
+                  <rect x="441" y="344" width="31" height="9" rx="4" fill="url(#login-shaft)"/>
+                  <ellipse cx="292" cy="267" rx="36" ry="36" fill="url(#login-halo)" opacity="0.87"/>
+                  <ellipse cx="292" cy="267" rx="5" ry="5" fill="#fff6b8"/>
+                  <g class="login-swarf">
+                    <path fill="none" stroke="var(--login-ink)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M292 270C274 289 283 308 295 303C306 297 293 282 278 297S269 332 283 324C298 315 278 303 264 322S259 353 270 341"/>
+                    <path fill="none" stroke="var(--login-pale)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M292 268C274 287 283 306 295 301C306 295 293 280 278 295S269 330 283 322C298 313 278 301 264 320S259 351 270 339"/>
+                  </g>
+                  <path class="login-motion-arrows" fill="none" stroke="var(--login-ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M263 148Q324 119 380 155m-6 -14 6 14 -16 2M416 184Q453 225 429 247m0-12 0 12 12-1"/>
+                  <use href="#login-ring" transform="translate(352 435) scale(0.86)"/>
+                  <use href="#login-ring" transform="translate(352 420) scale(0.86)"/>
+                  <use href="#login-ring" transform="translate(430 449) scale(0.62)"/>
+                </g>
+                <g data-login-scene="heat" display="none">
+                  <ellipse cx="295" cy="429" rx="213" ry="27" fill="var(--login-ink)" opacity="0.12"/>
+                  <ellipse cx="288" cy="435" rx="153.36" ry="16" fill="var(--login-deep)" opacity="0.12"/>
+                  <rect x="85" y="184" width="273" height="212" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M85 184l18 -9h273l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M358 184l18 -9v212l-18 9Z"/>
+                  <path fill="var(--login-mid)" d="M85 184L189 132H449L358 184Z"/>
+                  <path fill="var(--login-deep)" d="M358 184L449 132V337L358 396Z"/>
+                  <path fill="var(--login-ink)" d="M371 196l16 -9v130l-16 10Z"/>
+                  <path fill="var(--login-ink)" d="M396 182l16 -9v130l-16 10Z"/>
+                  <path fill="var(--login-ink)" d="M421 168l16 -9v130l-16 10Z"/>
+                  <rect x="100" y="198" width="241" height="192" rx="6" fill="var(--login-deep)"/>
+                  <rect x="113" y="211" width="215" height="166" rx="5" fill="#78312b"/>
+                  <rect x="122" y="218" width="197" height="150" rx="3" fill="url(#login-ramp)"/>
+                  <rect x="145" y="233" width="150" height="108" rx="4" fill="#ffb235"/>
+                  <path fill="none" stroke="#fff287" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M151 310v-54q0-12 9-12t9 12v54"/>
+                  <path fill="none" stroke="#fff287" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M170 310v-54q0-12 9-12t9 12v54"/>
+                  <path fill="none" stroke="#fff287" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M189 310v-54q0-12 9-12t9 12v54"/>
+                  <path fill="none" stroke="#fff287" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M208 310v-54q0-12 9-12t9 12v54"/>
+                  <path fill="none" stroke="#fff287" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M227 310v-54q0-12 9-12t9 12v54"/>
+                  <path fill="none" stroke="#fff287" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M246 310v-54q0-12 9-12t9 12v54"/>
+                  <path fill="none" stroke="#fff287" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M265 310v-54q0-12 9-12t9 12v54"/>
+                  <path fill="none" stroke="#fff287" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M284 310v-54q0-12 9-12t9 12v54"/>
+                  <path fill="#ff6516" d="M122 218L145 233V334L122 362Z"/>
+                  <path fill="#ff6819" d="M319 218L295 233V334L319 362Z"/>
+                  <path fill="none" stroke="#ffcc59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M123 235l17 10M318 235l-17 10"/>
+                  <path fill="none" stroke="#ffcc59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M123 256l17 10M318 256l-17 10"/>
+                  <path fill="none" stroke="#ffcc59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M123 277l17 10M318 277l-17 10"/>
+                  <path fill="none" stroke="#ffcc59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M123 298l17 10M318 298l-17 10"/>
+                  <path fill="none" stroke="#ffcc59" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M123 319l17 10M318 319l-17 10"/>
+                  <rect x="89" y="109" width="16" height="271" rx="2" fill="url(#login-iron)"/>
+                  <rect x="335" y="109" width="16" height="271" rx="2" fill="url(#login-iron)"/>
+                  <rect x="76" y="120" width="284" height="83" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M76 120l18 -9h284l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M360 120l18 -9v83l-18 9Z"/>
+                  <rect x="88" y="131" width="259" height="47" rx="3" fill="url(#login-barrel)"/>
+                  <rect x="91" y="184" width="258" height="12" fill="var(--login-deep)"/>
+                  <path fill="#ffcc59" d="M92 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M108 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M124 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M140 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M156 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M172 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M188 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M204 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M220 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M236 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M252 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M268 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M284 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M300 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M316 196l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M332 196l8 -12h8l-8 12Z"/>
+                  <rect x="103" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="130" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="157" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="184" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="211" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="238" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="265" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="292" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="319" y="136" width="9" height="38" rx="2" fill="url(#login-iron)"/>
+                  <rect x="385" y="221" width="80" height="113" rx="6" fill="var(--login-ink)"/>
+                  <rect x="392" y="229" width="65" height="96" rx="3" fill="var(--login-mid)"/>
+                  <rect x="398" y="235" width="53" height="31" rx="3" fill="var(--login-deep)"/>
+                  <path fill="none" stroke="#ffcc59" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M414 257q-4 -5 0 -9t0 -8"/>
+                  <path fill="none" stroke="#ffcc59" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M425 257q-4 -5 0 -9t0 -8"/>
+                  <path fill="none" stroke="#ffcc59" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M436 257q-4 -5 0 -9t0 -8"/>
+                  <ellipse cx="410" cy="280" rx="6" ry="6" fill="#ffcc59"/>
+                  <ellipse cx="437" cy="280" rx="6" ry="6" fill="#86f4ff"/>
+                  <rect x="399" y="300" width="50" height="12" fill="var(--login-deep)"/>
+                  <path fill="#ffcc59" d="M400 312l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M416 312l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M432 312l8 -12h8l-8 12Z"/>
+                  <path fill="var(--login-ink)" d="M126 332H315L453 418H153Z"/>
+                  <path fill="var(--login-deep)" d="M153 418H453V437H153Z"/>
+                  <rect x="131" y="337" width="188" height="11" rx="4" fill="url(#login-shaft)"/>
+                  <rect x="135" y="349" width="203" height="11" rx="4" fill="url(#login-shaft)"/>
+                  <rect x="139" y="361" width="218" height="11" rx="4" fill="url(#login-shaft)"/>
+                  <rect x="143" y="373" width="233" height="11" rx="4" fill="url(#login-shaft)"/>
+                  <rect x="147" y="385" width="248" height="11" rx="4" fill="url(#login-shaft)"/>
+                  <rect x="151" y="397" width="263" height="11" rx="4" fill="url(#login-shaft)"/>
+                  <rect x="155" y="409" width="278" height="11" rx="4" fill="url(#login-shaft)"/>
+                  <path fill="var(--login-mid)" d="M121 329L132 329 167 422H150Z"/>
+                  <path fill="var(--login-mid)" d="M305 329H319L462 422H438Z"/>
+                  <rect x="183" y="423" width="226" height="12" fill="var(--login-deep)"/>
+                  <path fill="#ffcc59" d="M184 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M200 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M216 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M232 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M248 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M264 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M280 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M296 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M312 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M328 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M344 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M360 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M376 435l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M392 435l8 -12h8l-8 12Z"/>
+                  <g class="login-glow">
+                    <ellipse cx="228" cy="305" rx="158" ry="130" fill="url(#login-halo)" opacity="0.86"/>
+                    <ellipse cx="272" cy="368" rx="147" ry="50" fill="url(#login-halo)" opacity="0.65"/>
+                  </g>
+                  <g transform="translate(206 328) scale(0.69)">
+                    <path fill="url(#login-amber)" d="M-65 -17V0C-65 33 65 33 65 0V-17Z"/>
+                    <ellipse cx="0" cy="-17" rx="65" ry="23" fill="#fff291"/>
+                    <ellipse cx="0" cy="-18" rx="42" ry="14" fill="#dc4316"/>
+                    <ellipse cx="0" cy="-14" rx="39" ry="10" fill="#ff8b27"/>
+                    <ellipse cx="0" cy="-10" rx="32" ry="6" fill="#ffcc59"/>
+                    <path fill="none" stroke="#ff7a0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M-60 2Q0 35 60 2"/>
+                  </g>
+                  <g transform="translate(260 350) scale(0.9)">
+                    <path fill="url(#login-amber)" d="M-65 -17V0C-65 33 65 33 65 0V-17Z"/>
+                    <ellipse cx="0" cy="-17" rx="65" ry="23" fill="#fff291"/>
+                    <ellipse cx="0" cy="-18" rx="42" ry="14" fill="#dc4316"/>
+                    <ellipse cx="0" cy="-14" rx="39" ry="10" fill="#ff8b27"/>
+                    <ellipse cx="0" cy="-10" rx="32" ry="6" fill="#ffcc59"/>
+                    <path fill="none" stroke="#ff7a0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M-60 2Q0 35 60 2"/>
+                  </g>
+                  <g transform="translate(327 380) scale(1.05)">
+                    <path fill="url(#login-amber)" d="M-65 -17V0C-65 33 65 33 65 0V-17Z"/>
+                    <ellipse cx="0" cy="-17" rx="65" ry="23" fill="#fff291"/>
+                    <ellipse cx="0" cy="-18" rx="42" ry="14" fill="#dc4316"/>
+                    <ellipse cx="0" cy="-14" rx="39" ry="10" fill="#ff8b27"/>
+                    <ellipse cx="0" cy="-10" rx="32" ry="6" fill="#ffcc59"/>
+                    <path fill="none" stroke="#ff7a0a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M-60 2Q0 35 60 2"/>
+                  </g>
+                  <g class="login-heat-waves">
+                    <path fill="none" stroke="#fff9bd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.86" d="M205 294 q-11 -13 0 -25t0 -23"/>
+                    <path fill="none" stroke="#fff9bd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.86" d="M246 303 q-11 -13 0 -25t0 -23"/>
+                    <path fill="none" stroke="#fff9bd" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.86" d="M284 310 q-11 -13 0 -25t0 -23"/>
+                  </g>
+                  <use href="#login-ring" transform="translate(113 423) scale(0.81)"/>
+                </g>
+                <g data-login-scene="tensile" display="none">
+                  <ellipse cx="295" cy="429" rx="213" ry="27" fill="var(--login-ink)" opacity="0.12"/>
+                  <ellipse cx="288" cy="435" rx="153.36" ry="16" fill="var(--login-deep)" opacity="0.12"/>
+                  <rect x="98" y="401" width="262" height="36" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M98 401l18 -9h262l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M360 401l18 -9v36l-18 9Z"/>
+                  <rect x="109" y="409" width="237" height="6" rx="2" fill="var(--login-mid)"/>
+                  <rect x="174" y="421" width="114" height="12" fill="var(--login-deep)"/>
+                  <path fill="#ffcc59" d="M175 433l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M191 433l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M207 433l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M223 433l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M239 433l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M255 433l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M271 433l8 -12h8l-8 12Z"/>
+                  <rect x="125" y="105" width="34" height="297" rx="4" fill="url(#login-iron)"/>
+                  <rect x="133" y="125" width="18" height="269" fill="url(#login-silver)"/>
+                  <rect x="121" y="365" width="42" height="36" rx="2" fill="url(#login-iron)"/>
+                  <rect x="121" y="110" width="42" height="32" rx="3" fill="url(#login-iron)"/>
+                  <rect x="135" y="151" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="160" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="169" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="178" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="187" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="196" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="205" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="214" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="223" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="232" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="241" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="250" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="259" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="268" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="277" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="286" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="295" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="304" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="313" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="322" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="331" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="340" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="135" y="349" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="304" y="105" width="34" height="297" rx="4" fill="url(#login-iron)"/>
+                  <rect x="312" y="125" width="18" height="269" fill="url(#login-silver)"/>
+                  <rect x="300" y="365" width="42" height="36" rx="2" fill="url(#login-iron)"/>
+                  <rect x="300" y="110" width="42" height="32" rx="3" fill="url(#login-iron)"/>
+                  <rect x="314" y="151" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="160" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="169" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="178" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="187" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="196" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="205" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="214" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="223" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="232" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="241" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="250" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="259" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="268" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="277" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="286" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="295" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="304" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="313" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="322" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="331" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="340" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="314" y="349" width="4" height="1.5" fill="var(--login-ink)"/>
+                  <rect x="105" y="93" width="243" height="37" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M105 93l18 -9h243l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M348 93l18 -9v37l-18 9Z"/>
+                  <rect x="117" y="97" width="217" height="5" rx="2" fill="var(--login-mid)"/>
+                  <ellipse cx="137" cy="113" rx="7" ry="7" fill="var(--login-deep)"/>
+                  <ellipse cx="137" cy="113" rx="6" ry="6" fill="var(--login-mid)"/>
+                  <ellipse cx="136" cy="112" rx="3.12" ry="3.12" fill="var(--login-pale)"/>
+                  <ellipse cx="320" cy="113" rx="7" ry="7" fill="var(--login-deep)"/>
+                  <ellipse cx="320" cy="113" rx="6" ry="6" fill="var(--login-mid)"/>
+                  <ellipse cx="319" cy="112" rx="3.12" ry="3.12" fill="var(--login-pale)"/>
+                  <rect x="184" y="130" width="86" height="26" fill="url(#login-iron)"/>
+                  <rect x="193" y="156" width="69" height="32" fill="url(#login-silver)"/>
+                  <rect x="109" y="357" width="237" height="35" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M109 357l18 -9h237l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M346 357l18 -9v35l-18 9Z"/>
+                  <rect x="124" y="363" width="205" height="5" rx="2" fill="var(--login-mid)"/>
+                  <ellipse cx="142" cy="378" rx="6" ry="6" fill="var(--login-deep)"/>
+                  <ellipse cx="142" cy="378" rx="5" ry="5" fill="var(--login-mid)"/>
+                  <ellipse cx="141" cy="377" rx="2.6" ry="2.6" fill="var(--login-pale)"/>
+                  <ellipse cx="317" cy="378" rx="6" ry="6" fill="var(--login-deep)"/>
+                  <ellipse cx="317" cy="378" rx="5" ry="5" fill="var(--login-mid)"/>
+                  <ellipse cx="316" cy="377" rx="2.6" ry="2.6" fill="var(--login-pale)"/>
+                  <rect x="194" y="331" width="68" height="26" fill="url(#login-silver)"/>
+                  <ellipse cx="228" cy="260" rx="69" ry="69" fill="url(#login-halo)" opacity="0.57"/>
+                  <g class="login-specimen">
+                    <path fill="url(#login-silver)" d="M207 199H249V225C249 242 238 234 236 255L235 268C235 285 249 280 249 300V321H207V300C207 280 221 285 221 268L220 255C218 234 207 242 207 225Z"/>
+                    <path fill="url(#login-amber)" d="M220 247Q228 243 236 247V272Q228 275 220 272Z"/>
+                    <path fill="none" stroke="#b23618" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M221 263l6 -4 3 3 6 -5"/>
+                  </g>
+                  <g class="login-grip-upper">
+                    <g transform="translate(228 173)">
+                      <rect x="-50" y="0" width="100" height="34" rx="5" fill="url(#login-iron)"/>
+                      <rect x="-52" y="4" width="104" height="6" rx="2" fill="var(--login-mid)"/>
+                      <rect x="-42" y="30" width="30" height="23" rx="3" fill="url(#login-barrel)"/>
+                      <rect x="12" y="30" width="30" height="23" rx="3" fill="url(#login-barrel)"/>
+                      <rect x="-37" y="31" width="21" height="19" rx="3" fill="var(--login-mid)"/>
+                      <rect x="16" y="31" width="21" height="19" rx="3" fill="var(--login-mid)"/>
+                      <ellipse cx="-35" cy="20" rx="5" ry="5" fill="var(--login-deep)"/>
+                      <ellipse cx="-35" cy="20" rx="4" ry="4" fill="var(--login-mid)"/>
+                      <ellipse cx="-36" cy="19" rx="2.08" ry="2.08" fill="var(--login-pale)"/>
+                      <ellipse cx="35" cy="20" rx="5" ry="5" fill="var(--login-deep)"/>
+                      <ellipse cx="35" cy="20" rx="4" ry="4" fill="var(--login-mid)"/>
+                      <ellipse cx="34" cy="19" rx="2.08" ry="2.08" fill="var(--login-pale)"/>
+                      <path fill="none" stroke="#ff8b27" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M0 -3V-32m-8 9 8 -9 8 9"/>
+                    </g>
+                  </g>
+                  <g class="login-grip-lower">
+                    <g transform="translate(228 346) scale(1 -1)">
+                      <rect x="-50" y="0" width="100" height="34" rx="5" fill="url(#login-iron)"/>
+                      <rect x="-52" y="4" width="104" height="6" rx="2" fill="var(--login-mid)"/>
+                      <rect x="-42" y="30" width="30" height="23" rx="3" fill="url(#login-barrel)"/>
+                      <rect x="12" y="30" width="30" height="23" rx="3" fill="url(#login-barrel)"/>
+                      <rect x="-37" y="31" width="21" height="19" rx="3" fill="var(--login-mid)"/>
+                      <rect x="16" y="31" width="21" height="19" rx="3" fill="var(--login-mid)"/>
+                      <ellipse cx="-35" cy="20" rx="5" ry="5" fill="var(--login-deep)"/>
+                      <ellipse cx="-35" cy="20" rx="4" ry="4" fill="var(--login-mid)"/>
+                      <ellipse cx="-36" cy="19" rx="2.08" ry="2.08" fill="var(--login-pale)"/>
+                      <ellipse cx="35" cy="20" rx="5" ry="5" fill="var(--login-deep)"/>
+                      <ellipse cx="35" cy="20" rx="4" ry="4" fill="var(--login-mid)"/>
+                      <ellipse cx="34" cy="19" rx="2.08" ry="2.08" fill="var(--login-pale)"/>
+                      <path fill="none" stroke="#ff8b27" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M0 -3V-32m-8 9 8 -9 8 9"/>
+                    </g>
+                  </g>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M188 248h17m-17 25h17m-9-24v23m62-24h14m-14 25h14m-6-24v23"/>
+                  <path fill="none" stroke="var(--login-deep)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M343 357Q354 420 416 396V356"/>
+                  <rect x="352" y="267" width="143" height="122" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M352 267l18 -9h143l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M495 267l18 -9v122l-18 9Z"/>
+                  <rect x="362" y="276" width="123" height="76" rx="3" fill="#163348"/>
+                  <path fill="none" stroke="var(--login-mid)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.32" d="M373 283v60M372 285h102"/>
+                  <path fill="none" stroke="var(--login-mid)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.32" d="M395 283v60M372 299h102"/>
+                  <path fill="none" stroke="var(--login-mid)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.32" d="M417 283v60M372 313h102"/>
+                  <path fill="none" stroke="var(--login-mid)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.32" d="M439 283v60M372 327h102"/>
+                  <path fill="none" stroke="var(--login-mid)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.32" d="M461 283v60M372 341h102"/>
+                  <path fill="none" stroke="var(--login-pale)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M373 284v58h102"/>
+                  <path fill="none" stroke="#86f4ff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" class="login-curve" pathLength="1" d="M374 340L392 309Q396 305 401 309Q426 283 449 291Q461 294 470 313"/>
+                  <g class="login-peak">
+                    <ellipse cx="449" cy="291" rx="4" ry="4" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M449 297v43"/>
+                  </g>
+                  <ellipse cx="469" cy="370" rx="9" ry="9" fill="var(--login-deep)"/>
+                  <ellipse cx="469" cy="370" rx="6" ry="6" fill="#ff8b27"/>
+                  <rect x="365" y="363" width="42" height="11" rx="2" fill="var(--login-mid)"/>
+                  <rect x="387" y="389" width="69" height="39" fill="url(#login-iron)"/>
+                  <rect x="367" y="425" width="100" height="9" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M367 425l18 -9h100l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M467 425l18 -9v9l-18 9Z"/>
+                  <g transform="translate(392 452) rotate(-8)">
+                    <path fill="url(#login-shaft)" d="M-51 -6h22q7 0 11 3h36q4-3 11-3h22V7h-22q-7 0-11-3h-36q-4 3-11 3h-22Z"/>
+                  </g>
+                  <g transform="translate(427 461) rotate(-8)">
+                    <path fill="url(#login-shaft)" d="M-51 -6h22q7 0 11 3h36q4-3 11-3h22V7h-22q-7 0-11-3h-36q-4 3-11 3h-22Z"/>
+                  </g>
+                </g>
+                <g data-login-scene="welding" display="none">
+                  <ellipse cx="310" cy="434" rx="213" ry="27" fill="var(--login-ink)" opacity="0.12"/>
+                  <ellipse cx="303" cy="440" rx="153.36" ry="16" fill="var(--login-deep)" opacity="0.12"/>
+                  <rect x="126" y="382" width="305" height="49" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M126 382l18 -9h305l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M431 382l18 -9v49l-18 9Z"/>
+                  <rect x="238" y="408" width="130" height="12" fill="var(--login-deep)"/>
+                  <path fill="#ffcc59" d="M239 420l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M255 420l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M271 420l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M287 420l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M303 420l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M319 420l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M335 420l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M351 420l8 -12h8l-8 12Z"/>
+                  <rect x="145" y="427" width="51" height="14" rx="3" fill="var(--login-deep)"/>
+                  <rect x="362" y="427" width="51" height="14" rx="3" fill="var(--login-deep)"/>
+                  <path fill="url(#login-edge)" d="M103 352L270 310 482 351 309 396Z"/>
+                  <path fill="var(--login-ink)" d="M103 352L309 396V415L103 371Z"/>
+                  <path fill="var(--login-deep)" d="M309 396L482 351V370L309 415Z"/>
+                  <ellipse cx="292" cy="355" rx="150" ry="26" fill="var(--login-deep)" opacity="0.38"/>
+                  <path fill="var(--login-ink)" d="M154 296L300 318 303 383 146 355Z"/>
+                  <path fill="var(--login-mid)" d="M154 296L278 269 421 292 300 318Z"/>
+                  <path fill="var(--login-deep)" d="M310 317L421 292 444 345 307 383Z"/>
+                  <path fill="var(--login-mid)" d="M158 301L187 306 173 356 155 352ZM247 315L277 320 268 372 248 368Z"/>
+                  <path fill="url(#login-iron)" d="M188 287V245H379V284C379 324 188 324 188 287"/>
+                  <ellipse cx="283" cy="279" rx="96" ry="24" fill="url(#login-edge)"/>
+                  <path fill="url(#login-iron)" d="M202 277V229Q202 217 217 217H348Q363 217 363 229V277C363 304 202 304 202 277"/>
+                  <path fill="url(#login-barrel)" d="M175 218V241C175 282 392 282 392 241V218"/>
+                  <ellipse cx="283" cy="218" rx="108" ry="33" fill="url(#login-edge)"/>
+                  <ellipse cx="283" cy="218" rx="70" ry="21" fill="var(--login-deep)"/>
+                  <ellipse cx="283" cy="225" rx="61" ry="14" fill="var(--login-ink)"/>
+                  <ellipse cx="371.0" cy="218.0" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="354.19" cy="233.28" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="310.19" cy="242.73" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="255.81" cy="242.73" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="211.81" cy="233.28" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="195.0" cy="218.0" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="211.81" cy="202.72" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="255.81" cy="193.27" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="310.19" cy="193.27" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <ellipse cx="354.19" cy="202.72" rx="6.5" ry="3" fill="var(--login-deep)"/>
+                  <path fill="none" stroke="var(--login-mid)" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" d="M304 329L306 382"/>
+                  <ellipse cx="305" cy="339" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 339q6 5 12 0"/>
+                  <ellipse cx="305" cy="344" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 344q6 5 12 0"/>
+                  <ellipse cx="305" cy="349" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 349q6 5 12 0"/>
+                  <ellipse cx="305" cy="354" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 354q6 5 12 0"/>
+                  <ellipse cx="305" cy="359" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 359q6 5 12 0"/>
+                  <ellipse cx="305" cy="364" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 364q6 5 12 0"/>
+                  <ellipse cx="305" cy="369" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 369q6 5 12 0"/>
+                  <ellipse cx="305" cy="374" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 374q6 5 12 0"/>
+                  <ellipse cx="305" cy="379" rx="6" ry="3" fill="var(--login-pale)" opacity="0.9"/>
+                  <path fill="none" stroke="var(--login-ink)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M299 379q6 5 12 0"/>
+                  <path fill="none" stroke="var(--login-deep)" stroke-width="17" stroke-linecap="round" stroke-linejoin="round" d="M466 168C538 110 480 61 433 65C375 70 347 30 302 68"/>
+                  <path fill="none" stroke="var(--login-mid)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M466 163C533 110 480 56 432 62C375 67 347 26 302 65"/>
+                  <g transform="translate(306 328) rotate(45)">
+                    <rect x="-11" y="-221" width="22" height="187" rx="4" fill="url(#login-silver)"/>
+                    <rect x="-19" y="-121" width="38" height="53" rx="6" fill="url(#login-iron)"/>
+                    <rect x="-27" y="-234" width="54" height="125" rx="14" fill="url(#login-iron)"/>
+                    <rect x="-26" y="-215" width="52" height="9" fill="#ff8b27"/>
+                    <rect x="-26" y="-133" width="52" height="6" fill="#ffcc59"/>
+                    <rect x="-25" y="-196" width="49" height="4" rx="2" fill="var(--login-deep)"/>
+                    <rect x="-25" y="-186" width="49" height="4" rx="2" fill="var(--login-deep)"/>
+                    <rect x="-25" y="-176" width="49" height="4" rx="2" fill="var(--login-deep)"/>
+                    <rect x="-25" y="-166" width="49" height="4" rx="2" fill="var(--login-deep)"/>
+                    <rect x="-25" y="-156" width="49" height="4" rx="2" fill="var(--login-deep)"/>
+                    <rect x="-25" y="-146" width="49" height="4" rx="2" fill="var(--login-deep)"/>
+                    <rect x="-18" y="-74" width="36" height="47" rx="4" fill="url(#login-amber)"/>
+                    <rect x="-19" y="-73" width="38" height="8" rx="3" fill="url(#login-edge)"/>
+                    <rect x="-13" y="-28" width="26" height="9" rx="3" fill="var(--login-ink)"/>
+                    <path fill="none" stroke="var(--login-pale)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M0 -18V-4"/>
+                  </g>
+                  <path fill="none" stroke="var(--login-paper)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.45" d="M292 304C265 278 304 273 284 254S253 226 277 205M305 302q-16-16-3-31t-5-27"/>
+                  <g class="login-arc">
+                    <ellipse cx="306" cy="328" rx="95" ry="95" fill="url(#login-ice)"/>
+                  </g>
+                  <g class="login-spatter">
+                    <path fill="none" stroke="#ffcc59" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" d="M291.02 327.21 L286.03 326.95"/>
+                    <ellipse cx="275.04" cy="326.38" rx="1.6" ry="1.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" d="M275.74 317.58 L258.72 311.72"/>
+                    <ellipse cx="248.32" cy="308.14" rx="2.6" ry="2.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ffcc59" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" d="M269.59 295.21 L263.64 289.86"/>
+                    <ellipse cx="255.47" cy="282.5" rx="1.6" ry="1.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" d="M295.38 312.25 L283.63 294.84"/>
+                    <ellipse cx="277.48" cy="285.72" rx="2.6" ry="2.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ffcc59" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" d="M300.37 292.44 L298.65 281.58"/>
+                    <ellipse cx="296.93" cy="270.71" rx="1.6" ry="1.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" d="M321.5 277.32 L328.51 254.36"/>
+                    <ellipse cx="331.73" cy="243.85" rx="2.6" ry="2.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ffcc59" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" d="M329.0 328.4 L342.99 328.65"/>
+                    <ellipse cx="353.99" cy="328.84" rx="1.6" ry="1.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" d="M344.04 340.36 L369.72 348.7"/>
+                    <ellipse cx="380.18" cy="352.1" rx="2.6" ry="2.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ffcc59" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" d="M354.34 358.21 L368.76 367.21"/>
+                    <ellipse cx="378.08" cy="373.04" rx="1.6" ry="1.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" d="M323.36 348.68 L327.85 354.05"/>
+                    <ellipse cx="334.93" cy="362.47" rx="2.6" ry="2.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ffcc59" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" d="M318.86 370.08 L324.71 389.2"/>
+                    <ellipse cx="327.93" cy="399.72" rx="1.6" ry="1.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round" d="M271.01 377.97 L265.28 386.16"/>
+                    <ellipse cx="258.97" cy="395.17" rx="2.6" ry="2.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ffcc59" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" d="M280.61 345.78 L261.77 358.97"/>
+                    <ellipse cx="252.76" cy="365.28" rx="1.6" ry="1.6" fill="#ff8b27"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round" d="M259.86 341.23 L247.36 344.81"/>
+                    <ellipse cx="236.79" cy="347.85" rx="2.6" ry="2.6" fill="#ff8b27"/>
+                  </g>
+                  <g class="login-arc">
+                    <path fill="#edffff" d="M306 278L311 318 344 303 316 326 371 332 315 334 327 357 308 339 292 359 299 335 248 328 295 324 272 304 301 319Z"/>
+                    <ellipse cx="306" cy="328" rx="9" ry="9" fill="white"/>
+                  </g>
+                  <use href="#login-ring" transform="translate(100 411) scale(0.72)"/>
+                  <use href="#login-ring" transform="translate(100 396) scale(0.72)"/>
+                </g>
+                <g data-login-scene="radiography" display="none">
+                  <ellipse cx="295" cy="429" rx="213" ry="27" fill="var(--login-ink)" opacity="0.12"/>
+                  <ellipse cx="288" cy="435" rx="153.36" ry="16" fill="var(--login-deep)" opacity="0.12"/>
+                  <rect x="89" y="393" width="325" height="36" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M89 393l18 -9h325l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M414 393l18 -9v36l-18 9Z"/>
+                  <rect x="103" y="401" width="291" height="4" rx="2" fill="var(--login-mid)"/>
+                  <rect x="177" y="413" width="130" height="12" fill="var(--login-deep)"/>
+                  <path fill="#ffcc59" d="M178 425l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M194 425l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M210 425l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M226 425l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M242 425l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M258 425l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M274 425l8 -12h8l-8 12Z"/>
+                  <path fill="#ffcc59" d="M290 425l8 -12h8l-8 12Z"/>
+                  <rect x="103" y="427" width="47" height="10" rx="2" fill="var(--login-deep)"/>
+                  <rect x="353" y="427" width="47" height="10" rx="2" fill="var(--login-deep)"/>
+                  <rect x="106" y="115" width="44" height="274" rx="4" fill="url(#login-iron)"/>
+                  <rect x="117" y="135" width="12" height="231" fill="url(#login-silver)"/>
+                  <rect x="94" y="362" width="67" height="37" rx="3" fill="url(#login-barrel)"/>
+                  <rect x="94" y="108" width="182" height="32" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M94 108l18 -9h182l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M276 108l18 -9v32l-18 9Z"/>
+                  <ellipse cx="113" cy="125" rx="5" ry="5" fill="var(--login-deep)"/>
+                  <ellipse cx="113" cy="125" rx="4" ry="4" fill="var(--login-mid)"/>
+                  <ellipse cx="112" cy="124" rx="2.08" ry="2.08" fill="var(--login-pale)"/>
+                  <rect x="230" y="136" width="35" height="39" fill="url(#login-silver)"/>
+                  <rect x="189" y="142" width="118" height="21" rx="7" fill="var(--login-ink)"/>
+                  <path fill="none" stroke="var(--login-deep)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M126 109C116 43 219 71 233 111"/>
+                  <path fill="none" stroke="var(--login-mid)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M128 107C122 50 211 72 226 110"/>
+                  <rect x="187" y="157" width="122" height="65" rx="13" fill="url(#login-iron)"/>
+                  <rect x="194" y="166" width="108" height="47" rx="5" fill="url(#login-barrel)"/>
+                  <g transform="translate(248 188) scale(0.92)">
+                    <ellipse cx="0" cy="0" rx="20" ry="20" fill="#ffcb36"/>
+                    <ellipse cx="0" cy="0" rx="3.8" ry="3.8" fill="var(--login-deep)"/>
+                    <g transform="rotate(0)">
+                      <path fill="var(--login-deep)" d="M-8 -14A16 16 0 0 1 8 -14L3 -5A6 6 0 0 0 -3 -5Z"/>
+                    </g>
+                    <g transform="rotate(120)">
+                      <path fill="var(--login-deep)" d="M-8 -14A16 16 0 0 1 8 -14L3 -5A6 6 0 0 0 -3 -5Z"/>
+                    </g>
+                    <g transform="rotate(240)">
+                      <path fill="var(--login-deep)" d="M-8 -14A16 16 0 0 1 8 -14L3 -5A6 6 0 0 0 -3 -5Z"/>
+                    </g>
+                  </g>
+                  <rect x="180" y="164" width="11" height="49" rx="3" fill="url(#login-silver)"/>
+                  <rect x="173" y="172" width="26" height="31" rx="4" fill="url(#login-iron)"/>
+                  <rect x="306" y="164" width="11" height="49" rx="3" fill="url(#login-silver)"/>
+                  <rect x="299" y="172" width="26" height="31" rx="4" fill="url(#login-iron)"/>
+                  <path fill="var(--login-ink)" d="M219 218H277L264 245H232Z"/>
+                  <rect x="231" y="241" width="34" height="10" rx="2" fill="url(#login-edge)"/>
+                  <rect x="234" y="250" width="28" height="5" fill="#ff8b27"/>
+                  <path fill="var(--login-deep)" d="M152 366L259 343 371 364 260 390Z"/>
+                  <path fill="var(--login-ink)" d="M152 366L260 390 371 364V374L260 400 152 376Z"/>
+                  <path fill="#86f4ff" opacity="0.75" d="M170 366L259 347 350 365 260 385Z"/>
+                  <g transform="translate(247 347) scale(1.46)">
+                    <use href="#login-ring" transform="translate(0 -6) scale(1)"/>
+                    <use href="#login-ring" transform="translate(0 -18) scale(0.72)"/>
+                  </g>
+                  <g class="login-beam">
+                    <path fill="#86f4ff" opacity="0.28" d="M236 255L260 255 324 357Q248 389 172 357Z"/>
+                    <path fill="none" stroke="#86f4ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M236 255L172 357M260 255L324 357M248 255V366"/>
+                    <ellipse cx="248" cy="315" rx="81" ry="27" fill="url(#login-ice)" opacity="0.77"/>
+                    <ellipse cx="248" cy="254" rx="39" ry="14" fill="url(#login-ice)"/>
+                    <path fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M235 254h26"/>
+                  </g>
+                  <rect x="410" y="382" width="41" height="46" fill="url(#login-iron)"/>
+                  <rect x="371" y="422" width="108" height="10" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M371 422l18 -9h108l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M479 422l18 -9v10l-18 9Z"/>
+                  <rect x="344" y="221" width="166" height="171" rx="4" fill="var(--login-ink)"/>
+                  <path fill="var(--login-mid)" d="M344 221l18 -9h166l-18 9Z"/>
+                  <path fill="var(--login-deep)" d="M510 221l18 -9v171l-18 9Z"/>
+                  <rect x="350" y="227" width="154" height="144" rx="6" fill="#091f35"/>
+                  <rect x="357" y="234" width="140" height="130" rx="3" fill="#14344a"/>
+                  <path fill="none" stroke="#86f4ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.16" d="M365 237v124M360 239h135"/>
+                  <path fill="none" stroke="#86f4ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.16" d="M385 237v124M360 259h135"/>
+                  <path fill="none" stroke="#86f4ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.16" d="M405 237v124M360 279h135"/>
+                  <path fill="none" stroke="#86f4ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.16" d="M425 237v124M360 299h135"/>
+                  <path fill="none" stroke="#86f4ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.16" d="M445 237v124M360 319h135"/>
+                  <path fill="none" stroke="#86f4ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.16" d="M465 237v124M360 339h135"/>
+                  <path fill="none" stroke="#86f4ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.16" d="M485 237v124M360 359h135"/>
+                  <g class="login-film">
+                    <ellipse cx="427" cy="299" rx="65" ry="65" fill="url(#login-ice)" opacity="0.44"/>
+                    <ellipse cx="427" cy="299" rx="52" ry="52" fill="#94ecfb" opacity="0.8"/>
+                    <ellipse cx="427" cy="299" rx="48" ry="48" fill="#618da0"/>
+                    <ellipse cx="427" cy="299" rx="36" ry="36" fill="#86f4ff" opacity="0.66"/>
+                    <ellipse cx="427" cy="299" rx="29" ry="29" fill="#f3ffff"/>
+                    <ellipse cx="427" cy="299" rx="25" ry="25" fill="#143751"/>
+                    <ellipse cx="468.0" cy="299.0" rx="5" ry="5" fill="var(--login-pale)"/>
+                    <ellipse cx="468.0" cy="299.0" rx="4" ry="4" fill="#163348"/>
+                    <ellipse cx="455.99" cy="327.99" rx="5" ry="5" fill="var(--login-pale)"/>
+                    <ellipse cx="455.99" cy="327.99" rx="4" ry="4" fill="#163348"/>
+                    <ellipse cx="427.0" cy="340.0" rx="5" ry="5" fill="var(--login-pale)"/>
+                    <ellipse cx="427.0" cy="340.0" rx="4" ry="4" fill="#163348"/>
+                    <ellipse cx="398.01" cy="327.99" rx="5" ry="5" fill="var(--login-pale)"/>
+                    <ellipse cx="398.01" cy="327.99" rx="4" ry="4" fill="#163348"/>
+                    <ellipse cx="386.0" cy="299.0" rx="5" ry="5" fill="var(--login-pale)"/>
+                    <ellipse cx="386.0" cy="299.0" rx="4" ry="4" fill="#163348"/>
+                    <ellipse cx="398.01" cy="270.01" rx="5" ry="5" fill="var(--login-pale)"/>
+                    <ellipse cx="398.01" cy="270.01" rx="4" ry="4" fill="#163348"/>
+                    <ellipse cx="427.0" cy="258.0" rx="5" ry="5" fill="var(--login-pale)"/>
+                    <ellipse cx="427.0" cy="258.0" rx="4" ry="4" fill="#163348"/>
+                    <ellipse cx="455.99" cy="270.01" rx="5" ry="5" fill="var(--login-pale)"/>
+                    <ellipse cx="455.99" cy="270.01" rx="4" ry="4" fill="#163348"/>
+                    <path fill="none" stroke="#163348" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M387 316l7-1 -2 6 6 -4 2 5"/>
+                    <path fill="none" stroke="#ff8b27" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M380 327L391 318"/>
+                    <ellipse cx="392" cy="319" rx="11" ry="10" fill="#ff8b27" opacity="0.21"/>
+                    <path fill="none" stroke="#ffcc59" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M384 311h-3v6m20 9h3v-6m-20 6h-3v-6m20-9h3v6"/>
+                  </g>
+                  <path fill="none" stroke="#86f4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M363 252v-11h11m106 0h11v11m-128 96v9h11m106 0h11v-9"/>
+                  <ellipse cx="487" cy="382" rx="4" ry="4" fill="#86f4ff"/>
+                  <rect x="355" y="379" width="45" height="5" rx="2" fill="var(--login-mid)"/>
+                  <path class="login-scan" d="M365 299H489" opacity="0" stroke="#dcffff" stroke-width="2"/>
+                </g>
                 </svg>
             </div>
             <div class="login-brand"><svg aria-hidden="true" viewBox="0 0 48 48" fill="none"><path fill="currentColor" d="M22 1 43 12v13l-6-4v-6L22 7 8 15v17l14 8 8-5 5 4-13 8L2 36V12Z"/><path fill="currentColor" d="m13 19 10-5 12 7-7 12-10-1Z"/><path fill="#fa8935" d="m14 19 10-1 16 8-14-2Z M40 27Q30 39 40 40Q50 39 40 27"/></svg>مدیریت تولید قطعات ریخته‌گری</div>
@@ -1733,7 +2446,7 @@
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
     <script src="js/api.js?v=20261222-rt-unseal"></script>
 
-    <script src="js/auth.js?v=foundry-login-1"></script>
+    <script src="js/auth.js?v=20261224-scenes-1"></script>
 
     <script src="js/app.js?v=20261211-tracking-highlights"></script>
     <script src="js/dashboard.js?v=20261218-workspace-1"></script>

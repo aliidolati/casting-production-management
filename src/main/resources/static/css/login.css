@@ -238,6 +238,9 @@
     box-shadow: none;
 }
 
+/* Wait for the session check before revealing the chosen illustration. */
+.login-screen:not([data-active-scene]) .login-art { visibility: hidden; }
+
 @media (prefers-reduced-motion: no-preference) {
     #form-login { animation: login-enter .35s ease-out; }
     .login-glow { animation: login-flicker 1.8s ease-in-out infinite alternate; }
@@ -245,6 +248,31 @@
     .login-sparks circle { animation: login-spark 2s ease-out infinite; }
     .login-sparks circle:nth-child(even) { animation-delay: -.7s; }
     .login-sparks circle:nth-child(3n) { animation-delay: -1.4s; }
+
+    .login-spindle { animation: login-turn 2.4s linear infinite; }
+    .login-motion-arrows { animation: login-flicker 1.2s ease-in-out infinite alternate; }
+    .login-swarf {
+        transform-origin: 292px 270px;
+        animation: login-curl .9s ease-in-out infinite alternate;
+    }
+    .login-heat-waves { animation: login-rise 2.8s ease-in-out infinite; }
+
+    .login-specimen, .login-grip-upper, .login-grip-lower, .login-curve, .login-peak {
+        animation: login-stretch 5s ease-in-out infinite;
+    }
+    .login-specimen { transform-origin: 228px 260px; }
+    .login-grip-upper { animation-name: login-pull-up; }
+    .login-grip-lower { animation-name: login-pull-down; }
+    .login-curve { animation-name: login-plot; stroke-dasharray: 1; }
+    .login-peak { animation-name: login-mark; }
+
+    .login-arc { animation: login-flicker .85s ease-in-out infinite alternate; }
+    .login-spatter {
+        transform-origin: 306px 328px;
+        animation: login-scatter 1.45s ease-out infinite;
+    }
+    .login-beam, .login-film { animation: login-flicker 2s ease-in-out infinite alternate; }
+    .login-scan { animation: login-scan 4s ease-in-out infinite; }
 }
 
 @keyframes login-enter {
@@ -260,6 +288,56 @@
     from { opacity: 0; transform: translateY(10px); }
     30% { opacity: 1; }
     to { opacity: 0; transform: translate(4px, -15px); }
+}
+
+@keyframes login-turn {
+    to { transform: rotate(1turn); }
+}
+
+@keyframes login-curl {
+    to { transform: rotate(5deg); }
+}
+
+@keyframes login-rise {
+    from { opacity: 0; transform: translateY(6px); }
+    30%, 65% { opacity: 1; }
+    to { opacity: 0; transform: translateY(-10px); }
+}
+
+@keyframes login-stretch {
+    65%, 80% { transform: scale(.95, 1.065); }
+}
+
+@keyframes login-pull-up {
+    65%, 80% { transform: translateY(-4px); }
+}
+
+@keyframes login-pull-down {
+    65%, 80% { transform: translateY(4px); }
+}
+
+@keyframes login-plot {
+    0%, 100% { stroke-dashoffset: 1; opacity: 0; }
+    10% { opacity: 1; }
+    65%, 80% { stroke-dashoffset: 0; opacity: 1; }
+    95% { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes login-mark {
+    0%, 45%, 95%, 100% { opacity: 0; }
+    55%, 80% { opacity: 1; }
+}
+
+@keyframes login-scatter {
+    from { transform: scale(.7); opacity: 0; }
+    30% { opacity: 1; }
+    to { transform: scale(1.09); opacity: 0; }
+}
+
+@keyframes login-scan {
+    from { transform: translateY(-50px); opacity: 0; }
+    25%, 75% { opacity: .8; }
+    to { transform: translateY(50px); opacity: 0; }
 }
 
 @media (max-width: 940px) {

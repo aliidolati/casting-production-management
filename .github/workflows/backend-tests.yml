@@ -56,6 +56,14 @@ jobs:
           NODE_PATH="$PWD/target/browser-tools/node_modules" node src/test/js/tracking-archive.browser.cjs
           NODE_PATH="$PWD/target/browser-tools/node_modules" node src/test/js/heat-log-edit.browser.cjs
           NODE_PATH="$PWD/target/browser-tools/node_modules" node src/test/js/radiography-order.browser.cjs
+      - name: Login illustrations and theme smoke test
+        run: NODE_PATH="$PWD/target/browser-tools/node_modules" node src/test/js/login.browser.cjs
+      - name: Upload synthetic login screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: login-preview
+          path: target/login-preview/*.png
+          retention-days: 7
       - name: Mechanical similarity browser and synthetic preview
         run: NODE_PATH="$PWD/target/browser-tools/node_modules" node src/test/js/mechanical-similarity.browser.cjs
       - name: Upload synthetic mechanical similarity screenshots

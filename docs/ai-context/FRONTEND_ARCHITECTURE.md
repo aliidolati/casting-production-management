@@ -48,6 +48,8 @@ Reviewed: 2026-10-16. Root: `src/main/resources/static/`. Findings are from sour
 
 `index.html` is a Persian `lang="fa"`, `dir="rtl"` application shell with login, navigation, content sections, tables, and shared/nested modal containers. Spring serves it from the same application as the REST API. There is no frontend `package.json`, transpiler, bundler, component framework, or frontend test runner in the inspected tree.
 
+The decorative login SVG shares the active palette and background across six `data-login-scene` groups. On entering the login screen, `auth.js` picks a random group and remembers just its ID in `pm_last_login_scene` to avoid immediate repeats on reload or logout. A retry or theme change keeps the current scene. Motion in `css/login.css` is enabled only with `prefers-reduced-motion: no-preference`.
+
 Scripts are classic scripts sharing one browser global scope. They load in explicit order in [index.html](../../src/main/resources/static/index.html):
 
 1. `theme-definitions.js` and `theme-manager.js` in the head.
