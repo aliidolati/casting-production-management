@@ -310,6 +310,9 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
                 "$.versions[*].id");
         call(get("/api/radiography/workflows/" + wf + "/versions/" + versionIds.get(2) + "/document"), outsider)
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rowNum").value(piece.getPieceDefinition().getRowNum()))
+                .andExpect(jsonPath("$.reports[0].rowNum").value(piece.getPieceDefinition().getRowNum()))
+                .andExpect(jsonPath("$.reports[0].pieceNumber").value(piece.getPieceNumber()))
                 .andExpect(jsonPath("$.reports[0].lines[0].defects[0].reshootOk").value(true))
                 .andExpect(jsonPath("$.reports[0].lines[0].defects[0].positions[0].startCm").value("L4"))
                 .andExpect(jsonPath("$.reports[0].lines[0].defects[0].chainText").value("(L4) F.M → ریشوت → جوش → OK"))

@@ -481,7 +481,7 @@ public class RadiographyWorkflowService {
         return new DocumentResponse(
                 workflowId, version.getId(), version.getVersionNo(), version.getKind(), version.getContentHash(),
                 version.getCreatedAt(), version.getCreatedBy(), piece.getId(), piece.getPieceNumber(),
-                partLabel(piece), projectCode(piece),
+                partLabel(piece), projectCode(piece), piece.getPieceDefinition().getRowNum(),
                 objectMapper.readTree(version.getSnapshot()), approvals);
     }
 

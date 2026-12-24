@@ -101,3 +101,29 @@ test('only the signer sees removal actions for a sealed course and each footer',
     run('RadiographyReportState.piece.archivedAt="2026-01-01"');
     assert.equal(run("rtFooterButtons(false)"),'');
 });
+
+test('radiography header uses a single ordered piece reference and editable first page only', () => {
+    const run = fixture();
+    run(`Object.assign(RT_COMPANY, {name:"", logo:""});
+        var meta={projectCode:"P245", rowNum:12, pieceNumber:37, editable:true, partName:"not printed"};`);
+    const first = run('renderSheetHeader(meta,0)');
+    assert.match(first, /class="rt-piece-ref" dir="ltr">P245 12 37</);
+    assert.doesNotMatch(first, /نام قطعه|کد پروژه|شماره قطعه|not printed|readonly|disabled|<img/);
+    assert.match(first, /class="rt-company">\s*<\/div>/);
+    assert.equal(run('renderSheetHeader(meta,1)').match(/readonly/g).length,3);
+    assert.equal(run('renderSheetHeader({...meta,editable:false},0)').match(/disabled/g).length,3);
+    assert.match(run('renderSheetHeader({...meta, projectCode:"<x>",pieceNumber:null},0)'),/&lt;x&gt; 12 —/);
+    run(`Object.assign(RT_COMPANY, {name:"<company>", logo:"img/company-logo.png"})`);
+    const branded = run('renderSheetHeader(meta,1)');
+    assert.match(branded,/&lt;company&gt;/);
+    assert.ok(branded.includes('src="img/company-logo.png"'));
+    assert.doesNotMatch(branded, /<company>/);
+});
+
+test('live header uses the piece definition row before the first save', () => {
+    const run = fixture();
+    run(`var hasPermission=()=>false;
+        Object.assign(RadiographyReportState,{piece:{projectCode:'P245',rowNum:12,pieceNumber:37},
+            reports:[],selectedTemplateId:'template'});`);
+    assert.match(run('renderSheetHeader(currentReportMeta(),0)'),/>P245 12 37</);
+});

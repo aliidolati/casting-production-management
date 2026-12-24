@@ -384,6 +384,8 @@ public class RadiographyReportService {
                 report.getTemplate().getName(),
                 report.getPartName(),
                 report.getProjectCode(),
+                report.getPiece().getPieceDefinition().getRowNum(),
+                report.getPiece().getPieceNumber(),
                 report.getReportDate(),
                 report.getReportNumber(),
                 report.getRequestNumber(),

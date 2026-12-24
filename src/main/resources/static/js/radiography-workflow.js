@@ -503,9 +503,10 @@ function rwBuildDocumentPages(container, doc) {
         container.appendChild(block);
         const meta = {
             editable: false,
-            partName: report.partName || doc.partLabel || "",
+            // Older snapshots only have projectCode. Fall back to the document's current piece details.
+            rowNum: report.rowNum ?? doc.rowNum,
             projectCode: report.projectCode || doc.projectCode || "",
-            pieceNumber: String(doc.pieceNumber ?? ""),
+            pieceNumber: report.pieceNumber ?? doc.pieceNumber,
             date: report.reportDate ? isoToJalaliString(report.reportDate) : "",
             reportNumber: report.reportNumber || "",
             requestNumber: report.requestNumber || "",
