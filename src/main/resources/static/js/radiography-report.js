@@ -31,6 +31,13 @@ const RADIOGRAPHY_REPORT_STATUS_LABELS = {
 
 const RADIOGRAPHY_REFERENCE_STANDARD = "MIL-STD-2175A/ASTME155/MIL-STD-453C";
 
+// مشخصات شرکت در هدر تمام گزارش‌های رادیوگرافی و نسخه چاپی.
+// برای نمونه، نام شرکت را در name و مسیر img/company-logo.png را در logo قرار دهید.
+const RT_COMPANY = {
+    name: "",
+    logo: "",
+};
+
 /** ارتفاع ثابت هر ردیف گزارش */
 const RT_ROW_MM = 12;
 /** بازه‌ی فونت عیوب؛ با زیاد شدن عیوب به‌صورت خودکار از بیشینه به سمت کمینه کم می‌شود */
@@ -111,28 +118,34 @@ function renderSheetThead() {
         </thead>`;
 }
 
+function rtCompanyHeader({ name, logo }) {
+    return `<div class="rt-company">
+        ${logo ? `<img src="${escapeHtml(logo)}" alt="" />` : ""}
+        ${name ? `<strong dir="auto">${escapeHtml(name)}</strong>` : ""}
+    </div>`;
+}
+
 function renderSheetHeader(meta, pageIndex) {
     const first = pageIndex === 0;
+    const pieceRef = [meta.projectCode, meta.rowNum, meta.pieceNumber]
+        .map(value => String(value ?? "").trim() || "—").join(" ");
     // فقط صفحه‌ی اول قابل ویرایش است؛ صفحه‌های بعد آینه‌ی همان مقادیرند
     const state = meta.editable ? (first ? "" : "readonly") : "disabled";
     const field = (name, value, extra = "") =>
-        `<input type="text" data-field="${name}" maxlength="80" value="${escapeHtml(value || "")}" ${extra} ${state} />`;
+        `<input type="text" dir="ltr" data-field="${name}" maxlength="80" value="${escapeHtml(value || "")}" ${extra} ${state} />`;
 
     return `
-        <div class="rt-sheet-top">
-            <div class="rt-sheet-brand">
-                <div>
-                    <div><span>نام قطعه</span> <strong>${escapeHtml(meta.partName || "—")}</strong></div>
-                    <div><span>کد پروژه</span> <strong>${escapeHtml(meta.projectCode || "—")}</strong></div>
-                    <div><span>شماره قطعه</span> <strong>${escapeHtml(meta.pieceNumber || "—")}</strong></div>
-                </div>
-            </div>
-            <div class="rt-sheet-title">گزارش آزمایش رادیوگرافی</div>
+        <div class="rt-sheet-top" dir="rtl">
             <div class="rt-sheet-meta">
                 <label>تاریخ ${field("date", meta.date, first ? 'id="rt-report-date"' : "")}</label>
                 <label>شماره گزارش ${field("reportNumber", meta.reportNumber)}</label>
                 <label>شماره درخواست ${field("requestNumber", meta.requestNumber)}</label>
-                <div class="rt-fixed-standard"><span>استاندارد مرجع</span> <strong class="rt-en">${RADIOGRAPHY_REFERENCE_STANDARD}</strong></div>
+                <div class="rt-fixed-standard"><span>استاندارد مرجع</span> <strong class="rt-en" dir="ltr">${RADIOGRAPHY_REFERENCE_STANDARD}</strong></div>
+            </div>
+            <div class="rt-sheet-title">گزارش آزمایش رادیوگرافی</div>
+            <div class="rt-sheet-brand">
+                ${rtCompanyHeader(RT_COMPANY)}
+                <div class="rt-piece-ref" dir="ltr">${escapeHtml(pieceRef)}</div>
             </div>
         </div>`;
 }
@@ -354,6 +367,7 @@ function printRadiographyPages(container) {
             } else {
                 const text = document.createElement("span");
                 text.className = "rt-print-value";
+                if (src.dir) text.dir = src.dir;
                 text.textContent = src.value;
                 dst.replaceWith(text);
             }
@@ -561,7 +575,7 @@ function openRadiographyTemplateDesigner({ definitionId = null, template = null,
               }))
             : [blankDesignLine("C1")]; // کورس خالی پیش‌فرض
 
-    const nameInput = document.getElementById("input-edit-piece-name") || document.getElementById("input-piece-name");
+    const rowInput = document.getElementById(inDraft ? "input-row-num" : "input-edit-row-num");
     const defaultName = existingNames.some((n) => n.toLowerCase() === "گزارش اصلی") ? "" : "گزارش اصلی";
 
     RadiographyDesignerState = {
@@ -573,7 +587,7 @@ function openRadiographyTemplateDesigner({ definitionId = null, template = null,
         lines,
         meta: {
             editable: false,
-            partName: nameInput ? nameInput.value.trim() : "",
+            rowNum: rowInput?.value,
             projectCode: AppState.currentProjectCode || "",
             pieceNumber: "",
             date: "",
@@ -826,9 +840,9 @@ function currentReportMeta() {
     const piece = RadiographyReportState.piece;
     return {
         editable: canFillRadiographyReport(),
-        partName: report?.partName || piece?.pieceName || "",
+        rowNum: report?.rowNum ?? piece?.rowNum,
         projectCode: report?.projectCode || piece?.projectCode || "",
-        pieceNumber: String(piece?.pieceNumber ?? ""),
+        pieceNumber: report?.pieceNumber ?? piece?.pieceNumber,
         date: report?.reportDate ? isoToJalaliString(report.reportDate) : "",
         reportNumber: report?.reportNumber || "",
         requestNumber: report?.requestNumber || "",

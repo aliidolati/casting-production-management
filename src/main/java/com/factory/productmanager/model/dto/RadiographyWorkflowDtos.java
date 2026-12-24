@@ -156,6 +156,7 @@ public final class RadiographyWorkflowDtos {
             Integer pieceNumber,
             String partLabel,
             String projectCode,
+            Integer rowNum,
             JsonNode reports,
             List<DocumentApprovalResponse> approvals
     ) {

@@ -17,9 +17,60 @@ const { chromium } = require('playwright');
                 .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
                 .replaceAll("'", '&#39;');
         });
-        for (const script of ['radiography.js', 'radiography-stamps.js', 'radiography-report.js']) {
+        for (const script of ['radiography.js', 'radiography-stamps.js', 'radiography-report.js', 'radiography-workflow.js']) {
             await page.addScriptTag({ path: path.join(staticRoot, 'js', script) });
         }
+        // Exercise the same header on multiple pages, including the print copy and saved versions.
+        await page.evaluate(() => {
+            const fixture = document.getElementById('fixture');
+            const meta = {editable:true, projectCode:'P245', rowNum:12, pieceNumber:37, date:'1405/10/03'};
+            const lines = Array.from({length:25}, (_,i) => ({templateLineId:String(i),courseCode:'C'+i}));
+            Object.assign(RT_COMPANY, {name:'شرکت نمونه',logo:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle r="120" cx="150" cy="150"/></svg>'});
+            buildSheetPages(fixture, {lines, renderHeader:i=>renderSheetHeader(meta,i),
+                renderRow:(line,i)=>renderRadiographyReportLineRow(line,i,false)});
+            attachSheetMetaSync(fixture);
+            window.print = () => {};
+        });
+        assert.ok(await page.locator('.rt-page').count() > 1);
+        await page.locator('[data-field=reportNumber]').first().fill('RT-0528');
+        assert.equal(await page.locator('[data-field=reportNumber]').last().inputValue(),'RT-0528');
+        for (const media of ['screen','print']) {
+            if (media === 'print') {
+                await page.evaluate(() => printRadiographyPages(document.getElementById('fixture')));
+                await page.emulateMedia({media});
+            }
+            const root = media === 'print' ? '#rt-print-root' : '#fixture';
+            const valid = await page.locator(root+' .rt-sheet-top').evaluateAll(async headers => {
+                if (headers.length < 2) return false;
+                for (const h of headers) {
+                    const one = selector => h.querySelector(selector);
+                    const rect = selector => one(selector).getBoundingClientRect();
+                    const logo = one('.rt-company img');
+                    await logo.decode();
+                    if (!(rect('.rt-sheet-brand').x < rect('.rt-sheet-title').x &&
+                        rect('.rt-sheet-title').x < rect('.rt-sheet-meta').x &&
+                        Math.abs(rect('.rt-company').height/rect('.rt-sheet-brand').height - 0.75) < 0.01 &&
+                        rect('.rt-company img').bottom <= rect('.rt-piece-ref').top &&
+                        one('.rt-piece-ref').textContent === 'P245 12 37')) return false;
+                    const values = h.querySelectorAll('.rt-sheet-meta input, .rt-print-value, .rt-fixed-standard strong');
+                    if (values.length !== 4 || ![...values].every(v => getComputedStyle(v).textAlign === 'left' &&
+                        getComputedStyle(v).direction === 'ltr' && v.scrollWidth <= v.clientWidth+1)) return false;
+                    if ((values[1].value ?? values[1].textContent) !== 'RT-0528') return false;
+                }
+                return true;
+            });
+            assert.ok(valid, 'Header layout on '+media);
+        }
+        await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+        await page.emulateMedia({media:'screen'});
+        const refs = await page.evaluate(() => {
+            const fixture = document.getElementById('fixture');
+            Object.assign(RT_COMPANY, {name:'',logo:''});
+            rwBuildDocumentPages(fixture, {projectCode:'P245',rowNum:14,pieceNumber:39,
+                reports:[{rowNum:12,pieceNumber:37},{}]});
+            return [...fixture.querySelectorAll('.rt-piece-ref')].map(e=>e.textContent);
+        });
+        assert.deepEqual(refs,['P245 12 37','P245 14 39']);
         for (const width of [1440, 390]) {
             await page.setViewportSize({ width, height: 900 });
             for (const media of ['screen', 'print']) {

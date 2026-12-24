@@ -21,6 +21,8 @@ public class RadiographyReportResponse {
     private String templateName;
     private String partName;
     private String projectCode;
+    private Integer rowNum;
+    private Integer pieceNumber;
     private LocalDate reportDate;
     private String reportNumber;
     private String requestNumber;
