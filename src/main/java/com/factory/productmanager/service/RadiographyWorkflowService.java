@@ -474,7 +474,8 @@ public class RadiographyWorkflowService {
         }
         List<DocumentApprovalResponse> approvals = shown.stream().map(a -> new DocumentApprovalResponse(
                 a.getType(), a.getDecision(), a.getApproverName(), a.getApproverUsername(), a.getApproverRole(),
-                a.getApprovedAt(), signatureStorage.loadAsDataUrl(a.getSignaturePath(), a.getSignatureContentType())
+                a.getApprovedAt(), signatureStorage.loadAsDataUrl(a.getSignaturePath(), a.getSignatureContentType()),
+                signatureStorage.layout(a.getSignaturePath())
         )).toList();
 
         Piece piece = workflow.getPiece();
@@ -707,12 +708,12 @@ public class RadiographyWorkflowService {
      */
     private StoredApprovalSignature requireSignature(User actor) {
         if (actor.getSignaturePath() == null || actor.getSignaturePath().isBlank()) {
-            throw new IllegalArgumentException("برای تأیید، ابتدا تصویر امضای خود را در پروفایل ثبت کنید");
+            throw new IllegalArgumentException("برای تأیید، ابتدا تصویر مهر خود را در پروفایل ثبت کنید");
         }
         SignatureStorageService.StoredSignature copy =
                 signatureStorage.copyForApproval(actor.getSignaturePath(), actor.getSignatureContentType());
         if (copy == null) {
-            throw new IllegalArgumentException("فایل امضای پروفایل پیدا نشد؛ امضای خود را دوباره ثبت کنید");
+            throw new IllegalArgumentException("فایل مهر پروفایل پیدا نشد؛ مهر خود را دوباره ثبت کنید");
         }
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

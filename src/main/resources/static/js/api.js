@@ -607,9 +607,10 @@ const RadiographyWorkflowAPI = {
 
 const SignatureAPI = {
     get: () => apiRequest("/profile/signature"),
-    upload: (file) => {
+    upload: (file, layout) => {
         const formData = new FormData();
-        formData.append("file", file);
+        if (file) formData.append("file", file);
+        if (layout) formData.append("layout", new Blob([JSON.stringify(layout)], { type: "application/json" }));
         return apiUpload("/profile/signature", formData, "PUT");
     },
     remove: () => apiRequest("/profile/signature", "DELETE"),

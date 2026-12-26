@@ -139,7 +139,8 @@ public final class RadiographyWorkflowDtos {
             String approverUsername,
             String approverRole,
             LocalDateTime approvedAt,
-            String signatureDataUrl
+            String signatureDataUrl,
+            StampLayout layout
     ) {
     }
 
@@ -162,6 +163,6 @@ public final class RadiographyWorkflowDtos {
     ) {
     }
 
-    public record SignatureStatusResponse(boolean present, String dataUrl, LocalDateTime updatedAt) {
+    public record SignatureStatusResponse(boolean present, String dataUrl, LocalDateTime updatedAt, StampLayout layout) {
     }
 }

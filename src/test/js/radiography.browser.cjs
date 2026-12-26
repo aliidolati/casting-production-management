@@ -4,11 +4,11 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 (async () => {
-    const browser = await chromium.launch({ channel: 'chrome', headless: true });
+    const browser = await chromium.launch(process.env.CHROME_BIN ? {executablePath: process.env.CHROME_BIN} : {channel: 'chrome'});
     const output = path.resolve(__dirname, '../../../target/radiography-browser');
     fs.mkdirSync(output, { recursive: true });
     const errors = [];
-    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const context = await browser.newContext({ hasTouch: true, viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
     page.on('pageerror', error => errors.push(error.message));
     const expected = ['F.M.M', 'F.M.L', 'F.M', 'S.P', 'S.C', 'CR', 'G.H', 'G.P', 'VT', 'C.S', 'M.R', 'ماسه ریزی', 'ابعادی', 'OTHER'];
@@ -126,6 +126,99 @@ const { chromium } = require('playwright');
         assert.equal(report.lines[0].defects[0].reshootOk, false);
         assert.equal(report.lines[0].defects[0].secondDefect, null);
         assert.equal(report.lines[0].result, 'RS');
+        // Profile preview, multipart upload, touch-sized viewport and the actual print copy.
+        await page.evaluate(async () => { closeModal(); await openProfile(AuthState.user.id); });
+        await page.locator('[aria-controls="profile-signature-region"]').click();
+        const png = await page.evaluate(() => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 480;
+            canvas.height = 190;
+            const c = canvas.getContext('2d');
+            c.strokeStyle = c.fillStyle = '#184595';
+            c.lineWidth = 6;
+            c.strokeRect(6, 6, 468, 178);
+            c.strokeRect(16, 16, 448, 158);
+            c.textAlign = 'center';
+            c.font = 'bold 68px sans-serif';
+            c.fillText('QC  •  RT', 240, 95);
+            c.font = 'bold 38px sans-serif';
+            c.fillText('SAMPLE  01', 240, 148);
+            return canvas.toDataURL();
+        });
+        await page.locator('#rw-signature-file').setInputFiles({
+            name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from(png.split(',')[1], 'base64')
+        });
+        const editor = page.locator('.rw-editor');
+        const image = editor.locator('img');
+        await image.waitFor();
+        await editor.locator('select').selectOption({label:'کنترل کیفیت'});
+        await editor.locator('summary').click();
+        const area = editor.locator('.rw-stamp-sign');
+        await area.scrollIntoViewIfNeeded();
+        const touch = await context.newCDPSession(page);
+        const box = await area.boundingBox();
+        const point = dx => [{x:box.x + box.width / 2 + dx, y:box.y + box.height / 2}];
+        await touch.send('Input.dispatchTouchEvent', {type:'touchStart', touchPoints:point(0)});
+        await touch.send('Input.dispatchTouchEvent', {type:'touchMove', touchPoints:point(-20)});
+        await touch.send('Input.dispatchTouchEvent', {type:'touchEnd', touchPoints:[]});
+        assert.ok(Number(await editor.locator('[name=x]').inputValue()) < 0);
+        await editor.locator('[name=rotation]').fill('15');
+        await editor.locator('[name=scale]').fill('200');
+        await editor.locator('[name=x]').fill('100');
+        await editor.locator('[name=y]').fill('-100');
+        assert.ok(await image.evaluate(i => {
+            const a = i.getBoundingClientRect(), b = i.parentElement.getBoundingClientRect();
+            return a.left >= b.left - 0.1 && a.top >= b.top - 0.1 &&
+                a.right <= b.right + 0.1 && a.bottom <= b.bottom + 0.1;
+        }));
+        await editor.locator('[data-reset]').click();
+        assert.equal(await editor.locator('[name=x]').inputValue(), '0');
+        await editor.locator('[name=rotation]').fill('-8');
+        await editor.locator('[name=scale]').fill('180');
+        await editor.locator('[name=opacity]').fill('74');
+        assert.equal(await image.evaluate(i => i.style.opacity), '0.74');
+        assert.equal(await editor.locator('.rw-stamp-info').evaluate(i => getComputedStyle(i).opacity), '1');
+        assert.ok(await editor.evaluate(e => e.scrollWidth <= e.clientWidth + 1));
+        await editor.screenshot({path: path.join(output, 'stamp-mobile.png')});
+        await page.setViewportSize({width: 1440, height: 1000});
+        await area.scrollIntoViewIfNeeded();
+        const rect = await area.boundingBox();
+        await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        await page.mouse.down();
+        await page.mouse.move(rect.x + rect.width * 0.60, rect.y + rect.height / 2);
+        await page.mouse.up();
+        assert.ok(Number(await editor.locator('[name=x]').inputValue()) > 0);
+        const previewStyle = await image.getAttribute('style');
+        await page.locator('.rw-signature-card').screenshot({path: path.join(output, 'stamp-profile.png')});
+        await editor.locator('[data-save]').click();
+        await page.locator('#rw-signature-remove').waitFor();
+        const status = await page.evaluate(() => SignatureAPI.get());
+        assert.equal(status.dataUrl, png);
+        assert.equal(status.layout.rotation, -8);
+        await page.evaluate(async () => {
+            const saved = await SignatureAPI.get();
+            const sample = {signatureDataUrl:saved.dataUrl, layout:saved.layout, approverName:'آزمایشی', approvedAt:new Date().toISOString()};
+            const sheet = document.createElement('div');
+            document.body.append(sheet);
+            buildSheetPages(sheet, {lines:[], renderHeader:()=>'', renderRow:()=>'',
+                footerStamps:rwStampsMap(['INTERPRETER','MANAGER'].map(type => ({...sample,type})))});
+            window.print = () => {window.stampPrintReady = true;};
+            printRadiographyPages(sheet);
+            sheet.remove();
+        });
+        await page.waitForFunction(() => window.stampPrintReady);
+        await page.emulateMedia({media:'print'});
+        const footer = page.locator('#rt-print-root .rt-sign-row');
+        assert.equal(await footer.locator('img').count(), 2);
+        assert.doesNotMatch(await footer.innerText(), /APPROVED|تأیید شد/);
+        for (const copy of await footer.locator('img').all()) assert.equal(await copy.getAttribute('style'), previewStyle);
+        await footer.screenshot({path: path.join(output, 'stamp-print.png')});
+        await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+        await page.emulateMedia({media:'screen'});
+        await page.locator('#rw-signature-remove').click();
+        await page.locator('#task-confirm-ok').click();
+        await image.waitFor({state:'detached'});
+        assert.equal((await page.evaluate(() => SignatureAPI.get())).present, false);
         assert.deepEqual(errors, []);
         console.log('Radiography browser smoke passed: text points/ranges, reshoot before welding, desktop/mobile, persistence, print.');
     } finally {

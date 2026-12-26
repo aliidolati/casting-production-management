@@ -195,8 +195,8 @@ function rtBindStamps(pages) {
         const remove = button.dataset.remove === "true";
         const editable = !remove && canFillRadiographyReport();
         const dialog = rtStampDialog(button.textContent,
-            `<p>${editable ? "تغییرات فرم ذخیره می‌شود. " : ""}${remove ? "مهر و امضای شما از این کادر در گزارش جاری حذف شود؟" : "امضای پروفایل شما در کادر انتخاب‌شده این گزارش ثبت شود؟"}</p>
-            <button class="btn btn-primary" type="button" data-confirm>${remove ? "حذف مهر من" : "ثبت مهر و امضای من"}</button>`);
+            `<p>${editable ? "تغییرات فرم ذخیره می‌شود. " : ""}${remove ? "مهر شما از این کادر در گزارش جاری حذف شود؟" : "مهر پروفایل شما در کادر انتخاب‌شده این گزارش ثبت شود؟"}</p>
+            <button class="btn btn-primary" type="button" data-confirm>${remove ? "حذف مهر من" : "ثبت مهر من"}</button>`);
         dialog.querySelector("[data-confirm]").onclick = () => rtRunAction(dialog, async () => {
             if (remove) rtCheckSavedBeforeRemoval();
             const report = editable ? await saveReportQuietly() : currentReport();

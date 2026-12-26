@@ -150,30 +150,20 @@ function renderSheetHeader(meta, pageIndex) {
         </div>`;
 }
 
-/**
- * stamps: مهر تأییدشده‌ی داخل کادرهای امضا — { interpreter: html, manager: html }
- * مهر مفسر داخل کادر «مفسر» و مهر مدیر داخل کادر «کنترل کیفیت» می‌نشیند و جای خانه‌های خالی را می‌گیرد.
- */
+// The profile preview and the printed footer use exactly the same cell.
+function renderRadiographySignBlock(title, stamp) {
+    return `<div class="rt-sign-block${stamp ? " is-stamped" : ""}">
+        <div class="rt-sign-title">${escapeHtml(title)}</div>
+        ${stamp || `<div class="rt-sign-grid">
+            <span>نام</span><span>تاریخ</span><span>امضا</span><span>نتیجه</span>
+        </div>`}
+    </div>`;
+}
+
 function renderRadiographyStaticFooter(stamps = {}) {
     const stampByTitle = { "مفسر": stamps.interpreter, "کنترل کیفیت": stamps.manager };
     const signBlocks = ["کارفرما", "پیمانکار", "کنترل کیفیت", "مفسر", "مجری"]
-        .map((title) => {
-            const stamp = stampByTitle[title];
-            return `
-            <div class="rt-sign-block${stamp ? " is-stamped" : ""}">
-                <div class="rt-sign-title">${title}</div>
-                ${
-                    stamp ||
-                    `<div class="rt-sign-grid">
-                        <span>نام</span>
-                        <span>تاریخ</span>
-                        <span>امضا</span>
-                        <span>نتیجه</span>
-                    </div>`
-                }
-            </div>`;
-        })
-        .join("");
+        .map(title => renderRadiographySignBlock(title, stampByTitle[title])).join("");
 
     return `
         <div class="rt-sheet-footer">
@@ -241,6 +231,7 @@ function buildSheetPages(container, { lines, renderHeader, renderRow, footerStam
             </div>
             ${renderRadiographyStaticFooter(footerStamps)}`;
         container.appendChild(page);
+        rwMountStampImages(page);
         pageIndex += 1;
         return {
             page,
@@ -383,7 +374,13 @@ function printRadiographyPages(container) {
         root.remove();
     };
     window.addEventListener("afterprint", cleanup, { once: true });
-    setTimeout(() => window.print(), 50);
+    // A freshly opened report can still be decoding its images.
+    const images = [...root.querySelectorAll(".rw-stamp-sign img")];
+    Promise.allSettled(images.map(img => img.decode())).then(() => {
+        if (!root.isConnected) return;
+        images.forEach(img => rwPositionStamp(img));
+        requestAnimationFrame(() => { if (root.isConnected) window.print(); });
+    });
 }
 
 /* ===========================

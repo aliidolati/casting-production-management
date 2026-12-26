@@ -18,5 +18,5 @@ public final class RadiographyStampDtos {
     public record Course(State state, UUID userId, String name, String code, UUID taskId,
                          UUID interpreterId, LocalDateTime changedAt, String reason) {}
     public record Footer(RadiographyApprovalType type, UUID userId, String approverName,
-                         LocalDateTime approvedAt, String signatureDataUrl) {}
+                         LocalDateTime approvedAt, String signatureDataUrl, StampLayout layout) {}
 }
