@@ -63,7 +63,7 @@ public class MechanicalSimilarityService {
                     AND m.passport.status=com.factory.productmanager.model.entity.MeltPassportStatus.APPROVED
                     """,ids);
             var heats = batches("""
-                    SELECT h.piece.id,h.batch.batchCode,h.batch.treatmentDate,h.createdAt,h.treatmentStage
+                    SELECT h.piece.id,h.batch.batchCode,h.batch.treatmentDate,h.treatmentStage
                     FROM PieceHeatTreatment h WHERE h.piece.id IN :ids
                     """,ids);
             for (var a : chunk) {
@@ -72,7 +72,7 @@ public class MechanicalSimilarityService {
                         at,a[7].toString(),((Number)a[8]).longValue(),((Number)a[9]).doubleValue(),
                         ((Number)a[10]).doubleValue(),((Number)a[11]).doubleValue(),
                         a[12]==null?null:((Number)a[12]).doubleValue(),
-                        prior(melts.get(id),at),prior(heats.get(id),at)));
+                        priorMelts(melts.get(id),at),priorHeats(heats.get(id),at)));
             }
         }
         return new Result(total,total-rows.size(),List.copyOf(rows));
@@ -83,14 +83,19 @@ public class MechanicalSimilarityService {
             result.computeIfAbsent((UUID)a[0],k->new ArrayList<>()).add(a);
         return result;
     }
-    // Same-day records are only included if recorded/approved no later than the test.
-    // These are historical associations, not proof of the physical sequence or causality.
-    private static List<Batch> prior(List<Object[]> values,LocalDateTime test) {
+    // A piece may be added to its furnace batch after the test. Use the actual treatment day.
+    private static List<Batch> priorHeats(List<Object[]> values,LocalDateTime test) {
+        if(values==null || test==null) return List.of();
+        return values.stream().filter(a -> a[2]!=null && !((LocalDate)a[2]).isAfter(test.toLocalDate()))
+                .map(a -> new Batch((String)a[1],(LocalDate)a[2],(String)a[3]))
+                .distinct().sorted(Comparator.comparing(Batch::date).thenComparing(Batch::code)).toList();
+    }
+    private static List<Batch> priorMelts(List<Object[]> values,LocalDateTime test) {
         if(values==null || test==null) return List.of();
         return values.stream().filter(a -> a[2]!=null && a[3]!=null
                     && !((LocalDate)a[2]).isAfter(test.toLocalDate())
                     && !((LocalDateTime)a[3]).isAfter(test))
-                .map(a -> new Batch((String)a[1],(LocalDate)a[2],a.length>4?(String)a[4]:null))
+                .map(a -> new Batch((String)a[1],(LocalDate)a[2],null))
                 .distinct().sorted(Comparator.comparing(Batch::date).thenComparing(Batch::code)).toList();
     }
     private static void bind(jakarta.persistence.Query q,Basis basis,String project,String part,

@@ -14,6 +14,29 @@ class MechanicalSimilarityIntegrationTest extends TaskTestBase {
     @Autowired EntityManager em;
     private static final String PATH="/api/mechanical-similarity";
 
+    @Test void linksHeatByTreatmentDateEvenWhenEnteredAfterTheTest() throws Exception {
+        var d = new AgingAnalysisFixtureData(em, "SIM-LATE", "پوسته آزمایشی");
+        var day = LocalDate.of(2026, 9, 26);
+        var piece = d.piece(false);
+        d.test(piece, 1, day.atTime(10, 0), 200, false, null);
+        var late = d.operation(piece, day.minusDays(1), "مرحله اول", "1", null, FurnaceSize.ONE_METER, "LATE");
+        // The fixture records this at noon, after the 10:00 test.
+        d.operation(piece, day, "مرحله دوم", "1", null, FurnaceSize.ONE_METER, "SAME");
+        d.operation(piece, day.plusDays(1), "مرحله سوم", "1", null, FurnaceSize.ONE_METER, "NEXT");
+        d.finish();
+        em.createQuery("UPDATE PieceHeatTreatment h SET h.createdAt=:at WHERE h.id=:id")
+                .setParameter("at", day.plusDays(2).atTime(12, 0)).setParameter("id", late).executeUpdate();
+        em.clear();
+
+        call(get(PATH).param("project", "SIM-LATE"), admin)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rows[0].heat.length()").value(2))
+                .andExpect(jsonPath("$.rows[0].heat[0].date").value(day.minusDays(1).toString()))
+                .andExpect(jsonPath("$.rows[0].heat[0].stage").value("مرحله اول"))
+                .andExpect(jsonPath("$.rows[0].heat[1].date").value(day.toString()))
+                .andExpect(jsonPath("$.rows[0].heat[1].stage").value("مرحله دوم"));
+    }
+
     @Test void selectsOneTestPerPieceAndExcludesIncompleteMeasurements() throws Exception {
         var d=new AgingAnalysisFixtureData(em,"SIM-TEST","پوسته آزمایشی");
         var day=LocalDate.of(2026,9,26);
