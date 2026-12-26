@@ -94,6 +94,24 @@ History APIs retain their original recording-time order (newest history entries 
 
 Tracking search interprets digit-only `q` as exact piece number (including Persian/Arabic digits and leading zeros); other keywords and dedicated name/project filters keep partial matching. Search no longer resets the selected production stage. Pagination, summary aggregation and other filters use the same query scope.
 
+## Radiography analytics by casting month
+
+The new monthly, trend and row comparison views use the read-only dashboard route
+`GET /api/dashboard/radiography-castings?projectId=…&dateFrom=…&dateTo=…` with
+`VIEW_DASHBOARD`. The client requests one Jalali year plus the previous Esfand
+using inclusive ISO dates. The existing detailed report retains its entry-date filters.
+
+For each piece use the actual CASTING process date (current while casting,
+otherwise the saved CASTING stage date) or the active approved melt passport
+date if missing. Undated pieces cannot be attributed to a month. Count archived
+pieces and pieces with no completed RT in the denominator. The numerator uses
+only defects on lines of COMPLETED reports for the same piece, excluding VT
+and UNSPECIFIED. A late report updates the original casting month. Count a
+piece once per type and once overall across courses and templates. Repeats
+identify a linked second defect of the same type after repair. Status and type
+filters never shrink the denominator. No casting means no rate. A completed
+report without an eligible defect and no completed report are separate states.
+
 ## Radiography reports and defects
 
 Authority: `RadiographyReportService`, `RadiographyDefectService`, `RadiographyDefectMapper`, and the related frontend scripts.

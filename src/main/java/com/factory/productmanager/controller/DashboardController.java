@@ -4,6 +4,7 @@ import com.factory.productmanager.model.dto.DashboardAlertsResponse;
 import com.factory.productmanager.model.dto.DashboardOverviewResponse;
 import com.factory.productmanager.model.dto.DashboardStatsResponse;
 import com.factory.productmanager.model.dto.NeedsWeldingAlertItem;
+import com.factory.productmanager.model.dto.RadiographyCastingPiece;
 import com.factory.productmanager.model.dto.RadiographyDefectReportResponse;
 import com.factory.productmanager.model.dto.StageOccupancyReportResponse;
 import com.factory.productmanager.model.dto.TensileQualityReportResponse;
@@ -62,6 +63,15 @@ public class DashboardController {
                 stuckThresholdDays,
                 subStageThresholdDays
         ));
+    }
+
+    @GetMapping("/radiography-castings")
+    public List<RadiographyCastingPiece> radiographyCastings(
+            @RequestParam UUID projectId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo
+    ) {
+        return dashboardService.radiographyCastings(projectId, dateFrom, dateTo);
     }
 
     @GetMapping("/radiography-defect-report")

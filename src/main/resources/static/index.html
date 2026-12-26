@@ -27,6 +27,7 @@
     <script src="js/theme-definitions.js?v=20261102-integrated"></script>
     <script src="js/theme-manager.js?v=20261102-integrated"></script>
     <link rel="stylesheet" href="css/foundry-workspace.css?v=20261218-workspace-2">
+    <link rel="stylesheet" href="css/rt-analytics.css?v=1">
 </head>
 <body>
 
@@ -1233,6 +1234,14 @@
             </div>
 
             <div class="dashboard-tab-panel" id="dashboard-tab-defect-report" role="tabpanel" aria-labelledby="dashboard-tab-btn-defect-report" hidden>
+                <nav id="rt-tabs" aria-label="گزارش عیوب رادیوگرافی">
+                    <button type="button" data-view="detail" aria-pressed="true">گزارش تفصیلی</button>
+                    <button type="button" data-view="month" aria-pressed="false">تحلیل ماهانه</button>
+                    <button type="button" data-view="trend" aria-pressed="false">روند سالانه</button>
+                    <button type="button" data-view="compare" aria-pressed="false">مقایسه ردیف‌ها</button>
+                </nav>
+                <section id="rt-analytics" hidden aria-label="تحلیل عیوب رادیوگرافی"></section>
+                <div id="rt-detail">
                 <div class="section-header dashboard-panel-header">
                     <h3 class="dashboard-panel-title">گزارش عیوب رادیوگرافی</h3>
                     <div class="section-header-actions">
@@ -1321,6 +1330,7 @@
                             <tr class="empty-row"><td colspan="9">برای مشاهده گزارش، یک پروژه انتخاب کنید و «اجرای گزارش» را بزنید</td></tr>
                         </tbody>
                     </table>
+                </div>
                 </div>
             </div>
 
@@ -2444,7 +2454,7 @@
 
     <script src="js/jalali.js?v=20261102-integrated"></script>
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
-    <script src="js/api.js?v=20261222-rt-unseal"></script>
+    <script src="js/api.js?v=20261224-cast-rt"></script>
 
     <script src="js/auth.js?v=20261224-scenes-1"></script>
 
@@ -2455,6 +2465,8 @@
     <script src="js/projects.js?v=20261128-production-line-changes"></script>
     <script src="js/pieces.js?v=20261108-unified-correction"></script>
     <script src="js/radiography.js?v=20261222-rt-unseal"></script>
+    <script src="js/rt-statistics.js?v=1"></script>
+    <script src="js/rt-analytics.js?v=1"></script>
     <script src="js/radiography-stamps.js?v=20261222-rt-unseal"></script>
     <script src="js/radiography-report.js?v=20261224-rt-header"></script>
     <script src="js/heat-treatment.js?v=20261102-integrated"></script>
