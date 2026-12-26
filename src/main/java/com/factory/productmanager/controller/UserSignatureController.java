@@ -2,6 +2,8 @@ package com.factory.productmanager.controller;
 
 import com.factory.productmanager.model.dto.RadiographyWorkflowDtos.SignatureStatusResponse;
 import com.factory.productmanager.service.UserSignatureService;
+import com.factory.productmanager.model.dto.StampLayout;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -23,8 +25,11 @@ public class UserSignatureController {
     }
 
     @PutMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public SignatureStatusResponse upload(@RequestParam("file") MultipartFile file, Authentication authentication) {
-        return signatureService.upload(authentication.getName(), file);
+    public SignatureStatusResponse upload(
+            @RequestParam(value = "file", required = false) MultipartFile file,
+            @Valid @RequestPart(value = "layout", required = false) StampLayout layout,
+            Authentication authentication) {
+        return signatureService.upload(authentication.getName(), file, layout);
     }
 
     @DeleteMapping

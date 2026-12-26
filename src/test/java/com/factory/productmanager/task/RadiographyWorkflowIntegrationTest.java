@@ -92,6 +92,37 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
                 .andExpect(jsonPath("$.present").value(true));
     }
 
+    private ResultActions adjustStamp(User as, int scale, boolean includeImage) throws Exception {
+        var request = multipart(HttpMethod.PUT, "/api/profile/signature");
+        if (includeImage) request.file(new MockMultipartFile("file", "stamp.png", "image/png", PNG));
+        var settings = """
+                {"scale":%d,"opacity":67,"rotation":-8,"x":90,"y":-80}
+                """.formatted(scale);
+        return mvc.perform(request.file(new MockMultipartFile("layout", "blob", "application/json",
+                        settings.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .header("Authorization", "Bearer " + token(as)));
+    }
+
+    @Test
+    void stampLayoutIsValidatedAndKeepsTheOriginalImage() throws Exception {
+        adjustStamp(interpreter, 120, false).andExpect(status().isBadRequest());
+        adjustStamp(interpreter, 145, true).andExpect(status().isOk())
+                .andExpect(jsonPath("$.layout.scale").value(145));
+        adjustStamp(interpreter, 201, false).andExpect(status().isBadRequest());
+        call(get("/api/profile/signature"), interpreter).andExpect(jsonPath("$.layout.scale").value(145));
+        adjustStamp(interpreter, 175, false).andExpect(status().isOk());
+        call(get("/api/profile/signature"), interpreter)
+                .andExpect(jsonPath("$.layout.scale").value(175))
+                .andExpect(jsonPath("$.layout.opacity").value(67))
+                .andExpect(jsonPath("$.layout.rotation").value(-8))
+                .andExpect(jsonPath("$.layout.x").value(90))
+                .andExpect(jsonPath("$.layout.y").value(-80))
+                .andExpect(jsonPath("$.dataUrl").value("data:image/png;base64," + Base64.getEncoder().encodeToString(PNG)));
+        call(delete("/api/profile/signature"), interpreter).andExpect(status().isNoContent());
+        call(get("/api/profile/signature"), interpreter).andExpect(jsonPath("$.present").value(false))
+                .andExpect(jsonPath("$.layout.rotation").value(0));
+    }
+
     private ResultActions act(String url, User as, Object body) throws Exception {
         return call(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(url), as, body);
     }
@@ -120,14 +151,17 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
         String id = JsonPath.read(saved, "$.id");
         String line = url + "/lines/" + JsonPath.<String>read(saved, "$.lines[0].id");
         uploadSignature(reviewer);
-        uploadSignature(interpreter);
+        adjustStamp(interpreter, 170, true).andExpect(status().isOk());
         act(url + "/reports/" + id + "/MANAGER", reviewer, Map.of()).andExpect(status().isNoContent());
         act(url + "/reports/" + id + "/INTERPRETER", interpreter, Map.of()).andExpect(status().isNoContent());
+        adjustStamp(interpreter, 90, false).andExpect(status().isOk());
         act(line, interpreter, Map.of("action","APPROVE","revision",0)).andExpect(status().isNoContent());
         pieceRepository.flush();
         String edited = saveReport(interpreter, "RS").andExpect(jsonPath("$.lines[0].courseReview.code").value("AD"))
                 .andExpect(jsonPath("$.qualityStamp.userId").value(reviewer.getId().toString()))
                 .andExpect(jsonPath("$.interpreterStamp.userId").value(interpreter.getId().toString()))
+                .andExpect(jsonPath("$.interpreterStamp.layout.scale").value(170))
+                .andExpect(jsonPath("$.qualityStamp.layout.opacity").value(100))
                 .andReturn().getResponse().getContentAsString();
         int rev = JsonPath.read(edited, "$.lines[0].reviewRevision");
         act(line, interpreter, Map.of("action","ASSIGN","userId",otherInterpreter.getId(),"revision",rev))
@@ -244,7 +278,7 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
         // بدون امضا در پروفایل، تأیید ممکن نیست
         act("/api/radiography/workflows/" + wf + "/interpreter-approve", interpreter, Map.of("confirmed", true))
                 .andExpect(status().isBadRequest());
-        uploadSignature(interpreter);
+        adjustStamp(interpreter, 120, true).andExpect(status().isOk());
 
         // بدون تأیید صریح کاربر هم ثبت نمی‌شود
         act("/api/radiography/workflows/" + wf + "/interpreter-approve", interpreter, Map.of("confirmed", false))
@@ -258,6 +292,7 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
                 .andExpect(jsonPath("$.interpreterApproval.hasSignature").value(true))
                 .andReturn().getResponse().getContentAsString();
         String managerTaskId = JsonPath.read(afterInterpreter, "$.managerTaskId");
+        call(delete("/api/profile/signature"), interpreter).andExpect(status().isNoContent());
 
         assertThat(task(interpreterTask.getId().toString()).getStatus()).isEqualTo(TaskStatus.COMPLETED);
         Task managerTask = task(managerTaskId);
@@ -319,6 +354,9 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
                 .andExpect(jsonPath("$.approvals.length()").value(2))
                 .andExpect(jsonPath("$.approvals[0].type").value("INTERPRETER"))
                 .andExpect(jsonPath("$.approvals[1].type").value("MANAGER"))
+                .andExpect(jsonPath("$.approvals[0].layout.scale").value(120))
+                .andExpect(jsonPath("$.approvals[0].layout.rotation").value(-8))
+                .andExpect(jsonPath("$.approvals[1].layout.opacity").value(100))
                 .andExpect(jsonPath("$.approvals[0].signatureDataUrl").value(org.hamcrest.Matchers.startsWith("data:image/png;base64,")))
                 .andExpect(jsonPath("$.reports[0].lines[0].result").value("RS"));
         // نسخه‌ی میانی فقط برای دست‌اندرکاران

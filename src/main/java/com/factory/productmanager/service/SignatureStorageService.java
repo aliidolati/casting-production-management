@@ -1,5 +1,7 @@
 package com.factory.productmanager.service;
 
+import com.factory.productmanager.model.dto.StampLayout;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -8,12 +10,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.util.Base64;
 import java.util.UUID;
 
 /**
- * ذخیره‌ی تصویر امضای کاربر و کپی تغییرناپذیر آن برای هر تأیید رادیوگرافی.
+ * ذخیره‌ی تصویر مهر کاربر و کپی تغییرناپذیر آن برای هر تأیید رادیوگرافی.
  *
  * <ul>
  *   <li>نوع فایل از روی «بایت‌های ابتدایی» تشخیص داده می‌شود (نه نام فایل یا Content-Type کلاینت)
@@ -28,8 +29,10 @@ public class SignatureStorageService {
     static final long MAX_BYTES = 512L * 1024;
 
     private final Path uploadRoot;
+    private final ObjectMapper json;
 
-    public SignatureStorageService(@Value("${app.upload.dir:./uploads}") String uploadDir) throws IOException {
+    public SignatureStorageService(@Value("${app.upload.dir:./uploads}") String uploadDir, ObjectMapper json) throws IOException {
+        this.json = json;
         this.uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
         Files.createDirectories(uploadRoot.resolve("signatures"));
     }
@@ -38,42 +41,72 @@ public class SignatureStorageService {
     }
 
     /** امضای پروفایل کاربر را اعتبارسنجی و با نام جدید ذخیره می‌کند (فایل قبلی را فراخواننده پاک می‌کند) */
-    public StoredSignature storeProfileSignature(UUID userId, MultipartFile file) {
+    public StoredSignature storeProfileSignature(UUID userId, MultipartFile file, StampLayout layout) {
         if (file == null || file.isEmpty()) {
-            throw new IllegalArgumentException("فایل امضا ارسال نشده است");
+            throw new IllegalArgumentException("فایل مهر ارسال نشده است");
         }
         if (file.getSize() > MAX_BYTES) {
-            throw new IllegalArgumentException("حجم تصویر امضا نباید بیشتر از ۵۱۲ کیلوبایت باشد");
+            throw new IllegalArgumentException("حجم تصویر مهر نباید بیشتر از ۵۱۲ کیلوبایت باشد");
         }
         byte[] bytes;
         try {
             bytes = file.getBytes();
         } catch (IOException e) {
-            throw new IllegalStateException("خواندن فایل امضا با خطا مواجه شد", e);
+            throw new IllegalStateException("خواندن فایل مهر با خطا مواجه شد", e);
         }
         String contentType = sniff(bytes);
         if (contentType == null) {
-            throw new IllegalArgumentException("فقط تصویر PNG یا JPEG برای امضا مجاز است");
+            throw new IllegalArgumentException("فقط تصویر PNG یا JPEG برای مهر مجاز است");
         }
-        String relativePath = "signatures/profile-" + userId + "-" + UUID.randomUUID() + extensionFor(contentType);
-        write(relativePath, bytes);
-        return new StoredSignature(relativePath, contentType);
+        return store("profile-" + userId, contentType, layout, path -> Files.write(path, bytes));
     }
 
-    /** کپی مستقل امضا برای یک تأیید؛ اگر فایل مبدأ نباشد null برمی‌گرداند */
+    /** Settings belong to this immutable file, never to a user-wide mutable filename. */
+    public StampLayout layout(String relativePath) {
+        Path image = resolve(relativePath);
+        if (image == null || !Files.isRegularFile(layoutPath(image))) return StampLayout.DEFAULT;
+        try {
+            return json.readValue(Files.readAllBytes(layoutPath(image)), StampLayout.class);
+        } catch (IOException e) {
+            throw new IllegalStateException("خواندن تنظیمات مهر ممکن نیست", e);
+        }
+    }
+
+    private Path layoutPath(Path image) {
+        return image.resolveSibling(image.getFileName() + ".json");
+    }
+
     public StoredSignature copyForApproval(String sourceRelativePath, String contentType) {
         Path source = resolve(sourceRelativePath);
+        if (source == null || !Files.isRegularFile(source)) return null;
+        return store("approval", contentType, layout(sourceRelativePath),
+                path -> Files.copy(source, path));
+    }
+
+    public StoredSignature restyle(UUID userId, String previous, String contentType, StampLayout layout) {
+        Path source = resolve(previous);
         if (source == null || !Files.isRegularFile(source)) {
-            return null;
+            throw new IllegalArgumentException("ابتدا تصویر مهر را انتخاب کنید");
         }
-        String relativePath = "signatures/approval-" + UUID.randomUUID() + extensionFor(contentType);
-        Path target = resolve(relativePath);
+        return store("profile-" + userId, contentType, layout, path -> Files.copy(source, path));
+    }
+
+    @FunctionalInterface
+    private interface ImageWriter {
+        void write(Path path) throws IOException;
+    }
+
+    private StoredSignature store(String prefix, String type, StampLayout layout, ImageWriter writer) {
+        String relativePath = "signatures/" + prefix + "-" + UUID.randomUUID() + extensionFor(type);
+        Path image = resolve(relativePath);
         try {
-            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new IllegalStateException("کپی امضا برای تأیید با خطا مواجه شد", e);
+            writer.write(image);
+            Files.write(layoutPath(image), json.writeValueAsBytes(layout));
+            return new StoredSignature(relativePath, type);
+        } catch (IOException | RuntimeException e) {
+            deleteIfExists(relativePath);
+            throw new IllegalStateException("ذخیرهٔ مهر با خطا مواجه شد", e);
         }
-        return new StoredSignature(relativePath, contentType);
     }
 
     /** تصویر به‌صورت data URL (برای نمایش و چاپ بدون نیاز به هدر احراز هویت)؛ در نبود فایل null */
@@ -102,6 +135,7 @@ public class SignatureStorageService {
         }
         try {
             Files.deleteIfExists(target);
+            Files.deleteIfExists(layoutPath(target));
         } catch (IOException ignored) {
             // حذف فایل نباید کل عملیات دیتابیس را متوقف کند
         }
@@ -115,18 +149,6 @@ public class SignatureStorageService {
         }
         Path target = uploadRoot.resolve(relativePath).normalize();
         return target.startsWith(uploadRoot) ? target : null;
-    }
-
-    private void write(String relativePath, byte[] bytes) {
-        Path target = resolve(relativePath);
-        if (target == null) {
-            throw new IllegalStateException("مسیر ذخیره‌سازی نامعتبر است");
-        }
-        try {
-            Files.write(target, bytes);
-        } catch (IOException e) {
-            throw new IllegalStateException("ذخیره‌ی امضا با خطا مواجه شد", e);
-        }
     }
 
     /** PNG یا JPEG بر اساس magic bytes؛ در غیر این صورت null */

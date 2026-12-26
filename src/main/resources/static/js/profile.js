@@ -69,6 +69,7 @@ function renderProfile(p) {
     const root = document.getElementById("profile-root");
     const stats = p.stats;
     const isSelf = AuthState.user && AuthState.user.id === p.id;
+    const canEditStamp = isSelf && rwNeedsSignature();
     const canSeePerformance = isSelf || hasPermission("EDIT_PERFORMANCE_SCORES");
 
     const statCard = (value, label, { alert = false, note = "" } = {}) => `
@@ -127,9 +128,9 @@ function renderProfile(p) {
         ${isSelf || canSeePerformance ? `<div class="profile-views" role="group" aria-label="بخش‌های پروفایل">
             <button type="button" class="btn btn-secondary" aria-controls="profile-task-card" aria-pressed="true"><i class="fi fi-rr-clipboard-list" aria-hidden="true"></i> وظایف</button>
             ${canSeePerformance ? '<button type="button" class="btn btn-secondary" aria-controls="profile-performance" aria-pressed="false">ارزیابی عملکرد</button>' : ""}
-            ${isSelf ? '<button type="button" class="btn btn-secondary" aria-controls="profile-signature-region" aria-pressed="false">امضا</button>' : ""}
+            ${canEditStamp ? '<button type="button" class="btn btn-secondary" aria-controls="profile-signature-region" aria-pressed="false"><i class="fi fi-rr-list-check" aria-hidden="true"></i> مهر تأیید گزارش</button>' : ""}
         </div>` : ""}
-        ${isSelf ? `<div id="profile-signature-region" hidden></div>` : ""}
+        ${canEditStamp ? `<div id="profile-signature-region" hidden></div>` : ""}
 
         ${canSeePerformance ? `<section hidden id="profile-performance" class="task-card" aria-label="ارزیابی عملکرد" aria-live="polite"></section>` : ""}
 
@@ -164,7 +165,7 @@ function renderProfile(p) {
     );
     document.getElementById("btn-profile-edit")?.addEventListener("click", () => openProfileEditModal(p));
     if (typeof rtProfileStamp === "function") rtProfileStamp(p.id);
-    if (isSelf && typeof renderProfileSignatureCard === "function") renderProfileSignatureCard();
+    if (canEditStamp) renderProfileSignatureCard(p);
     if (canSeePerformance && typeof mountPerformance === "function") mountPerformance(p.id);
 }
 

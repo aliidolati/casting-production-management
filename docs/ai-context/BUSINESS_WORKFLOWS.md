@@ -159,6 +159,11 @@ Any open workflow can also be cancelled by a reviewer with a reason; cancellatio
 7. Rejection requires a reason, records the rejection, sets reinterpretation-required, increments round, completes the manager task and reopens the interpreter task. The piece stays in interpretation; prior approvals/versions remain.
 8. Versions contain serialized report DTOs with SHA-256 hashes; approval identity/role and signature files are copied. Updating a user's profile signature does not alter earlier approval copies. Document endpoints assemble stored report data and approval signatures for display/printing. Original/interpreter versions require reviewer/interpreter visibility; final manager versions are available to any authenticated user through the document endpoint.
 
+**Personal report stamp (2026-12-26).** The profile, report footer and workflow print view use one stamp image per signer. The existing multipart PUT on `/api/profile/signature` accepts a PNG or JPEG up to 512 KiB and an optional JSON part named `layout`. Sending just the layout reuses the saved image. Scale ranges from 50 to 200, opacity from 10 to 100 and rotation from −15 to 15 degrees. Both offsets range from −100 to 100 and use the free space after rotation. The profile preview and printed cells share the same 35 × 12 mm image area. Name and date stay fully opaque. Approval times remain in the workflow.
+
+Back up the entire `signatures/` directory, including each image’s adjacent `.json` layout. Profile updates create a new pair and retire the previous pair after commit. Formal approvals keep independent copies and live report stamps contain the original image and layout in the footer JSON. Older stamps without a layout use centered defaults. Existing stored reports and two-letter course seals need no migration.
+
+
 **Limits:** workflows are opt-in through assignment. Without an open workflow, ordinary interpretation-to-VT movement is still allowed by production policy. There is no enforced two-person separation. The workflow row is locked during decisions, but report-edit gate reads are not locked. After closure the gate finds no open workflow and permits authorized live report changes; only stored versions preserve the previously approved representation. These are current behaviors, not guarantees of immutable live inspection data.
 
 ## Welding station and map

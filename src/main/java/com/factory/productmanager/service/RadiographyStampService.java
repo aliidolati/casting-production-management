@@ -123,10 +123,11 @@ public class RadiographyStampService {
         Footer existing = footer(interpreter ? report.getInterpreterStamp() : report.getQualityStamp());
         if (existing != null && !existing.userId().equals(u.getId()))
             throw new ForbiddenOperationException("فقط صاحب مهر می‌تواند آن را تغییر دهد");
+        var layout = signatures.layout(u.getSignaturePath());
         String image = signatures.loadAsDataUrl(u.getSignaturePath(), u.getSignatureContentType());
-        if (image == null) throw new IllegalStateException("ابتدا امضای خود را در پروفایل ثبت کنید");
+        if (image == null) throw new IllegalStateException("ابتدا مهر خود را در پروفایل ثبت کنید");
         // Keep the actual signature as it was at signing time, including in printed draft copies.
-        String stamp = json.writeValueAsString(new Footer(type, u.getId(), name(u), LocalDateTime.now(clock), image));
+        String stamp = json.writeValueAsString(new Footer(type, u.getId(), name(u), LocalDateTime.now(clock), image, layout));
         if (interpreter) report.setInterpreterStamp(stamp);
         else report.setQualityStamp(stamp);
     }
