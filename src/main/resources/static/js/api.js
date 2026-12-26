@@ -393,6 +393,8 @@ const RadiographyReportAPI = {
    =========================== */
 
 const DashboardAPI = {
+    getRadiographyCastings: (projectId, dateFrom, dateTo) =>
+        apiRequest(`/dashboard/radiography-castings?${new URLSearchParams({ projectId, dateFrom, dateTo })}`),
     getStats: () => apiRequest("/dashboard/stats"),
     getAlerts: (stuckThresholdDays) => apiRequest(`/dashboard/alerts?stuckThresholdDays=${stuckThresholdDays}`),
     getOverview: ({ projectId, dateFrom, dateTo, stuckThresholdDays, subStageThresholdDays } = {}) => {

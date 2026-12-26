@@ -7,6 +7,7 @@ import com.factory.productmanager.model.dto.DashboardOverviewResponse;
 import com.factory.productmanager.model.dto.DashboardStatsResponse;
 import com.factory.productmanager.model.dto.NeedsWeldingAlertItem;
 import com.factory.productmanager.model.dto.RadiographyDefectReportPieceItem;
+import com.factory.productmanager.model.dto.RadiographyCastingPiece;
 import com.factory.productmanager.model.dto.RadiographyDefectReportResponse;
 import com.factory.productmanager.model.dto.RadiographyDefectReportRow;
 import com.factory.productmanager.model.dto.RadiographyFreeTextDefectDetail;
@@ -18,6 +19,7 @@ import com.factory.productmanager.model.dto.SubStageOverdueAlertItem;
 import com.factory.productmanager.model.dto.WeldingHistoryRow;
 import com.factory.productmanager.model.entity.DefectStatus;
 import com.factory.productmanager.model.entity.DefectTypes;
+import com.factory.productmanager.model.entity.MeltPassportStatus;
 import com.factory.productmanager.model.entity.HeatTreatmentSubStage;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceDefinition;
@@ -929,6 +931,37 @@ public class DashboardService {
             return null;
         }
         return historyAsc.get(lastIndex + 1).getChangedAt();
+    }
+
+    public List<RadiographyCastingPiece> radiographyCastings(UUID projectId, LocalDate from, LocalDate to) {
+        // One solar year plus the previous Esfand for the first month comparison.
+        if (to.isBefore(from) || to.isAfter(from.plusDays(395))) {
+            throw new IllegalArgumentException("بازهٔ ذوب‌ریزی نامعتبر است");
+        }
+        if (!projectRepository.existsById(projectId)) {
+            throw new ResourceNotFoundException("پروژه پیدا نشد");
+        }
+        Map<UUID, RadiographyCastingPiece> pieces = new LinkedHashMap<>();
+        for (var row : radiographyDefectRepository.findCastingObservations(
+                projectId, PieceStage.CASTING, MeltPassportStatus.APPROVED, from, to)) {
+            var piece = pieces.computeIfAbsent(row.getPieceId(), id -> new RadiographyCastingPiece(
+                    id, row.getPieceNumber(), row.getDefinitionId(), row.getRowNum(), row.getPieceName(),
+                    row.getCastingDate(), row.getReportId() != null, new LinkedHashSet<>()));
+            if (row.getDefectId() == null || "VT".equalsIgnoreCase(row.getTypeCode())
+                    || "UNSPECIFIED".equalsIgnoreCase(row.getTypeCode())) continue;
+            String type = castingDefectLabel(row.getTypeCode(), row.getCustomType());
+            boolean repeated = row.getParentId() != null && row.getTypeCode() != null
+                    && type.equalsIgnoreCase(castingDefectLabel(row.getParentType(), row.getParentCustom()));
+            piece.findings().add(new RadiographyCastingPiece.Finding(type, row.getDefectStatus(), repeated));
+        }
+        return List.copyOf(pieces.values());
+    }
+
+    private static String castingDefectLabel(String code, String custom) {
+        if (code == null) return "عیوب متنی بدون دسته‌بندی";
+        String label = DefectTypes.displayLabel(code, custom).strip();
+        String normalized = label.toUpperCase(Locale.ROOT);
+        return DefectTypes.STANDARD_SET.contains(normalized) ? normalized : label;
     }
 
     /**
