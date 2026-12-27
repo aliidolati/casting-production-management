@@ -117,7 +117,7 @@ function openSendToWeldingPopup(piece, defects, editDispatch = null) {
         : openWeldingDefects(defects);
     const typeOptions =
         typeof defectTypeSelectOptionsHtml === "function"
-            ? `<option value="">انتخاب کنید</option>${defectTypeSelectOptionsHtml()}`
+            ? `<option value="">انتخاب کنید</option>${defectTypeSelectOptionsHtml(editDispatch?.defectType)}`
             : `<option value="">انتخاب کنید</option>`;
     const options = openDefects
         .map((d) => {

@@ -9,6 +9,7 @@ import java.util.List;
 public enum CorrectiveAction {
     IN_PLACE_MACHINING("درجا تراش"),
     INSIDE_HATCH("داخل دریچه"),
+    OPPOSITE_HATCH_SHADOW("سایه دریچه رو به رو"),
     OK("OK"),
     THICKNESS_MEASUREMENT("ضخامت مجاز"),
     PART_SHAPE("شکل قطعه"),
