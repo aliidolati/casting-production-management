@@ -96,7 +96,8 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
         var request = multipart(HttpMethod.PUT, "/api/profile/signature");
         if (includeImage) request.file(new MockMultipartFile("file", "stamp.png", "image/png", PNG));
         var settings = """
-                {"scale":%d,"opacity":67,"rotation":-8,"x":90,"y":-80}
+                {"scale":%d,"opacity":67,"rotation":-8,"x":90,"y":-80,
+                 "interpreterPosition":{"x":8350,"y":2560},"qualityPosition":{"x":1234,"y":7100}}
                 """.formatted(scale);
         return mvc.perform(request.file(new MockMultipartFile("layout", "blob", "application/json",
                         settings.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
@@ -109,10 +110,18 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
         adjustStamp(interpreter, 145, true).andExpect(status().isOk())
                 .andExpect(jsonPath("$.layout.scale").value(145));
         adjustStamp(interpreter, 201, false).andExpect(status().isBadRequest());
+        var invalid = """
+                {"scale":150,"opacity":100,"rotation":0,"x":0,"y":0,"qualityPosition":{"x":10001,"y":0}}
+                """;
+        mvc.perform(multipart(HttpMethod.PUT, "/api/profile/signature")
+                .file(new MockMultipartFile("layout", "blob", "application/json",
+                        invalid.getBytes(java.nio.charset.StandardCharsets.UTF_8)))
+                .header("Authorization", "Bearer " + token(interpreter))).andExpect(status().isBadRequest());
         call(get("/api/profile/signature"), interpreter).andExpect(jsonPath("$.layout.scale").value(145));
         adjustStamp(interpreter, 175, false).andExpect(status().isOk());
         call(get("/api/profile/signature"), interpreter)
                 .andExpect(jsonPath("$.layout.scale").value(175))
+                .andExpect(jsonPath("$.layout.qualityPosition.x").value(1234))
                 .andExpect(jsonPath("$.layout.opacity").value(67))
                 .andExpect(jsonPath("$.layout.rotation").value(-8))
                 .andExpect(jsonPath("$.layout.x").value(90))
@@ -160,6 +169,7 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
         String edited = saveReport(interpreter, "RS").andExpect(jsonPath("$.lines[0].courseReview.code").value("AD"))
                 .andExpect(jsonPath("$.qualityStamp.userId").value(reviewer.getId().toString()))
                 .andExpect(jsonPath("$.interpreterStamp.userId").value(interpreter.getId().toString()))
+                .andExpect(jsonPath("$.interpreterStamp.layout.interpreterPosition.x").value(8350))
                 .andExpect(jsonPath("$.interpreterStamp.layout.scale").value(170))
                 .andExpect(jsonPath("$.qualityStamp.layout.opacity").value(100))
                 .andReturn().getResponse().getContentAsString();
@@ -354,6 +364,7 @@ class RadiographyWorkflowIntegrationTest extends TaskTestBase {
                 .andExpect(jsonPath("$.approvals.length()").value(2))
                 .andExpect(jsonPath("$.approvals[0].type").value("INTERPRETER"))
                 .andExpect(jsonPath("$.approvals[1].type").value("MANAGER"))
+                .andExpect(jsonPath("$.approvals[0].layout.interpreterPosition.y").value(2560))
                 .andExpect(jsonPath("$.approvals[0].layout.scale").value(120))
                 .andExpect(jsonPath("$.approvals[0].layout.rotation").value(-8))
                 .andExpect(jsonPath("$.approvals[1].layout.opacity").value(100))

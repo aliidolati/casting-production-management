@@ -464,10 +464,17 @@ const RW_LAYOUT = {
 };
 
 function rwStampLayout(values) {
-    return Object.fromEntries(Object.entries(RW_LAYOUT).map(([key, [, min, max, fallback]]) => {
+    const layout = Object.fromEntries(Object.entries(RW_LAYOUT).map(([key, [, min, max, fallback]]) => {
         const value = values?.[key];
         return [key, Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback];
     }));
+    for (const key of ["interpreterPosition", "qualityPosition"]) {
+        const pos = values?.[key];
+        if (pos && [pos.x, pos.y].every(v => Number.isInteger(v) && v >= 0 && v <= 10000)) {
+            layout[key] = {x: pos.x, y: pos.y};
+        }
+    }
+    return layout;
 }
 
 function rwStampHtml(a) {
@@ -479,12 +486,13 @@ function rwStampHtml(a) {
             <div class="rw-stamp-when">${escapeHtml(taskFormatDate(a.approvedAt))}</div>
         </div>
         <div class="rw-stamp-sign" dir="ltr">${src ? `<img draggable="false" src="${src}" data-layout="${layout}"
+            data-position="${a.type === "MANAGER" ? "qualityPosition" : "interpreterPosition"}"
             alt="مهر ${escapeHtml(a.approverName || "")}" />` : ""}</div>
     </div>`;
 }
 
-// Fit the rotated bounding box in the 35 × 12 mm image area. Offsets use only
-// the remaining space, so even a corner at maximum zoom stays inside the cell.
+// Keep the physical image size independent of the drag surface. Old approvals
+// have no footer coordinates and retain their original cell-relative layout.
 function rwPositionStamp(img, layout = JSON.parse(img.dataset.layout)) {
     if (!img.naturalWidth) return;
     const {scale, opacity, rotation, x, y} = layout;
@@ -493,14 +501,15 @@ function rwPositionStamp(img, layout = JSON.parse(img.dataset.layout)) {
     const rotatedW = w * Math.cos(angle) + h * Math.sin(angle);
     const rotatedH = h * Math.cos(angle) + w * Math.sin(angle);
     const ratio = Math.min(35 / rotatedW, 12 / rotatedH) * scale / 200;
-    const travelX = (1 - rotatedW * ratio / 35) / 2;
-    const travelY = (1 - rotatedH * ratio / 12) / 2;
+    const pos = layout[img.dataset.position];
+    img.parentElement.classList.toggle("rw-on-footer", !!pos);
+    const centre = (value, half) => `clamp(${half}mm, ${value / 100}%, calc(100% - ${half}mm))`;
     Object.assign(img.style, {
-        width: (100 * w * ratio / 35) + "%", height: (100 * h * ratio / 12) + "%",
-        left: (50 + x * travelX) + "%", top: (50 + y * travelY) + "%",
+        width: w * ratio + "mm", height: h * ratio + "mm",
+        left: pos ? centre(pos.x, rotatedW * ratio / 2) : (50 + x * (1 - rotatedW * ratio / 35) / 2) + "%",
+        top: pos ? centre(pos.y, rotatedH * ratio / 2) : (50 + y * (1 - rotatedH * ratio / 12) / 2) + "%",
         transform: `translate(-50%, -50%) rotate(${rotation}deg)`, opacity: opacity / 100
     });
-    return {travelX, travelY};
 }
 
 function rwMountStampImages(root) {
@@ -642,18 +651,21 @@ async function renderProfileSignatureCard(profile) {
     }
 }
 
-function rwStampEditor(region, profile, saved, file = null, src = rwSafeImageSrc(saved.dataUrl), draft = saved.layout) {
+function rwStampEditor(region, profile, saved, file = null, src = rwSafeImageSrc(saved.dataUrl), draft = saved.layout, selectedRole = null) {
     const initial = rwStampLayout(saved.layout);
     let layout = rwStampLayout(draft);
-    const titles = [];
-    if (hasPermission("INTERPRET_RADIOGRAPHY")) titles.push("مفسر");
-    if (hasPermission("REVIEW_RADIOGRAPHY_REPORT")) titles.push("کنترل کیفیت");
-    const stamp = rwStampHtml({signatureDataUrl: src, layout,
+    const roles = [];
+    if (hasPermission("INTERPRET_RADIOGRAPHY")) roles.push({type: "INTERPRETER", title: "مفسر"});
+    if (hasPermission("REVIEW_RADIOGRAPHY_REPORT")) roles.push({type: "MANAGER", title: "کنترل کیفیت"});
+    const active = roles.find(r => r.type === selectedRole) || roles[0];
+    const stamp = rwStampHtml({signatureDataUrl: src, layout, type: active.type,
         approverName: profile.fullName?.trim() || profile.username, approvedAt: new Date().toISOString()});
+    const footer = renderRadiographyStaticFooter(active.type === "MANAGER" ? {manager: stamp} : {interpreter: stamp});
     const range = key => {
         const [label, min, max] = RW_LAYOUT[key];
+        const axis = key === "x" || key === "y";
         return `<label class="rw-range">${label}<output dir="ltr"></output>
-            <input type="range" dir="ltr" name="${key}" min="${min}" max="${max}" value="${layout[key]}"></label>`;
+            <input type="range" dir="ltr" name="${key}" min="${axis ? 0 : min}" max="${axis ? 10000 : max}"></label>`;
     };
 
     region.innerHTML = `<section class="task-card rw-signature-card" aria-labelledby="profile-signature-title">
@@ -661,16 +673,19 @@ function rwStampEditor(region, profile, saved, file = null, src = rwSafeImageSrc
         <p class="task-muted">برای پس‌زمینهٔ شفاف از PNG استفاده کنید. حداکثر حجم تصویر ۵۱۲ کیلوبایت است.</p>
         <fieldset class="rw-editor">
             <div class="rw-preview">
-                <div class="rw-preview-heading"><strong>پیش‌نمایش چاپ</strong>
-                    ${titles.length > 1 ? `<select aria-label="کادر پیش‌نمایش">
-                        ${titles.map(t => `<option>${t}</option>`).join("")}</select>` : ""}
+                <div class="rw-preview-heading"><strong>پیش‌نمایش فوتر گزارش</strong>
+                    ${roles.length > 1 ? `<select aria-label="جای مهر برای نقش">
+                        ${roles.map(r => `<option value="${r.type}" ${r === active ? "selected" : ""}>${r.title}</option>`).join("")}</select>` : ""}
+                    <button type="button" class="btn btn-secondary btn-sm" data-zoom aria-pressed="false">بزرگ‌نمایی</button>
                 </div>
-                <div class="rw-paper"><div class="rw-sample">${renderRadiographySignBlock(titles[0], stamp)}</div></div>
-                <p class="task-muted">${src ? "برای جابه‌جایی، مهر را بکشید. تاریخ امروز نمونه است." : "برای دیدن مهر در کادر گزارش، تصویر آن را انتخاب کنید."}</p>
+                <div class="rw-paper"><div class="rw-canvas"><div class="rw-sample">${footer}</div></div></div>
+                <p class="task-muted">${src ? "مهر را بکشید یا روی نقطهٔ دلخواه در فوتر بزنید. نام و تاریخ در کادر خود می‌مانند." : "برای دیدن مهر در فوتر، تصویر آن را انتخاب کنید."}</p>
+                ${roles.length > 1 ? '<p class="task-muted">جای مهر برای هر نقش جدا ذخیره می‌شود. اندازه، شفافیت و چرخش مشترک‌اند.</p>' : ""}
                 <div class="rw-signature-actions">
                     <input type="file" id="rw-signature-file" accept="image/png,image/jpeg" hidden>
                     <button type="button" class="btn btn-secondary" id="rw-signature-pick">${src ? "جایگزینی مهر" : "انتخاب تصویر مهر"}</button>
                     ${saved.present ? '<button type="button" class="btn btn-danger" id="rw-signature-remove">حذف مهر</button>' : ""}
+                    <button type="button" class="btn btn-secondary btn-sm" data-home>بازگشت به کادر ${active.title}</button>
                 </div>
             </div>
             <div class="rw-controls">
@@ -695,48 +710,117 @@ function rwStampEditor(region, profile, saved, file = null, src = rwSafeImageSrc
     const img = find(".rw-stamp-sign img");
     const sliders = [...region.querySelectorAll("input[type=range]")];
     const role = find("select");
-    if (role) role.onchange = () => { find(".rt-sign-title").textContent = role.value; };
+    const area = find(".rt-sheet-footer");
+    const paper = find(".rw-paper"), canvas = find(".rw-canvas"), sample = find(".rw-sample");
+    const zoom = find("[data-zoom]");
+    const fit = () => {
+        if (!paper.clientWidth || !sample.offsetWidth) return;
+        const factor = zoom.getAttribute("aria-pressed") === "true" ? 1.65 :
+            Math.min(1.5, (paper.clientWidth - 16) / sample.offsetWidth);
+        sample.style.transform = `scale(${factor})`;
+        canvas.style.width = Math.ceil(sample.offsetWidth * factor) + "px";
+        canvas.style.height = Math.ceil(sample.offsetHeight * factor) + "px";
+    };
+    const observer = new ResizeObserver(() => { fit(); if (area.isConnected) update(); });
+    observer.observe(paper);
+    observer.observe(sample);
+    const redraw = (status, ...args) => {
+        observer.disconnect();
+        rwStampEditor(region, profile, status, ...args);
+    };
+    if (role) role.onchange = () => redraw(saved, file, src, layout, role.value);
+    zoom.onclick = () => {
+        const enlarged = zoom.getAttribute("aria-pressed") !== "true";
+        zoom.setAttribute("aria-pressed", String(enlarged));
+        zoom.textContent = enlarged ? "نمای کامل" : "بزرگ‌نمایی";
+        paper.classList.toggle("rw-zoomed", enlarged);
+        fit();
+        if (enlarged && img) img.scrollIntoView({block: "nearest", inline: "center"});
+    };
+    const key = img?.dataset.position;
+    const coords = (rect, x, y) => ({
+        x: Math.round(10000 * Math.max(0, Math.min(1, (x - rect.left) / rect.width))),
+        y: Math.round(10000 * Math.max(0, Math.min(1, (y - rect.top) / rect.height)))
+    });
+    const currentPosition = () => {
+        if (layout[key]) return layout[key];
+        const rect = area.getBoundingClientRect();
+        const mark = img?.getBoundingClientRect();
+        if (!rect.width || !mark?.width) return {x: 0, y: 0};
+        return coords(rect, mark.left + mark.width / 2, mark.top + mark.height / 2);
+    };
     const update = () => {
-        for (const slider of sliders) {
-            const value = layout[slider.name];
-            slider.value = value;
-            slider.previousElementSibling.value = taskNumber(value) + RW_LAYOUT[slider.name][4];
-        }
         if (img) rwPositionStamp(img, layout);
-        const dirty = file || sliders.some(s => layout[s.name] !== initial[s.name]);
+        const position = currentPosition();
+        for (const slider of sliders) {
+            const axis = slider.name === "x" || slider.name === "y";
+            const value = axis ? position[slider.name] : layout[slider.name];
+            slider.value = value;
+            slider.previousElementSibling.value = taskNumber(axis ? value / 100 : value) + RW_LAYOUT[slider.name][4];
+        }
+        const dirty = file || JSON.stringify(layout) !== JSON.stringify(initial);
         save.disabled = !img || !dirty;
         cancel.hidden = !dirty;
+        find("[data-home]").disabled = !img || !layout[key];
         const note = find("[role=status]");
         const message = dirty ? "تغییرات ذخیره نشده‌اند." : "تغییر مهر روی تأییدهای قبلی اثری ندارد.";
         if (note.textContent !== message) note.textContent = message;
     };
     for (const slider of sliders) {
         slider.disabled = !img;
-        slider.oninput = () => { layout[slider.name] = Number(slider.value); update(); };
+        slider.oninput = () => {
+            if (slider.name === "x" || slider.name === "y") {
+                layout[key] = {...currentPosition(), [slider.name]: Number(slider.value)};
+            } else layout[slider.name] = Number(slider.value);
+            update();
+        };
     }
+    find("[data-home]").onclick = () => { delete layout[key]; update(); };
     find("[data-reset]").disabled = !img;
     find("[data-reset]").onclick = () => { layout = rwStampLayout(); update(); };
-    cancel.onclick = () => rwStampEditor(region, profile, saved);
+    cancel.onclick = () => redraw(saved, null, rwSafeImageSrc(saved.dataUrl), saved.layout, active.type);
     if (img) {
         img.onload = update;
-        const area = img.parentElement;
         area.onpointerdown = event => {
             if (editor.disabled || !event.isPrimary || event.button !== 0 || !img.naturalWidth) return;
             const rect = area.getBoundingClientRect();
-            const {travelX, travelY} = rwPositionStamp(img, layout);
-            const {x, y} = layout;
+            const mark = img.getBoundingClientRect();
+            const onStamp = event.clientX >= mark.left && event.clientX <= mark.right &&
+                event.clientY >= mark.top && event.clientY <= mark.bottom;
+            // In the enlarged view a swipe on the paper pans it. A tap still
+            // places the stamp, and a drag starting on the image moves it.
+            if (!onStamp && paper.classList.contains("rw-zoomed")) {
+                const start = paper.scrollLeft;
+                let panned = false;
+                area.setPointerCapture(event.pointerId);
+                area.onpointermove = pointer => {
+                    if (pointer.pointerId !== event.pointerId) return;
+                    const shift = pointer.clientX - event.clientX;
+                    if (Math.abs(shift) > 4) panned = true;
+                    if (panned) paper.scrollLeft = start - shift;
+                };
+                area.onpointerup = pointer => {
+                    if (pointer.pointerId !== event.pointerId || panned) return;
+                    layout[key] = coords(rect, pointer.clientX, pointer.clientY);
+                    update();
+                };
+                area.onlostpointercapture = () => { area.onpointermove = area.onpointerup = null; };
+                return;
+            }
+            const dx = onStamp ? mark.left + mark.width / 2 - event.clientX : 0;
+            const dy = onStamp ? mark.top + mark.height / 2 - event.clientY : 0;
             area.setPointerCapture(event.pointerId);
-            area.onpointermove = move => {
-                if (move.pointerId !== event.pointerId) return;
-                layout = rwStampLayout({...layout,
-                    x: travelX > 0.001 ? x + 100 * (move.clientX - event.clientX) / (rect.width * travelX) : x,
-                    y: travelY > 0.001 ? y + 100 * (move.clientY - event.clientY) / (rect.height * travelY) : y
-                });
+            const move = pointer => {
+                if (pointer.pointerId !== event.pointerId) return;
+                layout[key] = coords(rect, pointer.clientX + dx, pointer.clientY + dy);
                 update();
             };
-            area.onlostpointercapture = () => { area.onpointermove = null; };
+            if (!onStamp) move(event);
+            area.onpointermove = move;
+            area.onlostpointercapture = () => { area.onpointermove = area.onpointerup = null; };
         };
     }
+    fit();
     update();
 
     async function perform(action) {
@@ -767,11 +851,11 @@ function rwStampEditor(region, profile, saved, file = null, src = rwSafeImageSrc
         const image = new Image();
         image.src = data;
         await image.decode().catch(() => { throw new Error("تصویر معتبر نیست"); });
-        rwStampEditor(region, profile, saved, next, data, layout);
+        redraw(saved, next, data, layout, active.type);
     });
     save.onclick = () => perform(async () => {
         const result = await SignatureAPI.upload(file, layout);
-        rwStampEditor(region, profile, result);
+        redraw(result, null, rwSafeImageSrc(result.dataUrl), result.layout, active.type);
         showToast("مهر و تنظیمات آن ذخیره شد");
     });
     const remove = find("#rw-signature-remove");
@@ -783,7 +867,7 @@ function rwStampEditor(region, profile, saved, file = null, src = rwSafeImageSrc
         });
         if (!result.confirmed) return;
         await SignatureAPI.remove();
-        rwStampEditor(region, profile, {present: false});
+        redraw({present: false});
         showToast("مهر حذف شد");
     });
 }
