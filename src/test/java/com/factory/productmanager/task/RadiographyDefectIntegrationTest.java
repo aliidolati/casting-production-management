@@ -78,8 +78,8 @@ class RadiographyDefectIntegrationTest extends TaskTestBase {
                         "secondDefect", Map.of("defectType", "S.P"))).andExpect(status().isBadRequest());
     }
 
-    @Test void acceptsAllThirteenTypesAndOtherInBothPositions() throws Exception {
-        List<String> expected = List.of("F.M.M", "F.M.L", "F.M", "S.P", "S.C", "CR", "G.H", "G.P",
+    @Test void acceptsAllStandardTypesAndOtherInBothPositions() throws Exception {
+        List<String> expected = List.of("F.M.M", "F.M.L", "F.M", "S.P", "S.C", "CR", "G.H", "G.P.R", "G.P.E",
                 "VT", "C.S", "M.R", "ماسه ریزی", "ابعادی");
         assertThat(DefectTypes.STANDARD).containsExactlyElementsOf(expected);
         for (String type : expected) {
@@ -94,8 +94,34 @@ class RadiographyDefectIntegrationTest extends TaskTestBase {
         assertThat((String) JsonPath.read(body, "$.secondDefect.defectTypeCustom")).isEqualTo("عیب دوم دلخواه");
     }
 
+    @Test void gasPoreTypesAndOppositeHatchShadowRoundTripInBothPositions() throws Exception {
+        String action = "OPPOSITE_HATCH_SHADOW";
+        String label = "سایه دریچه رو به رو";
+        String body = create(Map.of("defectType", "G.P.R", "correctiveAction", action,
+                "secondDefect", Map.of("defectType", "G.P.E", "correctiveAction", action)));
+        UUID id = UUID.fromString(JsonPath.read(body, "$.id"));
+        defects.flush();
+        entityManager.clear();
+        call(get("/api/pieces/" + piece.getId() + "/radiography-reports"), admin)
+                .andExpect(jsonPath("$[0].lines[0].defects[0].chainText").value("G.P.R → " + label + " → G.P.E → " + label));
+        call(patch("/api/radiography-defects/" + id), admin, Map.of("defectType", "G.P.R",
+                "secondDefect", Map.of("defectType", "G.P"))).andExpect(status().isBadRequest());
+    }
+
+    @Test void legacyGasPoreCanKeepItsTypeUntilExplicitlyReclassified() throws Exception {
+        String body = create(Map.of("defectType", "G.P.R"));
+        UUID id = UUID.fromString(JsonPath.read(body, "$.id"));
+        defects.findById(id).orElseThrow().setDefectType("G.P");
+        defects.flush();
+        entityManager.clear();
+        call(patch("/api/radiography-defects/" + id), admin, Map.of("defectType", "G.P", "correctiveAction", "OK"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.chainText").value("G.P → OK"));
+        call(patch("/api/radiography-defects/" + id), admin, Map.of("defectType", "G.P.E"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.defectType").value("G.P.E"));
+    }
+
     @Test void rejectsRemovedCodesAndMissingOtherDescription() throws Exception {
-        for (String type : List.of("Sh.P", "Sh.C", "FMM", "FML", "GPR", "GPE", "OTHER")) {
+        for (String type : List.of("Sh.P", "Sh.C", "FMM", "FML", "GPR", "GPE", "G.P", "OTHER")) {
             call(post("/api/pieces/" + piece.getId() + "/radiography-defects"), admin,
                     Map.of("reportLineId", lineId, "defectType", type)).andExpect(status().isBadRequest());
         }

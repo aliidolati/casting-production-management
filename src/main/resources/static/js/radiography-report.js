@@ -175,7 +175,7 @@ function renderRadiographyStaticFooter(stamps = {}) {
                         <th>دانسیته</th>
                         <th colspan="3">حساسیت</th>
                         <th>اندازه فیلم</th>
-                        <th>G.H / G.P<br>S.C: shrinkage cavity<br>S.P: shrinkage sponge</th>
+                        <th>G.H / G.P.R / G.P.E<br>S.C: shrinkage cavity<br>S.P: shrinkage sponge</th>
                         <th>CR: crack<br>VT / C.S / M.R<br>ماسه ریزی / ابعادی</th>
                         <th>F.M.M: foreign material more dense<br>F.M.L: foreign material low dense<br>F.M: film mark</th>
                     </tr>
@@ -1119,7 +1119,7 @@ function showReportLineDefectForm(templateLineId, courseCode, defect) {
     // گزارش، پنل عیوب، جوشکاری و فیلتر داشبورد از یک فهرست مرورگر استفاده می‌کنند.
     const typeFieldsHtml = (entry, className, customId) => {
         const raw = entry?.defectType || "";
-        const known = DEFECT_TYPE_OPTIONS.includes(raw);
+        const known = raw === "G.P" || DEFECT_TYPE_OPTIONS.includes(raw);
         const selected = known ? raw : raw ? DEFECT_TYPE_OTHER : "";
         const custom = raw === DEFECT_TYPE_OTHER ? entry?.defectTypeCustom || "" : known ? "" : raw;
         return `<select id="${className}" class="${className}"><option value="">— انتخاب عیب —</option>${defectTypeSelectOptionsHtml(selected)}</select>

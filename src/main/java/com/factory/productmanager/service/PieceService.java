@@ -1740,7 +1740,7 @@ public class PieceService {
         }
         Set<UUID> retainedDefectIds = dispatch.getDefects().stream().map(RadiographyDefect::getId).collect(Collectors.toSet());
         List<RadiographyDefect> defects = resolveOpenWeldingDefects(pieceId, request.getDefectIds(), retainedDefectIds);
-        String storedType = DefectTypes.requireStoredType(request.getDefectType(), request.getDefectTypeCustom());
+        String storedType = DefectTypes.requireStoredType(request.getDefectType(), request.getDefectTypeCustom(), dispatch.getDefectType());
         dispatch.setDefectType(storedType);
         dispatch.setDefectTypeCustom(DefectTypes.storedCustom(storedType, request.getDefectTypeCustom()));
         dispatch.setNotes(request.getNotes() == null ? "" : request.getNotes().trim());

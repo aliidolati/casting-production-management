@@ -25,7 +25,7 @@ public class ScrapService {
     }
     private void setReason(PieceScrapDispatch d, ScrapRequest request) {
         if (request == null) throw new IllegalArgumentException("برای اسقاط، علت را انتخاب کنید");
-        String type = DefectTypes.requireStoredType(request.getDefectType(), request.getDefectTypeCustom());
+        String type = DefectTypes.requireStoredType(request.getDefectType(), request.getDefectTypeCustom(), d.getDefectType());
         String custom = DefectTypes.storedCustom(type, request.getDefectTypeCustom());
         if (custom != null && custom.length() > 255) throw new IllegalArgumentException("متن علت حداکثر ۲۵۵ کاراکتر است");
         String notes = request.getNotes() == null ? null : request.getNotes().trim();

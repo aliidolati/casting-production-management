@@ -369,7 +369,7 @@ public class RadiographyDefectService {
 
     /** نوع عیب (یا «سایر» با شرح) را روی هر رکوردی که عیب نگه می‌دارد اعمال می‌کند */
     private void applyType(RadiographyDefect target, String rawType, String rawCustom) {
-        String type = DefectTypes.requireStoredType(rawType, rawCustom);
+        String type = DefectTypes.requireStoredType(rawType, rawCustom, target.getDefectType());
         target.setDefectType(type);
         if (DefectTypes.OTHER.equals(type)) {
             String custom = DefectTypes.storedCustom(type, rawCustom);

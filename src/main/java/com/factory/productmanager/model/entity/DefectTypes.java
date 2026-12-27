@@ -17,7 +17,8 @@ public final class DefectTypes {
             "S.C",
             "CR",
             "G.H",
-            "G.P",
+            "G.P.R",
+            "G.P.E",
             "VT",
             "C.S",
             "M.R",
@@ -31,6 +32,11 @@ public final class DefectTypes {
     }
 
     public static String requireStoredType(String defectType, String custom) {
+        return requireStoredType(defectType, custom, null);
+    }
+
+    /** Retain an old unsplit G.P only when updating the same record. */
+    public static String requireStoredType(String defectType, String custom, String previousType) {
         String type = defectType == null ? "" : defectType.trim();
         if (type.isEmpty()) {
             throw new IllegalArgumentException("نوع عیب را انتخاب کنید");
@@ -42,6 +48,7 @@ public final class DefectTypes {
             }
             return OTHER;
         }
+        if ("G.P".equals(previousType) && previousType.equals(type)) return type;
         if (!STANDARD_SET.contains(type)) {
             throw new IllegalArgumentException("نوع عیب انتخاب‌شده معتبر نیست");
         }

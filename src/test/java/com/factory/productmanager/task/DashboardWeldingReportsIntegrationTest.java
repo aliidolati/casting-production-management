@@ -40,7 +40,7 @@ class DashboardWeldingReportsIntegrationTest extends TaskTestBase {
 
     private PieceWeldingDispatch send(Piece piece) {
         var request = new SendToWeldingRequest();
-        request.setDefectType("G.P");
+        request.setDefectType("G.P.R");
         request.setNotes("original");
         pieceService.sendToWeldingStation(piece.getId(), request, admin.getUsername());
         return dispatches.findFirstByPieceIdAndCompletedAtIsNullOrderBySentAtDesc(piece.getId()).orElseThrow();
@@ -92,7 +92,7 @@ class DashboardWeldingReportsIntegrationTest extends TaskTestBase {
             call(patch("/api/pieces/{id}/welding-dispatches/{dispatchId}", piece.getId(), dispatch.getId()), admin, invalid)
                     .andExpect(status().isBadRequest());
         }
-        assertEquals("G.P", dispatch.getDefectType());
+        assertEquals("G.P.R", dispatch.getDefectType());
         assertEquals("original", dispatch.getNotes());
     }
 
@@ -104,7 +104,7 @@ class DashboardWeldingReportsIntegrationTest extends TaskTestBase {
         pieceRepository.saveAndFlush(piece);
         call(patch("/api/pieces/{id}/welding-dispatches/{dispatchId}", piece.getId(), dispatch.getId()), admin,
                 Map.of("defectType", "VT")).andExpect(status().isBadRequest());
-        assertEquals("G.P", dispatch.getDefectType());
+        assertEquals("G.P.R", dispatch.getDefectType());
     }
 
     private RadiographyDefect defect(Piece piece) {

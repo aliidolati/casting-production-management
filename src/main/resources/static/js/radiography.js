@@ -4,7 +4,7 @@
  * افزودن عیب جدید (کاری که اپراتور روی خط تولید انجام می‌دهد)، و حذف عیب.
  */
 
-const DEFECT_TYPE_STANDARD = ["F.M.M", "F.M.L", "F.M", "S.P", "S.C", "CR", "G.H", "G.P", "VT", "C.S", "M.R", "ماسه ریزی", "ابعادی"];
+const DEFECT_TYPE_STANDARD = ["F.M.M", "F.M.L", "F.M", "S.P", "S.C", "CR", "G.H", "G.P.R", "G.P.E", "VT", "C.S", "M.R", "ماسه ریزی", "ابعادی"];
 const DEFECT_TYPE_OTHER = "OTHER";
 const DEFECT_TYPE_OPTIONS = [...DEFECT_TYPE_STANDARD, DEFECT_TYPE_OTHER];
 
@@ -24,7 +24,8 @@ function defectTypeDisplay(type, custom) {
 }
 
 function defectTypeSelectOptionsHtml(selected) {
-    return DEFECT_TYPE_OPTIONS.map(
+    const previous = selected === "G.P" ? '<option value="G.P" selected disabled>G.P (قدیمی)</option>' : "";
+    return previous + DEFECT_TYPE_OPTIONS.map(
         (t) =>
             `<option value="${escapeHtml(t)}" ${t === selected ? "selected" : ""}>${escapeHtml(defectTypeOptionLabel(t))}</option>`
     ).join("");
@@ -156,6 +157,7 @@ function sameDefectPosition(a, b) {
 const CORRECTIVE_ACTIONS = [
     { code: "IN_PLACE_MACHINING", label: "درجا تراش" },
     { code: "INSIDE_HATCH", label: "داخل دریچه" },
+    { code: "OPPOSITE_HATCH_SHADOW", label: "سایه دریچه رو به رو" },
     { code: "OK", label: "OK" },
     { code: "THICKNESS_MEASUREMENT", label: "ضخامت مجاز" },
     { code: "PART_SHAPE", label: "شکل قطعه" },
@@ -180,7 +182,7 @@ function formatPositionsText(positions) {
 }
 
 /**
- * متن زنجیره: «(17) G.p T1 → جوش → OK → F.M.L T1 → سنگ زنی».
+ * متن زنجیره: «(17) G.P.R T1 → جوش → OK → F.M.L T1 → سنگ زنی».
  * «جوش» فقط وقتی می‌آید که عیب اول جوشکاری شده باشد.
  */
 function defectChainParts(defect) {

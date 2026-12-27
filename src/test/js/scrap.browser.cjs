@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
         await page.locator('#btn-profile-scrap').click();
         await page.locator('#form-scrap-reason').waitFor();
         assert.deepEqual(await page.locator('#scrap-type option').evaluateAll(nodes => nodes.map(n => n.value).filter(Boolean)),
-            ['F.M.M','F.M.L','F.M','S.P','S.C','CR','G.H','G.P','VT','C.S','M.R','ماسه ریزی','ابعادی','OTHER']);
+            ['F.M.M','F.M.L','F.M','S.P','S.C','CR','G.H','G.P.R','G.P.E','VT','C.S','M.R','ماسه ریزی','ابعادی','OTHER']);
         await page.locator('#scrap-type').selectOption('OTHER');
         await page.locator('#form-scrap-reason button[type=submit]').click();
         assert.match(await page.locator('#scrap-error').innerText(), /سایر/);
@@ -114,7 +114,7 @@ const { chromium } = require('playwright');
         }, process.env.SCRAP_PIECE);
         await page.locator('#disposition-next-stage').selectOption('SCRAP');
         await page.locator('#disposition-inspection').selectOption('REJECTED');
-        await page.locator('#form-tensile-disposition button[type=submit]').click();
+        await page.locator('#form-tensile-disposition button[data-apply-movement=true]').click();
         await page.locator('#scrap-type').selectOption('OTHER');
         await page.locator('#scrap-custom').fill('علت کشش ساختگی');
         const dispositionResponse = page.waitForResponse(r => r.url().endsWith('/disposition') && r.request().method() === 'PUT');

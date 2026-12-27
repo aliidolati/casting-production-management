@@ -127,3 +127,16 @@ test('live header uses the piece definition row before the first save', () => {
             reports:[],selectedTemplateId:'template'});`);
     assert.match(run('renderSheetHeader(currentReportMeta(),0)'),/>P245 12 37</);
 });
+
+test('new gas pore choices stay distinct and old G.P is only retained on existing records', () => {
+    const run = fixture();
+    const options = run('defectTypeSelectOptionsHtml()');
+    assert.doesNotMatch(options, /value="G\.P"/);
+    assert.match(options, /value="G\.P\.R"/);
+    assert.match(options, /value="G\.P\.E"/);
+    assert.match(run('defectTypeSelectOptionsHtml("G.P")'), /value="G\.P" selected disabled/);
+    assert.equal(run('formatDefectChainText({defectType:"G.P"})'), 'G.P');
+    assert.equal(run(`formatDefectChainText({defectType:"G.P.R",correctiveAction:"OPPOSITE_HATCH_SHADOW",
+        secondDefect:{defectType:"G.P.E",correctiveAction:"OPPOSITE_HATCH_SHADOW"}})`),
+        'G.P.R → سایه دریچه رو به رو → G.P.E → سایه دریچه رو به رو');
+});
