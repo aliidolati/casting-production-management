@@ -2,10 +2,10 @@ package com.factory.productmanager.service.aging;
 
 import com.factory.productmanager.model.entity.*;
 import com.factory.productmanager.service.TensileQualityIndex;
+import com.factory.productmanager.service.HeatStagePolicy;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -46,8 +46,8 @@ public final class AgingPairs {
         var candidates = ordered.stream().filter(operation -> {
             var stage = resolveStage(operation, possibleVisits.get(operation.getId()));
             resolved.put(operation.getId(), stage);
-            return stage != null || parseStage(operation.getTreatmentStage()) != null || isAging(operation)
-                    || !isEarlierStage(operation.getTreatmentStage())
+            return stage != null || parseStage(stageLabel(operation)) != null || isAging(operation)
+                    || !isEarlierStage(stageLabel(operation))
                     && possibleVisits.get(operation.getId()).stream().flatMap(visit -> visit.stages().stream())
                     .anyMatch(value -> parseStage(value) != null);
         }).toList();
@@ -103,13 +103,13 @@ public final class AgingPairs {
     }
 
     private static OperationStage resolveStage(PieceHeatTreatment operation, List<Visit> possible) {
-        var label = parseStage(operation.getTreatmentStage());
+        var label = parseStage(stageLabel(operation));
         if (possible.size() != 1) return label;
         var stages = possible.get(0).stages();
         if (stages.isEmpty()) return label;
         if (stages.size() == 1) {
             var historyStage = parseStage(stages.get(0));
-            if (isEarlierStage(operation.getTreatmentStage())) return null;
+            if (isEarlierStage(stageLabel(operation))) return null;
             return label == null || label == historyStage ? historyStage : null;
         }
         return null;
@@ -185,33 +185,28 @@ public final class AgingPairs {
         return tests.stream().filter(t -> t.getCreatedAt().isBefore(start)).reduce((left, right) -> right);
     }
 
+    private static String stageLabel(PieceHeatTreatment operation) {
+        return HeatStagePolicy.display(operation.getBatch().getBatchKind(),operation.getTreatmentStage());
+    }
+
     public static boolean isAging(PieceHeatTreatment operation) {
+        if (operation.getBatch().getBatchKind()!=null) return operation.getBatch().getBatchKind()==HeatBatchKind.AGING;
         return operation.getTensileDisposition() != null
                 && operation.getTensileDisposition().getNextStage() == TensileNextStage.AGING;
     }
 
     static OperationStage parseStage(String stage) {
-        if (stage == null) return null;
-        return switch (normalizedStage(stage)) {
-            case "stage3", "مرحلهسوم", "سوم", "مرحله3", "مرحله۳", "مرحله٣", "3", "۳", "٣" -> OperationStage.STAGE_3;
-            case "stage4", "مرحلهچهارم", "چهارم", "مرحله4", "مرحله۴", "مرحله٤", "4", "۴", "٤" -> OperationStage.STAGE_4;
-            case "stage5", "مرحلهپنجم", "پنجم", "مرحله5", "مرحله۵", "مرحله٥", "5", "۵", "٥" -> OperationStage.STAGE_5;
+        return switch (HeatStagePolicy.number(stage)) {
+            case 3 -> OperationStage.STAGE_3;
+            case 4 -> OperationStage.STAGE_4;
+            case 5 -> OperationStage.STAGE_5;
             default -> null;
         };
     }
 
     private static boolean isEarlierStage(String stage) {
-        return switch (normalizedStage(stage)) {
-            case "stage1", "stage2", "مرحلهیک", "مرحلهدوم", "مرحلهنخست", "مرحله2", "مرحله1",
-                    "مرحله۱", "مرحله۲", "مرحله١", "مرحله٢", "اول", "دوم",
-                    "مرحلهاول", "1", "2", "۱", "۲", "١", "٢" -> true;
-            default -> false;
-        };
-    }
-
-    private static String normalizedStage(String stage) {
-        return stage == null ? "" : Normalizer.normalize(stage, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT)
-                .replace('ي', 'ی').replace('ك', 'ک').replace('ۀ', 'ه').replaceAll("[\\s_\\-\\u200c]+", "");
+        int n=HeatStagePolicy.number(stage);
+        return n==1 || n==2;
     }
 
     static LocalDate date(PieceHeatTreatment operation) {

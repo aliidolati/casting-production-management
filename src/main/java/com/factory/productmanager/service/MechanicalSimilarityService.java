@@ -1,6 +1,7 @@
 package com.factory.productmanager.service;
 
 import com.factory.productmanager.model.entity.TensileTestStatus;
+import com.factory.productmanager.model.entity.HeatBatchKind;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,7 @@ import java.util.*;
 public class MechanicalSimilarityService {
     private final EntityManager em;
     public enum Basis { FIRST, LAST, LAST_APPROVED }
-    public record Batch(String code, LocalDate date, String stage) {}
+    public record Batch(String code, LocalDate date, String stage, HeatBatchKind kind) {}
     public record Row(UUID pieceId, UUID testId, String project, String part, Integer number, Integer definitionRow,
                       Integer testIndex, LocalDateTime recordedAt, String status, long samples,
                       double uts, double ys, double el, Double hb, List<Batch> melt, List<Batch> heat) {}
@@ -63,8 +64,8 @@ public class MechanicalSimilarityService {
                     AND m.passport.status=com.factory.productmanager.model.entity.MeltPassportStatus.APPROVED
                     """,ids);
             var heats = batches("""
-                    SELECT h.piece.id,h.batch.batchCode,h.batch.treatmentDate,h.treatmentStage
-                    FROM PieceHeatTreatment h WHERE h.piece.id IN :ids
+                    SELECT h.piece.id,h.batch.batchCode,h.batch.treatmentDate,h.treatmentStage,h.batch.batchKind,t.testIndex
+                    FROM PieceHeatTreatment h LEFT JOIN h.tensileDisposition d LEFT JOIN d.tensileTest t WHERE h.piece.id IN :ids
                     """,ids);
             for (var a : chunk) {
                 UUID id=(UUID)a[0]; LocalDateTime at=(LocalDateTime)a[6];
@@ -72,7 +73,7 @@ public class MechanicalSimilarityService {
                         at,a[7].toString(),((Number)a[8]).longValue(),((Number)a[9]).doubleValue(),
                         ((Number)a[10]).doubleValue(),((Number)a[11]).doubleValue(),
                         a[12]==null?null:((Number)a[12]).doubleValue(),
-                        priorMelts(melts.get(id),at),priorHeats(heats.get(id),at)));
+                        priorMelts(melts.get(id),at),priorHeats(heats.get(id),at,(Integer)a[5])));
             }
         }
         return new Result(total,total-rows.size(),List.copyOf(rows));
@@ -84,10 +85,12 @@ public class MechanicalSimilarityService {
         return result;
     }
     // A piece may be added to its furnace batch after the test. Use the actual treatment day.
-    private static List<Batch> priorHeats(List<Object[]> values,LocalDateTime test) {
+    private static List<Batch> priorHeats(List<Object[]> values,LocalDateTime test,int testIndex) {
         if(values==null || test==null) return List.of();
         return values.stream().filter(a -> a[2]!=null && !((LocalDate)a[2]).isAfter(test.toLocalDate()))
-                .map(a -> new Batch((String)a[1],(LocalDate)a[2],(String)a[3]))
+                .filter(a -> a[5]==null || (Integer)a[5]<testIndex)
+                .map(a -> new Batch((String)a[1],(LocalDate)a[2],
+                    HeatStagePolicy.display((HeatBatchKind)a[4],(String)a[3]),(HeatBatchKind)a[4]))
                 .distinct().sorted(Comparator.comparing(Batch::date).thenComparing(Batch::code)).toList();
     }
     private static List<Batch> priorMelts(List<Object[]> values,LocalDateTime test) {
@@ -95,7 +98,7 @@ public class MechanicalSimilarityService {
         return values.stream().filter(a -> a[2]!=null && a[3]!=null
                     && !((LocalDate)a[2]).isAfter(test.toLocalDate())
                     && !((LocalDateTime)a[3]).isAfter(test))
-                .map(a -> new Batch((String)a[1],(LocalDate)a[2],null))
+                .map(a -> new Batch((String)a[1],(LocalDate)a[2],null,null))
                 .distinct().sorted(Comparator.comparing(Batch::date).thenComparing(Batch::code)).toList();
     }
     private static void bind(jakarta.persistence.Query q,Basis basis,String project,String part,

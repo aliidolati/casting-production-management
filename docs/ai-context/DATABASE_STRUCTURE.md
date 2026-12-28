@@ -1,5 +1,7 @@
 # Database structure
 
+V54__heat_batch_kind.sql adds heat_treatment_batches.batch_kind as nullable VARCHAR(16). No automatic backfill or new table. The synthetic MySQL schema includes the column. Check the column in the deployment schema before using these mappings. The existing upgrade mechanism is unchanged. See [manager review](OPERATIONAL_CONTROLS.md#heat-stages-and-historical-review-v54).
+
 V53 extends legacy MySQL enum-style checks on `radiography_workflow_events.action` for `RADIOGRAPHY_COURSE_STAMPED` and `RADIOGRAPHY_COURSE_STAMP_REMOVED`. The MySQL startup repair runs the same repeatable script. Existing actions, unrelated checks and rows are preserved. The audit uses the current event columns and requires no backfill.
 
 V52 adds `piece_highlights` with a unique user/piece pair, a piece index, and cascading foreign keys to `users` and `pieces`. The synthetic fixture has 61 tables and 71 foreign keys. Verify the table and constraints during upgrade or apply the standalone V52 script before serving the new tracking API. Automatic migration is unverified. Previous highlights existed only in browser memory and have no durable source to backfill.

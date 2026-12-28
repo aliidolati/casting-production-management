@@ -23,6 +23,7 @@ public class CreatePieceHeatTreatmentRequest {
     @NotBlank(message = "شناسه محموله نمی‌تواند خالی باشد")
     @Size(max = 50, message = "شناسه محموله حداکثر ۵۰ کاراکتر است")
     private String batchCode;
+    private com.factory.productmanager.model.entity.HeatBatchKind batchKind;
 
     // ---- پارامترهای سیکل؛ فقط وقتی محموله تازه ساخته می‌شود استفاده می‌شوند ----
 

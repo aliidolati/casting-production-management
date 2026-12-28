@@ -6,7 +6,37 @@ const BatchQuality=(()=>{
     const states={APPROVED:"تأییدشده",REJECTED:"مردود",PENDING_REVIEW:"در انتظار",RETEST_REQUIRED:"نیازمند تکرار"};
     const links={MISSING:"سابقه قابل انتساب موجود نیست",AMBIGUOUS:"انتساب مبهم",LINKED:"مرتبط"};
     let rows=[],population=[],groups=[],selected=null,mode="melt",metric="ys",request=0,tablePage=0,groupPage=0,meltPage=0,heatPage=0,basis="FIRST",chemistryAllowed=false;
-    let busy=false;
+    let busy=false,tab="melt";
+    const phaseLabels={FIRST:"مرحله اول",SECOND:"مرحله دوم عادی",AGING:"پیرسازی"};
+    const link=(r,kind)=>r.heatByKind?.[kind]||{state:"MISSING"};
+    const codes=r=>Object.keys(phaseLabels).map(k=>link(r,k).batch?.code||links[link(r,k).state]);
+    function selectPhase(row,phase) {
+        const heat=link(row,phase);
+        return {...row,heat:heat.batch,heatLink:heat.state};
+    }
+    function projectRow(r) {
+        if(tab==="sequence"){
+            const first=link(r,"FIRST"),second=link(r,"SECOND");
+            const reversed=first.batch && second.batch && first.batch.date>second.batch.date;
+            return {...r,sourceMelt:r.melt,sourceMeltLink:r.meltLink,
+                melt:reversed?null:first.batch,meltLink:reversed?"AMBIGUOUS":first.state,
+                heat:second.batch,heatLink:second.state};
+        }
+        if(phaseLabels[tab])return selectPhase(r,tab);
+        if(tab==="pair" && phaseLabels[by("stage").value])return selectPhase(r,by("stage").value);
+        return r;
+    }
+    function stageOptions(){
+        const stage=by("stage"),previous=stage.value;
+        stage.parentElement.hidden=!!phaseLabels[tab]||tab==="sequence";
+        stage.replaceChildren(new Option("همه مراحل (آخرین کوره)",""));
+        if(tab==="pair"){
+            for(const [key,name] of Object.entries(phaseLabels))stage.append(new Option(name,key));
+        }else{
+            for(const name of [...new Set(rows.map(r=>r.heat?.stage).filter(Boolean))].sort())stage.append(new Option(name,name));
+        }
+        if([...stage.options].some(o=>o.value===previous))stage.value=previous;
+    }
     const pageSize=50,chartSize=12,matrixSize=8;
     const label=g=>[g.melt?.code,g.heat?.code].filter(Boolean).join(" / ");
     const unit=k=>k==="uts"||k==="ys"?"MPa":k==="el"?"%":k==="hb"?"HB":"Q";
@@ -32,10 +62,7 @@ const BatchQuality=(()=>{
             const data=await BatchQualityAPI.report({basis,project:by("project").value.trim(),part:by("part").value.trim(),from:iso("from"),to:iso("to"),archived:by("archived").checked});
             if(token!==request||!hasPermission("VIEW_DASHBOARD"))return;
             rows=data.rows||[];chemistryAllowed=data.chemistryAllowed;busy=false;
-            const stage=by("stage"),previous=stage.value;
-            stage.replaceChildren(new Option("همه مراحل",""));
-            for(const name of [...new Set(rows.map(r=>r.heat?.stage).filter(Boolean))].sort())stage.append(new Option(name,name));
-            if([...stage.options].some(o=>o.value===previous))stage.value=previous;
+            stageOptions();
             by("status").textContent=n(rows.length)+" قطعه دارای آزمون منتخب";rebuild();
         }catch(e){if(token===request){busy=false;by("status").textContent=e.message||"خطا در دریافت گزارش";}}
     }
@@ -50,7 +77,9 @@ const BatchQuality=(()=>{
     function rebuild(){
         if(busy)return;
         metric=by("metric").value;const min=Number(by("min").value);
-        population=by("stage").value?rows.filter(r=>r.heat?.stage===by("stage").value):rows;
+        mode=tab==="sequence"?"pair":phaseLabels[tab]?"heat":tab;
+        population=rows.map(projectRow);
+        if((tab==="heat"||tab==="melt") && by("stage").value)population=population.filter(r=>r.heat?.stage===by("stage").value);
         groups=BatchQualityMath.group(population,mode).filter(g=>g.props[metric].n>=min);
         selected=sorted()[0]?.key||null;groupPage=tablePage=meltPage=heatPage=0;
         render();
@@ -65,7 +94,7 @@ const BatchQuality=(()=>{
     }
     function current(){return groups.find(g=>g.key===selected);}
     function render(){
-        document.querySelectorAll("#bq-tabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));
+        document.querySelectorAll("#bq-tabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===tab)));
         by("charts").hidden=mode==="pair";by("pair-panel").hidden=mode!=="pair";
         const linked=population.filter(r=>mode==="pair"?r.melt&&r.heat:r[mode]);
         const visible=groups.flatMap(g=>g.rows),summary=BatchQualityMath.summarize(visible);
@@ -124,12 +153,13 @@ const BatchQuality=(()=>{
     }
     function matrix(){
         const root=by("matrix");root.replaceChildren();
+        by("matrix-title").textContent=tab==="sequence"?"ماتریس ترکیب کوره‌های مرحله اول و دوم":"ماتریس ترکیب شناسنامه ذوب و بچ عملیات حرارتی";
         const melts=[...new Map(groups.map(g=>[g.melt.id,g.melt])).values()].sort((a,b)=>a.code.localeCompare(b.code));
         const heats=[...new Map(groups.map(g=>[g.heat.id,g.heat])).values()].sort((a,b)=>a.code.localeCompare(b.code));
         const m=melts.slice(meltPage*matrixSize,(meltPage+1)*matrixSize),h=heats.slice(heatPage*matrixSize,(heatPage+1)*matrixSize);
         const map=new Map(groups.map(g=>[g.key,g])),values=groups.map(g=>g.props[metric].mean).filter(Number.isFinite);
         const lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):1;
-        const table=document.createElement("table"),head=table.createTHead().insertRow();head.append(Object.assign(document.createElement("th"),{textContent:"ذوب / کوره"}));
+        const table=document.createElement("table"),head=table.createTHead().insertRow();head.append(Object.assign(document.createElement("th"),{textContent:tab==="sequence"?"اول / دوم":"ذوب / کوره"}));
         for(const x of h)head.append(Object.assign(document.createElement("th"),{textContent:x.code}));
         const body=table.createTBody();
         for(const x of m){
@@ -143,7 +173,7 @@ const BatchQuality=(()=>{
         }
         root.append(table);by("matrix-legend").textContent=values.length?"کم‌رنگ: "+n(lo)+" · پررنگ: "+n(hi)+" "+unit(metric)+"؛ شدت رنگ به معنی پذیرش یا رد نیست.":"ترکیب دارای داده یافت نشد.";
         const p=by("matrix-pager");p.replaceChildren();
-        for(const [name,pg,total,fn] of [["ذوب",meltPage,melts.length,v=>meltPage=v],["کوره",heatPage,heats.length,v=>heatPage=v]]){
+        for(const [name,pg,total,fn] of [[tab==="sequence"?"مرحله اول":"ذوب",meltPage,melts.length,v=>meltPage=v],[tab==="sequence"?"مرحله دوم":"کوره",heatPage,heats.length,v=>heatPage=v]]){
             const d=document.createElement("div");d.className="bq-pager";d.append(name);const nav=document.createElement("div");nav.className="bq-pager";pagination(nav,pg,total,matrixSize,v=>{fn(v);matrix();});d.append(nav);p.append(d);
         }
     }
@@ -164,7 +194,7 @@ const BatchQuality=(()=>{
         if(!g){root.textContent="بچی مطابق فیلترها یافت نشد.";return;}
         const h=document.createElement("h3");h.textContent="شناسنامه تحلیلی "+label(g);root.append(h);
         const desc=document.createElement("p");desc.className="bq-muted";
-        desc.textContent=[g.melt?"ذوب: "+day(g.melt.date)+" · کوره "+n(g.melt.furnaceNumber)+" · بچ شمش "+(g.melt.primaryBatch||"—")+" · بچ برگشتی "+(g.melt.recycledBatch||"—"):null,
+        desc.textContent=[tab==="sequence"?"مرحله اول "+day(g.melt.date)+" · دما "+n(g.melt.temperature)+" °C · مدت "+n(g.melt.hours)+" ساعت":g.melt?"ذوب: "+day(g.melt.date)+" · کوره "+n(g.melt.furnaceNumber)+" · بچ شمش "+(g.melt.primaryBatch||"—")+" · بچ برگشتی "+(g.melt.recycledBatch||"—"):null,
             g.heat?"عملیات حرارتی: "+day(g.heat.date)+" · "+(g.heat.furnaceSize||"—")+" · دما "+n(g.heat.temperature)+" °C · مدت "+n(g.heat.hours)+" ساعت":null].filter(Boolean).join(" | ");root.append(desc);
         const d=document.createElement("div");d.className="bq-kpis";cards(d,[["قطعات دارای آزمون",n(g.count)],...BatchQualityMath.metrics.map(k=>["میانگین "+k.toUpperCase(),n(g.props[k].mean),"n="+n(g.props[k].n)]),
             ["تأیید",n(g.approved)],["مردود",n(g.rejected)],["سایر وضعیت‌ها",n(g.other)],["نرخ تأیید تعیین‌تکلیف‌شده",percent(g.rate)]]);root.append(d);
@@ -178,21 +208,21 @@ const BatchQuality=(()=>{
         }
         const note=document.createElement("p");note.className="bq-muted";note.textContent="نتیجه آماری، رتبه کیفی یا اثبات علت و معلول نیست؛ مقایسه پروژه‌ها و مراحل مشابه اهمیت دارد.";root.append(note);
         const items=g.rows.slice(tablePage*pageSize,(tablePage+1)*pageSize);
-        table(by("pieces"),["پروژه","نام قطعه","ردیف","شماره","آزمون","UTS","YS","EL","HB","Q","وضعیت","ذوب","کوره","مرحله حرارتی","پروفایل"],
-            items.map(r=>({r,values:[r.project,r.part,n(r.definitionRow),n(r.number),n(r.testIndex)+" · "+day(r.recordedAt),...BatchQualityMath.metrics.map(k=>n(r[k])),states[r.status]||r.status,r.melt?.code||links[r.meltLink],r.heat?.code||links[r.heatLink],r.heat?.stage||"—"]})),item=>button("پروفایل",()=>openPieceProfile(item.r.pieceId)));
+        table(by("pieces"),["پروژه","نام قطعه","ردیف","شماره","آزمون","UTS","YS","EL","HB","Q","وضعیت","ذوب","مرحله اول","مرحله دوم عادی","پیرسازی","کوره منتخب","مرحله حرارتی","پروفایل"],
+            items.map(r=>({r,values:[r.project,r.part,n(r.definitionRow),n(r.number),n(r.testIndex)+" · "+day(r.recordedAt),...BatchQualityMath.metrics.map(k=>n(r[k])),states[r.status]||r.status,(tab==="sequence"?r.sourceMelt:r.melt)?.code||links[tab==="sequence"?r.sourceMeltLink:r.meltLink],...codes(r),r.heat?.code||links[r.heatLink],r.heat?.stage||"—"]})),item=>button("پروفایل",()=>openPieceProfile(item.r.pieceId)));
         pagination(by("pager"),tablePage,g.rows.length,pageSize,p=>{tablePage=p;detail();});
     }
     function csv(){
         const g=current();if(!g||!hasPermission("VIEW_DASHBOARD"))return;
         const quote=v=>{let s=String(v??"");if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
-        const header=["project","part","definitionRow","pieceNumber","testIndex","recordedAt",...BatchQualityMath.metrics,"status","melt","heat","heatStage","meltLink","heatLink"];
-        const data=[header,...g.rows.map(r=>[r.project,r.part,r.definitionRow,r.number,r.testIndex,r.recordedAt,...BatchQualityMath.metrics.map(k=>r[k]),r.status,r.melt?.code,r.heat?.code,r.heat?.stage,r.meltLink,r.heatLink])].map(a=>a.map(quote).join(",")).join("\r\n");
+        const header=["project","part","definitionRow","pieceNumber","testIndex","recordedAt",...BatchQualityMath.metrics,"status","melt","first","second","aging","heat","heatStage","meltLink","heatLink"];
+        const data=[header,...g.rows.map(r=>[r.project,r.part,r.definitionRow,r.number,r.testIndex,r.recordedAt,...BatchQualityMath.metrics.map(k=>r[k]),r.status,(tab==="sequence"?r.sourceMelt:r.melt)?.code,...codes(r),r.heat?.code,r.heat?.stage,tab==="sequence"?r.sourceMeltLink:r.meltLink,r.heatLink])].map(a=>a.map(quote).join(",")).join("\r\n");
         const url=URL.createObjectURL(new Blob(["\uFEFF",data],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="batch-quality.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     function init(){
         attachPersianDatePicker(by("from"),{editable:true});attachPersianDatePicker(by("to"),{editable:true});
         by("apply").onclick=load;by("metric").onchange=rebuild;by("min").onchange=rebuild;by("stage").onchange=rebuild;by("sort").onchange=()=>{groupPage=0;render();};
-        by("tabs").addEventListener("click",e=>{const btn=e.target.closest("button[data-mode]");if(btn){mode=btn.dataset.mode;rebuild();}});
+        by("tabs").addEventListener("click",e=>{const btn=e.target.closest("button[data-mode]");if(btn){tab=btn.dataset.mode;stageOptions();rebuild();}});
         by("csv").onclick=csv;by("back").onclick=()=>document.getElementById("nav-btn-dashboard").click();
         document.getElementById("btn-dashboard-batch-quality").addEventListener("click",open);
     }

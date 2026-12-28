@@ -14,7 +14,7 @@ const { chromium } = require("playwright");
             testIndex:1,recordedAt:"2026-09-26T10:00:00",status:"APPROVED",samples:2,
             uts:[285,310,330,350][g]+(j%4)*1.5,ys:[198,235,265,295][g]+Math.floor(j/4)*3,el:[3,7,9,4.5][g]+(j%4)*.1,hb:80+g*6,
             melt:[{code:"MELT-"+(100+g+(j%5===0?4:0)),date:"2026-09-20",stage:null}],
-            heat:[{code:"HT-"+(200+g+(j%6===0?4:0)),date:"2026-09-24",stage:"مرحله دوم"}]};
+            heat:[{kind:"SECOND",code:"HT-"+(200+g+(j%6===0?4:0)),date:"2026-09-24",stage:"مرحله دوم"}]};
     });
     const types={".css":"text/css",".woff2":"font/woff2",".woff":"font/woff",".png":"image/png",".svg":"image/svg+xml",".ttf":"font/ttf"};
     const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||undefined});
@@ -60,7 +60,9 @@ const { chromium } = require("playwright");
         await page.locator(".ms-group").first().waitFor();
         assert.equal(await page.locator(".ms-group").count(),4);
         assert.equal(await page.locator("#ms-chart circle").count(),48);
-        assert.equal(await page.locator("#ms-common .ms-common-card").count(),4);
+        assert.equal(await page.locator("#ms-common .ms-common-card").count(),7);
+        assert.match(await page.locator("#ms-common .ms-common-card").nth(2).innerText(),/HT-/);
+        assert.doesNotMatch(await page.locator("#ms-common .ms-common-card").nth(1).innerText(),/HT-/);
         assert.equal(await page.locator("#ms-table tbody tr").count(),12);
         await page.locator(".ms-group").nth(2).click();
         assert.equal(await page.locator(".ms-group").nth(2).getAttribute("aria-pressed"),"true");

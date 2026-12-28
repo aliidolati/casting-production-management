@@ -49,7 +49,7 @@ class HistoricalTensileDispositionIntegrationTest extends TaskTestBase {
                 .andReturn().getResponse().getContentAsString();
         String dispositionId = JsonPath.read(response, "$.disposition.id");
         String batchCode = "HT-" + UUID.randomUUID();
-        call(post(heatUrl), admin, Map.of("batchCode", batchCode, "treatmentDate", "2026-11-02",
+        call(post(heatUrl), admin, Map.of("batchCode", batchCode, "treatmentDate", LocalDate.now().isAfter(LocalDate.of(2026,11,2)) ? LocalDate.now().toString() : "2026-11-02", "treatmentStage","سوم",
                 "tensileDispositionId", dispositionId, "details", "عملیات آزمایشی"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.tensileDispositionId").value(dispositionId));

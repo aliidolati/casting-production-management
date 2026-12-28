@@ -21,6 +21,7 @@
     <link rel="stylesheet" href="css/aging-analysis.css?v=1">
     <link rel="stylesheet" href="css/mechanical-similarity.css?v=2">
     <link rel="stylesheet" href="css/batch-quality.css?v=1">
+    <link rel="stylesheet" href="css/heat-review.css?v=1">
     <link rel="stylesheet" href="css/production-line-changes.css?v=1">
     <link rel="stylesheet" href="css/login.css?v=20261224-scenes-1">
     <!-- تم باید قبل از اولین رنگ‌آمیزی (هم‌زمان) اعمال شود تا صفحه چشمک نزند -->
@@ -1679,19 +1680,23 @@
                     <label class="bq-check"><input type="checkbox" id="bq-archived" checked>شامل قطعات بایگانی</label>
                     <button type="button" id="bq-apply" class="btn btn-primary">تحلیل داده‌ها</button>
                 </div>
-                <p class="bq-muted">فیلتر تاریخ بر آزمون منتخب اعمال می‌شود. آخرین بچ دارای تاریخ فرایند پیش از یا هم‌روز آزمون، تنها در صورت ثبت به‌موقع و انتساب بدون ابهام، لحاظ می‌شود؛ ثبت دیرهنگام یا اصلاح سوابق می‌تواند پوشش را کاهش دهد.</p>
+                <p class="bq-muted">فیلتر تاریخ بر آزمون منتخب اعمال می‌شود. در هر مرحله آخرین عملیات تأییدشده تا روز آزمون بر اساس تاریخ واقعی کوره لحاظ می‌شود. موارد هم‌تاریخ مبهم‌اند. عملیات تجویزشده از خود آزمون حذف می‌شود. کوره‌های تعیین‌نشده فقط در نمای کلی قابل مشاهده‌اند.</p>
                 <p id="bq-status" role="status" aria-live="polite"></p>
             </div>
             <div class="bq-tabs" id="bq-tabs" role="group" aria-label="نوع تحلیل بچ">
                 <button type="button" class="btn btn-secondary" data-mode="melt" aria-pressed="true"><i class="fi fi-rr-flame" aria-hidden="true"></i> بچ‌های ذوب</button>
-                <button type="button" class="btn btn-secondary" data-mode="heat" aria-pressed="false"><i class="fi fi-rr-temperature-high" aria-hidden="true"></i> بچ‌های عملیات حرارتی</button>
+                <button type="button" class="btn btn-secondary" data-mode="heat" aria-pressed="false"><i class="fi fi-rr-temperature-high" aria-hidden="true"></i> همه مراحل (آخرین کوره)</button>
+                <button type="button" class="btn btn-secondary" data-mode="FIRST" aria-pressed="false">مرحله اول</button>
+                <button type="button" class="btn btn-secondary" data-mode="SECOND" aria-pressed="false">مرحله دوم عادی</button>
+                <button type="button" class="btn btn-secondary" data-mode="AGING" aria-pressed="false">پیرسازی</button>
+                <button type="button" class="btn btn-secondary" data-mode="sequence" aria-pressed="false">ترکیب مرحله اول و دوم</button>
                 <button type="button" class="btn btn-secondary" data-mode="pair" aria-pressed="false"><i class="fi fi-rr-apps" aria-hidden="true"></i> ترکیب ذوب و عملیات حرارتی</button>
             </div>
             <div class="bq-panel">
                 <div class="bq-filters">
                     <label>پارامتر تحلیل<select id="bq-metric"><option value="ys">YS (MPa)</option><option value="uts">UTS (MPa)</option><option value="el">EL (%)</option><option value="hb">HB</option><option value="q">Q</option></select></label>
                     <label>حداقل تعداد قطعه دارای پارامتر<select id="bq-min"><option value="0">همه بچ‌ها</option><option value="1" selected>۱</option><option value="3">۳</option><option value="5">۵</option><option value="10">۱۰</option><option value="20">۲۰</option></select></label>
-                    <label>مرحله آخر عملیات حرارتی<select id="bq-stage"><option value="">همه مراحل</option></select></label>
+                    <label>مرحله عملیات حرارتی<select id="bq-stage"><option value="">همه مراحل</option></select></label>
                     <label>مرتب‌سازی نزولی<select id="bq-sort"><option value="count">تعداد قطعات</option><option value="mean">میانگین</option><option value="sd">انحراف معیار</option><option value="median">میانه</option></select></label>
                 </div>
                 <div class="bq-kpis" id="bq-overview" style="margin-top:14px"></div>
@@ -1707,7 +1712,7 @@
                 <p class="bq-muted" id="bq-chart-note"></p>
             </div>
             <div class="bq-panel" id="bq-pair-panel" hidden>
-                <h3>ماتریس ترکیب شناسنامه ذوب و بچ عملیات حرارتی</h3>
+                <h3 id="bq-matrix-title">ماتریس ترکیب شناسنامه ذوب و بچ عملیات حرارتی</h3>
                 <p class="bq-muted">هر خانه شامل میانگین و تعداد اندازه‌گیری معتبر است. خانه خالی یعنی داده منطبق با فیلتر موجود نیست. این ماتریس توصیفی است و اثر علّی یا اثر متقابل آماری را اثبات نمی‌کند.</p>
                 <div class="bq-scroll" id="bq-matrix"></div>
                 <p id="bq-matrix-legend" class="bq-muted"></p><div id="bq-matrix-pager" class="bq-actions"></div>
@@ -2454,7 +2459,7 @@
 
     <script src="js/jalali.js?v=20261102-integrated"></script>
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
-    <script src="js/api.js?v=20261226-rt-layout"></script>
+    <script src="js/api.js?v=20261227-heat-stage"></script>
 
     <script src="js/auth.js?v=20261224-scenes-1"></script>
 
@@ -2470,7 +2475,8 @@
     <script src="js/radiography-stamps.js?v=20261226-rt-layout"></script>
     <script src="js/radiography-report.js?v=20261227-gpr-gpe"></script>
     <script src="js/heat-treatment.js?v=20261102-integrated"></script>
-    <script src="js/heat-treatment-log.js?v=20261102-integrated"></script>
+    <script src="js/heat-review.js?v=1"></script>
+    <script src="js/heat-treatment-log.js?v=20261227-heat-stage"></script>
     <script src="js/rough-machining.js?v=20261102-integrated"></script>
     <script src="js/scrap.js?v=20261102-integrated"></script>
     <script src="js/welding-station.js?v=20261227-gpr-gpe"></script>
@@ -2487,9 +2493,9 @@
     <script src="js/aging-charts.js?v=1"></script>
     <script src="js/aging-analysis.js?v=1"></script>
     <script src="js/mechanical-similarity-math.js?v=2"></script>
-    <script src="js/mechanical-similarity.js?v=3"></script>
+    <script src="js/mechanical-similarity.js?v=20261227-heat-stage"></script>
     <script src="js/batch-quality-math.js?v=1"></script>
-    <script src="js/batch-quality.js?v=2"></script>
+    <script src="js/batch-quality.js?v=20261227-heat-stage"></script>
     <script src="js/production-flow.js?v=20261218-workspace-2"></script>
     <script src="js/piece-workspace.js?v=20261218-workspace-2"></script>
     <script src="js/tracking.js?v=20261221-highlights"></script>
@@ -2503,7 +2509,7 @@
     <script src="js/performance.js?v=20261107-delegated-access"></script>
     <script src="js/radiography-workflow.js?v=20261227-whole-footer"></script>
     <script src="js/melt-passport.js?v=20261112-membership"></script>
-    <script src="js/operational-controls.js?v=20261102-integrated"></script>
+    <script src="js/operational-controls.js?v=20261227-heat-stage"></script>
 
 
     <script src="js/task-router.js?v=20261209-watch"></script>

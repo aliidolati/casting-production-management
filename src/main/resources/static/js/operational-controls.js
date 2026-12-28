@@ -12,22 +12,38 @@ function openOperationCancellation(title,welding,onSave){
         finally{if(button)button.disabled=false;}
     };
 }
-function heatMemberList(members){return `<ul>${members.map(p=>`<li>${escapeHtml(pieceRefLabel(p))} — ${escapeHtml(p.pieceName||'')}</li>`).join('')||'<li>محموله بدون قطعه</li>'}</ul>`;}
-function heatCycleSummary(cycle){return `تاریخ: ${escapeHtml(formatDate(cycle.treatmentDate))} · دما: ${escapeHtml(String(cycle.temperatureC??'—'))} · مدت: ${escapeHtml(String(cycle.durationHours??'—'))} · کوره: ${escapeHtml(FURNACE_SIZE_LABELS[cycle.furnaceSize]||'—')}${cycle.notes?`<p>${escapeHtml(cycle.notes)}</p>`:''}`;}
+function heatMemberList(members){
+    if(members.some(m=>"original" in m)) return `<ul>${members.map(m=>`<li>${escapeHtml(m.ref||m.pieceId)} · ${escapeHtml(m.original||"نامشخص")} · تست ${m.testIndex??"—"}</li>`).join("")}</ul>`;
+    return `<ul>${members.map(p=>`<li>${escapeHtml(pieceRefLabel(p))} — ${escapeHtml(p.pieceName||'')} · ${escapeHtml(p.treatmentStage||"—")} ${escapeHtml(p.prescription||"")} ${p.tensileTestIndex??""}</li>`).join('')||'<li>محموله بدون قطعه</li>'}</ul>`;}
+function heatCycleSummary(cycle){if("batchKind" in cycle&&!cycle.treatmentDate)return HeatReview.label(cycle.batchKind);return `تاریخ: ${escapeHtml(formatDate(cycle.treatmentDate))} · دما: ${escapeHtml(String(cycle.temperatureC??'—'))} · مدت: ${escapeHtml(String(cycle.durationHours??'—'))} · کوره: ${escapeHtml(FURNACE_SIZE_LABELS[cycle.furnaceSize]||'—')}${cycle.notes?`<p>${escapeHtml(cycle.notes)}</p>`:''}`;}
 async function openHeatBatchArchive(filters={}){
     let page=0;const current={...filters};
-    openModal('آرشیو محموله‌های کوره',`<form id="batch-archive-filter" class="form-grid"><label>کد دقیق محموله<input id="batch-filter-code"></label><label>از تاریخ<input id="batch-filter-from" readonly></label><label>تا تاریخ<input id="batch-filter-to" readonly></label><label>کوره<select id="batch-filter-furnace"><option value="">همه</option>${Object.entries(FURNACE_SIZE_LABELS).map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select></label><button class="btn btn-primary">جست‌وجو</button></form><div id="batch-archive-results"></div>`,{size:'lg'});
+    openModal('آرشیو محموله‌های کوره',`
+      <div class="heat-kind-tabs" id="heat-archive-kinds">
+      ${Object.entries({ALL:"همه",FIRST:"مرحله اول",SECOND_GROUP:"مرحله دوم با پیرسازی",SECOND:"مرحله دوم عادی",AGING:"پیرسازی",PENDING:"تعیین‌نشده"}).map(([v,text])=>`<button type="button" class="btn btn-secondary btn-sm" data-kind="${v}">${text}</button>`).join("")}
+      ${isManager()?'<button type="button" id="heat-review-open" class="btn btn-primary btn-sm">سامان‌دهی کوره‌های قدیمی</button>':""}
+      </div><form id="batch-archive-filter" class="form-grid"><label>کد دقیق محموله<input id="batch-filter-code"></label><label>از تاریخ<input id="batch-filter-from" readonly></label><label>تا تاریخ<input id="batch-filter-to" readonly></label><label>کوره<select id="batch-filter-furnace"><option value="">همه</option>${Object.entries(FURNACE_SIZE_LABELS).map(([v,label])=>`<option value="${v}">${label}</option>`).join('')}</select></label><button class="btn btn-primary">جست‌وجو</button></form><div id="batch-archive-results"></div>`,{size:'lg'});
     document.getElementById('batch-filter-code').value=current.code||'';document.getElementById('batch-filter-furnace').value=current.furnace||'';
     for(const key of ['from','to']){const picker=attachPersianDatePicker(document.getElementById(`batch-filter-${key}`),{onSelect:({jy,jm,jd})=>{current[key]=jalaliToIsoDateString(jy,jm,jd);},onClear:()=>{delete current[key];}});if(current[key])picker.setIsoDate(current[key]);}
-    async function load(){try{const result=await OperationAPI.batches({...current,page,size:25});const box=document.getElementById('batch-archive-results');if(!box)return;
-        box.innerHTML=`<table class="data-table"><thead><tr><th>محموله</th><th>تاریخ</th><th>کوره</th><th>قطعات</th><th></th></tr></thead><tbody>${result.items.map(b=>`<tr><td>${escapeHtml(b.batchCode)}</td><td>${escapeHtml(formatDate(b.treatmentDate))}</td><td>${escapeHtml(b.furnaceSizeLabel||'—')}</td><td>${b.pieceCount}</td><td><button type="button" class="btn btn-secondary" data-batch-open="${b.id}">جزئیات</button></td></tr>`).join('')}</tbody></table><button class="btn btn-secondary" id="batch-page-prev" ${page===0?'disabled':''}>قبلی</button><button class="btn btn-secondary" id="batch-page-next" ${page+1>=result.totalPages?'disabled':''}>بعدی</button>`;
+    document.getElementById("heat-review-open")?.addEventListener("click",()=>HeatReview.open());
+    const tabs=document.querySelectorAll("#heat-archive-kinds [data-kind]");
+    let request=0;
+    for(const tab of tabs)tab.onclick=()=>{
+        if(tab.dataset.kind==="ALL")delete current.kind;else current.kind=tab.dataset.kind;
+        page=0;load();
+    };
+    async function load(){
+        const token=++request;
+        for(const tab of tabs)tab.setAttribute("aria-pressed",String(tab.dataset.kind===(current.kind||"ALL")));
+        try{const result=await OperationAPI.batches({...current,page,size:25});const box=document.getElementById('batch-archive-results');if(!box||token!==request||!tabs[0].isConnected)return;
+        box.innerHTML=`<table class="data-table"><thead><tr><th>محموله</th><th>نوع عملیات</th><th>تاریخ</th><th>کوره</th><th>قطعات</th><th></th></tr></thead><tbody>${result.items.map(b=>`<tr><td>${escapeHtml(b.batchCode)}</td><td>${HeatReview.label(b.batchKind)}</td><td>${escapeHtml(formatDate(b.treatmentDate))}</td><td>${escapeHtml(b.furnaceSizeLabel||'—')}</td><td>${b.pieceCount}</td><td><button type="button" class="btn btn-secondary" data-batch-open="${b.id}">جزئیات</button></td></tr>`).join('')}</tbody></table><button class="btn btn-secondary" id="batch-page-prev" ${page===0?'disabled':''}>قبلی</button><button class="btn btn-secondary" id="batch-page-next" ${page+1>=result.totalPages?'disabled':''}>بعدی</button>`;
         box.querySelectorAll('[data-batch-open]').forEach(btn=>btn.onclick=()=>openHeatBatchDetails(btn.dataset.batchOpen,()=>openHeatBatchArchive(current)));
         box.querySelector('#batch-page-prev').onclick=()=>{page--;load();};box.querySelector('#batch-page-next').onclick=()=>{page++;load();};
     }catch(e){showToast(e.message,'error');}}
     document.getElementById('batch-archive-filter').onsubmit=e=>{e.preventDefault();current.code=document.getElementById('batch-filter-code').value.trim();current.furnace=document.getElementById('batch-filter-furnace').value;page=0;load();};await load();
 }
 async function openHeatBatchDetails(id,onBack=()=>openHeatBatchArchive()){
-    try{const b=await OperationAPI.batch(id);openModal(`محموله ${b.batchCode}`,`<p>${heatCycleSummary(b)}</p><h3>قطعات عضو (${b.pieces.length})</h3>${heatMemberList(b.pieces)}<button class="btn btn-secondary" id="batch-details-back">بازگشت</button>${hasPermission('EDIT_HEAT_TREATMENT_BATCH')?'<button class="btn btn-primary" id="batch-details-edit">اصلاح سیکل مشترک</button><button class="btn btn-secondary" id="batch-details-history">سابقه اصلاح سیکل</button>':''}<div id="batch-history"></div>`,{size:'lg'});
+    try{const b=await OperationAPI.batch(id);openModal(`محموله ${b.batchCode}`,`<p>${HeatReview.label(b.batchKind)} · ${heatCycleSummary(b)}</p><h3>قطعات عضو (${b.pieces.length})</h3>${heatMemberList(b.pieces)}<button class="btn btn-secondary" id="batch-details-back">بازگشت</button>${hasPermission('EDIT_HEAT_TREATMENT_BATCH')?'<button class="btn btn-primary" id="batch-details-edit">اصلاح سیکل مشترک</button><button class="btn btn-secondary" id="batch-details-history">سابقه اصلاحات</button>':''}<div id="batch-history"></div>`,{size:'lg'});
         document.getElementById('batch-details-back').onclick=onBack;
         document.getElementById('batch-details-edit')?.addEventListener('click',()=>editHeatBatchCycle(b));
         document.getElementById('batch-details-history')?.addEventListener('click',()=>loadHeatBatchHistory(id,0));

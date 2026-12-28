@@ -39,6 +39,11 @@ public class HeatTreatmentBatch {
     @Column(name = "batch_code", nullable = false, length = 50)
     private String batchCode;
 
+    @Enumerated(EnumType.STRING)
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.VARCHAR)
+    @Column(name="batch_kind", length=16)
+    private HeatBatchKind batchKind;
+
     /** تاریخی که اپراتور برای انجام عملیات ثبت می‌کند؛ مبنای گزارش‌های بازه‌ای */
     @Column(name = "treatment_date", nullable = false)
     private LocalDate treatmentDate;

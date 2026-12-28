@@ -20,6 +20,8 @@ public class HeatTreatmentBatchPieceResponse {
     private Integer pieceNumber;
     private String pieceName;
     private String treatmentStage;
+    private Integer tensileTestIndex;
+    private String prescription;
     private String testPlateLabel;
     private BigDecimal testPlateHardnessHb;
     private String details;
