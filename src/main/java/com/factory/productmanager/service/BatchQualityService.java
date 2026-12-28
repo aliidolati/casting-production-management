@@ -2,6 +2,7 @@ package com.factory.productmanager.service;
 
 import com.factory.productmanager.model.entity.TensileTestStatus;
 import com.factory.productmanager.model.entity.FurnaceSize;
+import com.factory.productmanager.model.entity.HeatBatchKind;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,14 +16,14 @@ public class BatchQualityService {
     private final EntityManager em;
     public record Batch(UUID id, String code, LocalDate date, Integer furnaceNumber, String furnaceSize,
                         Double temperature, Double hours, String primaryBatch, String recycledBatch,
-                        String stage) {}
+                        String stage, HeatBatchKind kind) {}
     public record Chemistry(LocalDate date, Double al, Double si, Double mg, Double cu, Double fe, Double mn, Double zn, Double ti) {}
     public record Row(UUID pieceId, UUID testId, String project, String part, Integer definitionRow,
                       Integer number, Integer testIndex, LocalDateTime recordedAt, String status,
                       Double uts, Double ys, Double el, Double hb, Double q,
-                      Batch melt, Batch heat, String meltLink, String heatLink, Chemistry chemistry) {}
+                      Batch melt, Batch heat, String meltLink, String heatLink, Chemistry chemistry, Map<HeatBatchKind, Link> heatByKind) {}
     public record Result(List<Row> rows, boolean chemistryAllowed) {}
-    private record Link(Batch batch, String state) {}
+    public record Link(Batch batch, String state) {}
     private record Candidate(Batch batch, LocalDateTime recorded) {}
 
     @Transactional(readOnly=true)
@@ -68,8 +69,8 @@ public class BatchQualityService {
                     """,Object[].class).setParameter("ids",ids).getResultList());
             var heats=group(em.createQuery("""
                     SELECT h.piece.id,h.batch.id,h.batch.batchCode,h.batch.treatmentDate,h.createdAt,
-                           h.batch.furnaceSize,h.batch.temperatureC,h.batch.durationHours,h.treatmentStage
-                    FROM PieceHeatTreatment h WHERE h.piece.id IN :ids
+                           h.batch.furnaceSize,h.batch.temperatureC,h.batch.durationHours,h.treatmentStage,h.batch.batchKind,t.testIndex
+                    FROM PieceHeatTreatment h LEFT JOIN h.tensileDisposition d LEFT JOIN d.tensileTest t WHERE h.piece.id IN :ids
                     """,Object[].class).setParameter("ids",ids).getResultList());
             var chem=chemistryAllowed?group(em.createQuery("""
                     SELECT s.piece.id,s.testDate,s.createdAt,s.al,s.si,s.mg,s.cu,s.fe,s.mn,s.zn,s.ti
@@ -79,16 +80,22 @@ public class BatchQualityService {
                 UUID id=(UUID)t[0],testId=(UUID)t[1];
                 LocalDateTime at=(LocalDateTime)t[7];
                 var melt=choose(melts.getOrDefault(id,List.of()).stream().map(a->new Candidate(
-                        new Batch((UUID)a[1],(String)a[2],(LocalDate)a[3],(Integer)a[5],null,null,null,(String)a[6],(String)a[7],null),
+                        new Batch((UUID)a[1],(String)a[2],(LocalDate)a[3],(Integer)a[5],null,null,null,(String)a[6],(String)a[7],null,null),
                         (LocalDateTime)a[4])).toList(),at,null);
-                var heat="AMBIGUOUS".equals(melt.state())?new Link(null,"AMBIGUOUS"):choose(heats.getOrDefault(id,List.of()).stream().map(a->new Candidate(
-                        new Batch((UUID)a[1],(String)a[2],(LocalDate)a[3],null,a[5]==null?null:((FurnaceSize)a[5]).getLabel(),
-                                number(a[6]),number(a[7]),null,null,(String)a[8]),(LocalDateTime)a[4])).toList(),at,
-                        melt.batch()==null?null:melt.batch().date());
+                var candidates=heats.getOrDefault(id,List.of()).stream()
+                        .filter(a -> a[10]==null || (Integer)a[10]<(Integer)t[6])
+                        .map(a -> new Candidate(new Batch((UUID)a[1],(String)a[2],(LocalDate)a[3],null,
+                                a[5]==null?null:((FurnaceSize)a[5]).getLabel(),number(a[6]),number(a[7]),null,null,
+                                HeatStagePolicy.display((HeatBatchKind)a[9],(String)a[8]),(HeatBatchKind)a[9]),(LocalDateTime)a[4])).toList();
+                var heat=heatLink(candidates,at,melt);
+                var byKind=new EnumMap<HeatBatchKind,Link>(HeatBatchKind.class);
+                for(var kind:HeatBatchKind.values()) {
+                    byKind.put(kind,heatLink(candidates.stream().filter(c->c.batch().kind()==kind).toList(),at,melt));
+                }
                 var s=samples.getOrDefault(testId,List.of());
                 result.add(new Row(id,testId,(String)t[2],(String)t[3],(Integer)t[4],(Integer)t[5],(Integer)t[6],at,t[8].toString(),
                         mean(s,1),mean(s,2),mean(s,3),mean(s,4),quality(s),melt.batch(),heat.batch(),melt.state(),heat.state(),
-                        "AMBIGUOUS".equals(melt.state())?null:chemistry(chem.getOrDefault(id,List.of()),at,melt.batch()==null?null:melt.batch().date())));
+                        "AMBIGUOUS".equals(melt.state())?null:chemistry(chem.getOrDefault(id,List.of()),at,melt.batch()==null?null:melt.batch().date()),byKind));
             }
         }
         return new Result(List.copyOf(result),chemistryAllowed);
@@ -98,15 +105,23 @@ public class BatchQualityService {
         for(var a:values)out.computeIfAbsent((UUID)a[0],k->new ArrayList<>()).add(a);
         return out;
     }
+    private static Link heatLink(List<Candidate> candidates,LocalDateTime at,Link melt) {
+        if("AMBIGUOUS".equals(melt.state())) return new Link(null,"AMBIGUOUS");
+        return choose(candidates,at,melt.batch()==null?null:melt.batch().date(),false);
+    }
+
     // No arbitrary tie-breaking between different batches on the same process date.
     private static Link choose(List<Candidate> candidates,LocalDateTime at,LocalDate earliest){
+        return choose(candidates,at,earliest,true);
+    }
+    private static Link choose(List<Candidate> candidates,LocalDateTime at,LocalDate earliest,boolean requireApproval){
         var prior=candidates.stream().filter(c->c.batch().date()!=null
                 &&!c.batch().date().isAfter(at.toLocalDate())
                 &&(earliest==null||!c.batch().date().isBefore(earliest))).toList();
         if(prior.isEmpty())return new Link(null,"MISSING");
         var date=prior.stream().map(c->c.batch().date()).max(LocalDate::compareTo).orElseThrow();
         var latest=prior.stream().filter(c->c.batch().date().equals(date)).toList();
-        if(latest.size()!=1||latest.get(0).recorded()==null||latest.get(0).recorded().isAfter(at))
+        if(latest.size()!=1||requireApproval && (latest.get(0).recorded()==null||latest.get(0).recorded().isAfter(at)))
             return new Link(null,"AMBIGUOUS");
         return new Link(latest.get(0).batch(),"LINKED");
     }

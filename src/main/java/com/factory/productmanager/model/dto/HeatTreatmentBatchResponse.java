@@ -25,6 +25,7 @@ public class HeatTreatmentBatchResponse {
     private long version;
     private UUID id;
     private String batchCode;
+    private com.factory.productmanager.model.entity.HeatBatchKind batchKind;
     private LocalDate treatmentDate;
     private BigDecimal temperatureC;
     private BigDecimal durationHours;

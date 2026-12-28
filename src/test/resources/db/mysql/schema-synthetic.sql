@@ -24,6 +24,7 @@ CREATE TABLE `flyway_schema_history` (
 CREATE TABLE `heat_treatment_batches` (
   `version` BIGINT NOT NULL DEFAULT 0,
   `id` binary(16) NOT NULL,
+  `batch_kind` varchar(16) DEFAULT NULL,
   `batch_code` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` datetime(6) NOT NULL,
   `created_by` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,

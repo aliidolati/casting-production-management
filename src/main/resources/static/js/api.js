@@ -361,6 +361,8 @@ const NotificationAPI = {
    =========================== */
 
 const HeatTreatmentAPI = {
+    review: () => apiRequest("/heat-treatment-batches/review"),
+    classify: data => apiRequest("/heat-treatment-batches/review", "POST", data),
     getByPiece: (pieceId) => apiRequest(`/pieces/${pieceId}/heat-treatments`),
     create: (pieceId, data) => apiRequest(`/pieces/${pieceId}/heat-treatments`, "POST", data),
     delete: (recordId) => apiRequest(`/heat-treatments/${recordId}`, "DELETE"),

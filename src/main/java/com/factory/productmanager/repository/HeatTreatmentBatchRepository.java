@@ -12,6 +12,9 @@ public interface HeatTreatmentBatchRepository extends JpaRepository<HeatTreatmen
 
     Optional<HeatTreatmentBatch> findByBatchCode(String batchCode);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    Optional<HeatTreatmentBatch> findLockedByBatchCode(String batchCode);
+
     boolean existsByBatchCode(String batchCode);
 
     /**

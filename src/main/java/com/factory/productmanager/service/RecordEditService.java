@@ -43,9 +43,19 @@ public class RecordEditService {
  public void heat(UUID id,UpdatePieceHeatTreatmentRequest r,String name){
   User u=actor(name);require(u,Permission.MANAGE_HEAT_TREATMENT_LOG);
   TensileTestDisposition d=r.getTensileDispositionId()==null?null:tensileDispositions.findForHeatTreatmentLink(r.getTensileDispositionId()).orElse(null);
+  var batchId=em.createQuery("select h.batch.id from PieceHeatTreatment h where h.id=:id",UUID.class)
+          .setParameter("id",id).getResultStream().findFirst().orElseThrow(()->new ResourceNotFoundException("رکورد پیدا نشد"));
+  var batch=lock(HeatTreatmentBatch.class,batchId);
   PieceHeatTreatment h=lock(PieceHeatTreatment.class,id);active(h.getPiece());
   if(r.getTensileDispositionId()!=null&&(d==null||!d.getTensileTest().getPiece().getId().equals(h.getPiece().getId())))throw new IllegalArgumentException("تعیین‌تکلیف باید مربوط به همین قطعه باشد");
-  String before=json(heatState(h));h.setTreatmentStage(trim(r.getTreatmentStage()));h.setTestPlateLabel(trim(r.getTestPlateLabel()));h.setTestPlateHardnessHb(r.getTestPlateHardnessHb());h.setDetails(trim(r.getDetails()));h.setTensileDisposition(d);audit("heat-treatments",id,u,before,heatState(h));
+  String before=json(heatState(h));
+  if(!Objects.equals(h.getTreatmentStage(),r.getTreatmentStage()) ||
+     !Objects.equals(h.getTensileDisposition()==null?null:h.getTensileDisposition().getId(), r.getTensileDispositionId())) {
+   var kind=HeatStagePolicy.validate(batch.getBatchKind(),r.getTreatmentStage(),d);
+   HeatStagePolicy.validateDate(kind,d,batch.getTreatmentDate());
+   h.setTreatmentStage(HeatStagePolicy.display(kind,r.getTreatmentStage()));
+  }
+  h.setTestPlateLabel(trim(r.getTestPlateLabel()));h.setTestPlateHardnessHb(r.getTestPlateHardnessHb());h.setDetails(trim(r.getDetails()));h.setTensileDisposition(d);audit("heat-treatments",id,u,before,heatState(h));
  }
  private Map<String,Object> materialState(MeltMaterial m){return state("name",m.getName(),"category",m.getCategory(),"active",m.isActive());}
  public void material(UUID id,MeltMaterialRequest r,String name){

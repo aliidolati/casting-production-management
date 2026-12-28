@@ -7,6 +7,7 @@ import com.factory.productmanager.model.dto.HeatTreatmentBatchResponse;
 import com.factory.productmanager.model.dto.PieceHeatTreatmentResponse;
 import com.factory.productmanager.model.dto.UpdateHeatTreatmentBatchRequest;
 import com.factory.productmanager.model.entity.HeatTreatmentBatch;
+import com.factory.productmanager.model.entity.HeatBatchKind;
 import com.factory.productmanager.model.entity.Permission;
 import com.factory.productmanager.model.entity.Piece;
 import com.factory.productmanager.model.entity.PieceHeatTreatment;
@@ -52,13 +53,18 @@ public class HeatTreatmentService {
     private String cycle(HeatTreatmentBatch b){var m=new java.util.LinkedHashMap<String,Object>();m.put("treatmentDate",b.getTreatmentDate());m.put("temperatureC",b.getTemperatureC());m.put("durationHours",b.getDurationHours());m.put("furnaceSize",b.getFurnaceSize());m.put("notes",b.getNotes());return mapper.writeValueAsString(m);}
 
     @Transactional(readOnly=true)
-    public com.factory.productmanager.model.dto.PageResponse<HeatTreatmentBatchResponse> archive(String code,LocalDate from,LocalDate to,com.factory.productmanager.model.entity.FurnaceSize furnace,int page,int size){
+    public com.factory.productmanager.model.dto.PageResponse<HeatTreatmentBatchResponse> archive(String code,LocalDate from,LocalDate to,com.factory.productmanager.model.entity.FurnaceSize furnace,String kind,int page,int size){
         if(from!=null&&to!=null&&from.isAfter(to))throw new IllegalArgumentException("بازه تاریخ نامعتبر است");
         org.springframework.data.jpa.domain.Specification<HeatTreatmentBatch> filter=(root,query,cb)->{
             var p=new java.util.ArrayList<jakarta.persistence.criteria.Predicate>();
             if(code!=null&&!code.isBlank())p.add(cb.equal(root.get("batchCode"),code.trim()));
             if(from!=null)p.add(cb.greaterThanOrEqualTo(root.get("treatmentDate"),from));
             if(to!=null)p.add(cb.lessThanOrEqualTo(root.get("treatmentDate"),to));
+            if(kind!=null && !kind.isBlank()) {
+                if("PENDING".equals(kind)) p.add(cb.isNull(root.get("batchKind")));
+                else if("SECOND_GROUP".equals(kind)) p.add(root.get("batchKind").in(HeatBatchKind.SECOND,HeatBatchKind.AGING));
+                else p.add(cb.equal(root.get("batchKind"),HeatBatchKind.valueOf(kind)));
+            }
             if(furnace!=null)p.add(cb.equal(root.get("furnaceSize"),furnace));return cb.and(p.toArray(jakarta.persistence.criteria.Predicate[]::new));};
         var result=batchRepository.findAll(filter,org.springframework.data.domain.PageRequest.of(Math.max(0,page),Math.min(100,Math.max(1,size)),org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,"treatmentDate","id")));
         return com.factory.productmanager.model.dto.PageResponse.from(result,this::toBatchResponse);
@@ -89,8 +95,13 @@ public class HeatTreatmentService {
             String username
     ) {
         Piece piece = pieceService.findPieceOrThrow(pieceId);
-        HeatTreatmentBatch batch = findOrCreateBatch(request, username);
-        lockBatch(batch.getId());
+        var disposition=resolveDisposition(request.getTensileDispositionId(), pieceId);
+        var kind=HeatStagePolicy.validate(request.getBatchKind(),request.getTreatmentStage(),disposition);
+        HeatTreatmentBatch batch = findOrCreateBatch(request, username,kind);
+        if(batch.getBatchKind()==null)
+            throw new IllegalArgumentException("ابتدا مدیر باید نوع این محموله را در آرشیو تأیید کند");
+        if(batch.getBatchKind()!=kind) throw new IllegalArgumentException("نوع عملیات با محموله موجود سازگار نیست");
+        HeatStagePolicy.validateDate(kind,disposition,batch.getTreatmentDate());
 
         if (pieceHeatTreatmentRepository.existsByBatchIdAndPieceId(batch.getId(), pieceId)) {
             throw new IllegalStateException("این قطعه قبلاً در محموله‌ی «" + batch.getBatchCode() + "» ثبت شده است");
@@ -99,12 +110,12 @@ public class HeatTreatmentService {
         PieceHeatTreatment record = new PieceHeatTreatment();
         record.setPiece(piece);
         record.setBatch(batch);
-        record.setTreatmentStage(trimToNull(request.getTreatmentStage()));
+        record.setTreatmentStage(HeatStagePolicy.display(kind,request.getTreatmentStage()));
         record.setTestPlateLabel(trimToNull(request.getTestPlateLabel()));
         record.setTestPlateHardnessHb(request.getTestPlateHardnessHb());
         record.setDetails(trimToNull(request.getDetails()));
         record.setCreatedBy(resolveDisplayName(username));
-        record.setTensileDisposition(resolveDisposition(request.getTensileDispositionId(), pieceId));
+        record.setTensileDisposition(disposition);
 
         return toResponse(pieceHeatTreatmentRepository.save(record), username);
     }
@@ -156,6 +167,8 @@ public class HeatTreatmentService {
         var members=pieceHeatTreatmentRepository.lockMembers(batchId);
         var ids=members.stream().map(x->x.getPiece().getId()).collect(java.util.stream.Collectors.toSet());
         if(!ids.equals(request.getConfirmedPieceIds()))throw new com.factory.productmanager.exception.DuplicateResourceException("اعضای محموله تغییر کرده‌اند؛ فهرست جدید را مرور کنید");
+        if(!batch.getTreatmentDate().equals(request.getTreatmentDate()) && batch.getBatchKind()==HeatBatchKind.AGING)
+            for(var member:members) HeatStagePolicy.validateDate(batch.getBatchKind(),member.getTensileDisposition(),request.getTreatmentDate());
         String before=cycle(batch);
         batch.setTreatmentDate(request.getTreatmentDate());
         batch.setTemperatureC(request.getTemperatureC());
@@ -230,6 +243,7 @@ public class HeatTreatmentService {
         HeatTreatmentBatchResponse response = new HeatTreatmentBatchResponse(
                 batch.getVersion(),batch.getId(),
                 batch.getBatchCode(),
+                batch.getBatchKind(),
                 batch.getTreatmentDate(),
                 batch.getTemperatureC(),
                 batch.getDurationHours(),
@@ -263,6 +277,8 @@ public class HeatTreatmentService {
                 piece.getPieceNumber(),
                 piece.getPieceDefinition().getPieceName(),
                 record.getTreatmentStage(),
+                record.getTensileDisposition()==null?null:record.getTensileDisposition().getTensileTest().getTestIndex(),
+                record.getTensileDisposition()==null?null:record.getTensileDisposition().getNextStage().getLabel(),
                 record.getTestPlateLabel(),
                 record.getTestPlateHardnessHb(),
                 record.getDetails()
@@ -291,13 +307,14 @@ public class HeatTreatmentService {
     // کمکی‌ها
     // ------------------------------------------------------------------
 
-    private HeatTreatmentBatch findOrCreateBatch(CreatePieceHeatTreatmentRequest request, String username) {
+    private HeatTreatmentBatch findOrCreateBatch(CreatePieceHeatTreatmentRequest request, String username, HeatBatchKind kind) {
         String batchCode = request.getBatchCode().trim();
 
-        return batchRepository.findByBatchCode(batchCode)
+        return batchRepository.findLockedByBatchCode(batchCode)
                 .orElseGet(() -> {
                     HeatTreatmentBatch batch = new HeatTreatmentBatch();
                     batch.setBatchCode(batchCode);
+                    batch.setBatchKind(kind);
                     batch.setTreatmentDate(request.getTreatmentDate());
                     batch.setTemperatureC(request.getTemperatureC());
                     batch.setDurationHours(request.getDurationHours());
@@ -332,6 +349,7 @@ public class HeatTreatmentService {
                 record.getPiece().getId(),
                 batch.getId(),
                 batch.getBatchCode(),
+                batch.getBatchKind(),
                 batch.getTreatmentDate(),
                 batch.getTemperatureC(),
                 batch.getDurationHours(),

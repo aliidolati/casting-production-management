@@ -73,12 +73,12 @@ class OperationalControlsIntegrationTest extends TaskTestBase {
   call(post("/api/pieces/"+p.getId()+"/welding-dispatches/"+d.getId()+"/cancel"),admin,weldCancel()).andExpect(status().isBadRequest());assertTrue(d.isOpen());
  }
  @Test void weldingCancellationRejectsLaterHeatRecordsAndLegacyMissingSnapshot()throws Exception{
-  var p=piece();var d=send(p);var r=new CreatePieceHeatTreatmentRequest();r.setBatchCode("LATER-"+UUID.randomUUID());r.setTreatmentDate(LocalDate.of(2026,11,2));heats.recordForPiece(p.getId(),r,admin.getUsername());
+  var p=piece();var d=send(p);var r=new CreatePieceHeatTreatmentRequest();r.setTreatmentStage("مرحله اول");r.setBatchCode("LATER-"+UUID.randomUUID());r.setTreatmentDate(LocalDate.of(2026,11,2));heats.recordForPiece(p.getId(),r,admin.getUsername());
   call(post("/api/pieces/"+p.getId()+"/welding-dispatches/"+d.getId()+"/cancel"),admin,weldCancel()).andExpect(status().isBadRequest());
   var old=piece();var legacy=send(old);legacy.setDispatchPieceVersion(null);dispatches.saveAndFlush(legacy);
   call(post("/api/pieces/"+old.getId()+"/welding-dispatches/"+legacy.getId()+"/cancel"),admin,weldCancel()).andExpect(status().isBadRequest());
  }
- HeatTreatmentBatchResponse batch(Piece... ps){String code="BATCH-"+UUID.randomUUID();for(var p:ps){var r=new CreatePieceHeatTreatmentRequest();r.setBatchCode(code);r.setTreatmentDate(LocalDate.of(2026,10,2));heats.recordForPiece(p.getId(),r,admin.getUsername());}return heats.findBatchByCode(code).orElseThrow();}
+ HeatTreatmentBatchResponse batch(Piece... ps){String code="BATCH-"+UUID.randomUUID();for(var p:ps){var r=new CreatePieceHeatTreatmentRequest();r.setTreatmentStage("مرحله اول");r.setBatchCode(code);r.setTreatmentDate(LocalDate.of(2026,10,2));heats.recordForPiece(p.getId(),r,admin.getUsername());}return heats.findBatchByCode(code).orElseThrow();}
  Map<String,Object> cycle(HeatTreatmentBatchResponse b){var r=new HashMap<String,Object>();r.put("version",b.getVersion());r.put("treatmentDate","2026-11-02");r.put("temperatureC",165);r.put("durationHours",4);r.put("reason","اصلاح آزمایشی سیکل");r.put("confirmedPieceIds",b.getPieces().stream().map(HeatTreatmentBatchPieceResponse::getPieceId).toList());return r;}
  @Test void batchArchiveUsesHistoricalDatesExactCodePaginationAndDetails()throws Exception{
   var p=piece();var b=batch(p);

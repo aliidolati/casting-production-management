@@ -6,6 +6,8 @@ import com.factory.productmanager.model.dto.NextBatchCodeResponse;
 import com.factory.productmanager.model.dto.PieceHeatTreatmentResponse;
 import com.factory.productmanager.model.dto.UpdateHeatTreatmentBatchRequest;
 import com.factory.productmanager.service.HeatTreatmentService;
+import com.factory.productmanager.model.dto.HeatReview;
+import com.factory.productmanager.service.HeatReviewService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -22,6 +24,19 @@ import java.util.UUID;
 public class HeatTreatmentController {
 
     private final HeatTreatmentService heatTreatmentService;
+    private final HeatReviewService review;
+
+    @GetMapping("/api/heat-treatment-batches/review")
+    @PreAuthorize("hasRole('MANAGER')")
+    public List<HeatReview.Summary> preview(Authentication auth) {
+        return review.preview(auth.getName());
+    }
+
+    @PostMapping("/api/heat-treatment-batches/review")
+    @PreAuthorize("hasRole('MANAGER')")
+    public int classify(@Valid @RequestBody HeatReview.Request request, Authentication auth) {
+        return review.apply(request,auth.getName());
+    }
 
     @GetMapping("/api/pieces/{pieceId}/heat-treatments")
     public ResponseEntity<List<PieceHeatTreatmentResponse>> getByPiece(
@@ -76,7 +91,7 @@ public class HeatTreatmentController {
     }
 
     @GetMapping("/api/heat-treatment-batches/archive")
-    public com.factory.productmanager.model.dto.PageResponse<HeatTreatmentBatchResponse> archive(@RequestParam(required=false) String code,@RequestParam(required=false) java.time.LocalDate from,@RequestParam(required=false) java.time.LocalDate to,@RequestParam(required=false) com.factory.productmanager.model.entity.FurnaceSize furnace,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size){return heatTreatmentService.archive(code,from,to,furnace,page,size);}
+    public com.factory.productmanager.model.dto.PageResponse<HeatTreatmentBatchResponse> archive(@RequestParam(required=false) String code,@RequestParam(required=false) java.time.LocalDate from,@RequestParam(required=false) java.time.LocalDate to,@RequestParam(required=false) com.factory.productmanager.model.entity.FurnaceSize furnace,@RequestParam(required=false) String kind,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="25") int size){return heatTreatmentService.archive(code,from,to,furnace,kind,page,size);}
     @GetMapping("/api/heat-treatment-batches/{id}")
     public HeatTreatmentBatchResponse details(@PathVariable UUID id){return heatTreatmentService.details(id);}
     @GetMapping("/api/heat-treatment-batches/{id}/history")

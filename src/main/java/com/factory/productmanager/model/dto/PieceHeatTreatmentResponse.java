@@ -22,6 +22,7 @@ public class PieceHeatTreatmentResponse {
     // ---- پارامترهای سیکل، از محموله ----
     private UUID batchId;
     private String batchCode;
+    private com.factory.productmanager.model.entity.HeatBatchKind batchKind;
     private LocalDate treatmentDate;
     private BigDecimal temperatureC;
     private BigDecimal durationHours;

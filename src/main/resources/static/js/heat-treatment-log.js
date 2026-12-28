@@ -166,6 +166,7 @@ async function loadPieceDispositionOptions(pieceId) {
         .map((t) => ({
             id: t.disposition.id,
             testIndex: t.testIndex,
+            nextStage: t.disposition.nextStage,
             nextStageLabel: t.disposition.nextStageLabel || t.disposition.nextStage,
             temperatureC: t.disposition.temperatureC,
             durationHours: t.disposition.durationHours,
@@ -181,7 +182,7 @@ function buildDispositionOptions(dispositions) {
     return dispositions
         .map((d) => {
             const label =
-                counts[d.nextStageLabel] > 1
+                d.nextStage==="AGING" || counts[d.nextStageLabel] > 1
                     ? `${d.nextStageLabel} — تست ${formatHeatLogNumber(d.testIndex)}`
                     : d.nextStageLabel;
             return `<option value="${d.id}">${escapeHtml(label)}</option>`;
@@ -223,6 +224,7 @@ function renderAddHeatTreatmentForm(dispositions) {
         <form id="form-add-heat-treatment" class="heat-log-form">
             <div class="heat-log-form-title">${furnaceMode ? "محموله‌ی کوره" : "ثبت عملیات حرارتی جدید"}</div>
 
+            ${heatKindForm()}
             <div class="heat-log-form-fields">
                 <div class="form-group">
                     <label for="heat-log-batch-code">شناسه محموله کوره</label>
@@ -264,7 +266,7 @@ function renderAddHeatTreatmentForm(dispositions) {
             <div class="heat-log-form-fields heat-log-form-fields-3">
                 <div class="form-group">
                     <label for="heat-log-stage">مرحله</label>
-                    <input type="text" id="heat-log-stage" maxlength="50" placeholder="مثلاً مرحله اول" required />
+                    <select id="heat-log-stage" required></select>
                 </div>
                 <div class="form-group">
                     <label for="heat-log-plate-label">شماره تست پلیت</label>
@@ -277,7 +279,7 @@ function renderAddHeatTreatmentForm(dispositions) {
             </div>
 
             <div class="form-group">
-                <label for="heat-log-disposition">نوع عملیات</label>
+                <label for="heat-log-disposition">تجویز تست کشش</label>
                 <select id="heat-log-disposition">
                     <option value="">عملیات عادی مسیر تولید</option>
                     ${dispositionOptions}
@@ -332,7 +334,8 @@ function renderHeatTreatmentCard(r) {
     if (r.batchPieceCount > 1) cycle.push(`${formatHeatLogNumber(r.batchPieceCount)} قطعه در محموله`);
 
     const plate = [];
-    if (r.treatmentStage) plate.push(`مرحله: ${r.treatmentStage}`);
+    if (r.batchKind) plate.push(HeatReview.label(r.batchKind));
+    if (r.treatmentStage && (!r.batchKind || r.batchKind==="AGING")) plate.push(r.treatmentStage);
     if (r.testPlateLabel) plate.push(`تست پلیت ${r.testPlateLabel}`);
     if (r.testPlateHardnessHb != null) plate.push(`سختی ${formatHeatLogNumber(r.testPlateHardnessHb)} HB`);
     if (r.tensileTestIndex != null) {
@@ -389,7 +392,12 @@ function fillDispositionSelect(dispositions) {
     const select = document.getElementById("heat-log-disposition");
     if (!select) return;
     HeatLogState.dispositions = dispositions || [];
-    select.innerHTML = `<option value="">عملیات عادی مسیر تولید</option>${buildDispositionOptions(HeatLogState.dispositions)}`;
+    const aging=document.getElementById("heat-log-kind").value==="AGING";
+    const eligible=HeatLogState.dispositions.filter(d=>aging===(d.nextStage==="AGING"));
+    const old=select.value;
+    select.required=aging;
+    select.innerHTML=`<option value="">${aging?"تست تجویزکننده را انتخاب کنید":"عملیات عادی مسیر تولید"}</option>${buildDispositionOptions(eligible)}`;
+    if(eligible.some(d=>d.id===old))select.value=old;
 }
 
 /* ===========================
@@ -406,7 +414,7 @@ function attachHeatTreatmentLogPanelEvents(piece) {
         const record=HeatLogState.records.find(r=>r.id===btn.dataset.id);
         const options=[{value:'',label:'بدون ارتباط'},...HeatLogState.dispositions.map(d=>({value:d.id,label:`تعیین‌تکلیف تست ${d.testIndex ?? ''}`}))];
         if(record.tensileDispositionId&&!options.some(o=>o.value===record.tensileDispositionId))options.push({value:record.tensileDispositionId,label:'تعیین‌تکلیف فعلی'});
-        openRecordEdit('heat-treatments',record,[{key:'treatmentStage',label:'مرحله عملیات روی قطعه',max:50},{key:'testPlateLabel',label:'شماره پلیت',max:20},{key:'testPlateHardnessHb',label:'سختی HB',number:true},{key:'details',label:'توضیحات',max:10000},{key:'tensileDispositionId',label:'تعیین‌تکلیف مرتبط',options}],()=>openHeatTreatmentLogModal(piece));
+        openRecordEdit('heat-treatments',record,[{key:'treatmentStage',label:'مرحله عملیات روی قطعه',options:editStageOptions(record)},{key:'testPlateLabel',label:'شماره پلیت',max:20},{key:'testPlateHardnessHb',label:'سختی HB',number:true},{key:'details',label:'توضیحات',max:10000},{key:'tensileDispositionId',label:'تعیین‌تکلیف مرتبط',options}],()=>openHeatTreatmentLogModal(piece));
     }));
     document.querySelectorAll(".btn-delete-heat-log").forEach((btn) => {
         btn.addEventListener("click", async () => {
@@ -424,6 +432,14 @@ function attachHeatTreatmentLogPanelEvents(piece) {
     const form = document.getElementById("form-add-heat-treatment");
     if (!form) return;
 
+    const kindSelect=document.getElementById("heat-log-kind");
+    form.querySelectorAll("[data-heat-group]").forEach(b=>b.onclick=()=>{
+        if(HeatLogState.lockedBatch)return;
+        kindSelect.value=b.dataset.heatGroup;
+        syncHeatKind();
+    });
+    kindSelect.onchange=syncHeatKind;
+    syncHeatKind();
     populateBatchSuggestions();
     renderHeatLogPieceList();
 
@@ -494,7 +510,11 @@ async function syncLoadedBatch() {
 }
 
 function applyLoadedBatch(batch) {
+    const kind=document.getElementById("heat-log-kind");
+    if(batch) kind.value=batch.batchKind||"";
+    else if(!kind.value) kind.value="FIRST";
     HeatLogState.lockedBatch = batch;
+    syncHeatKind();
     HeatLogState.batchPieces = batch && Array.isArray(batch.pieces) ? batch.pieces : [];
 
     const dateInput = document.getElementById("heat-log-date");
@@ -512,6 +532,7 @@ function applyLoadedBatch(batch) {
         furnaceSize.value = batch.furnaceSize || "";
         const count = batch.pieceCount ?? HeatLogState.batchPieces.length;
         note.textContent = `این محموله قبلاً با ${formatHeatLogNumber(count)} قطعه ثبت شده؛ می‌توانید پارامترها را ویرایش کنید.`;
+        if(!batch.batchKind)note.textContent="نوع این محموله هنوز توسط مدیر تأیید نشده است.";
         note.style.display = "block";
         if (cycleActions) cycleActions.style.display = "";
     } else {
@@ -593,6 +614,10 @@ function collectHeatLogPayload() {
     if (!batchCode) return showError("شناسه محموله را وارد کنید");
     if (!HeatLogState.treatmentDateIso) return showError("تاریخ عملیات را انتخاب کنید");
 
+    const batchKind=document.getElementById("heat-log-kind").value;
+    if(!batchKind)return showError("تعیین نوع محموله در آرشیو لازم است");
+    if(batchKind==="AGING"&&!document.getElementById("heat-log-disposition").value)
+        return showError("تست تجویزکننده پیرسازی را انتخاب کنید");
     const treatmentStage = document.getElementById("heat-log-stage").value.trim();
     if (!treatmentStage) return showError("مرحله را وارد کنید");
 
@@ -606,7 +631,7 @@ function collectHeatLogPayload() {
     return {
         batchCode,
         treatmentDate: HeatLogState.treatmentDateIso,
-        treatmentStage,
+        treatmentStage, batchKind,
         temperatureC,
         durationHours,
         furnaceSize: document.getElementById("heat-log-furnace-size").value || null,
@@ -704,6 +729,7 @@ async function addPieceToCurrentBatch() {
         const hint = document.getElementById("heat-log-piece-hint");
         if (hint) hint.textContent = "";
         fillDispositionSelect([]);
+        document.getElementById("heat-log-stage").value="";
         const batch = await HeatTreatmentAPI.findBatchByCode(payload.batchCode);
         applyLoadedBatch(batch);
     } catch (error) {
@@ -732,3 +758,53 @@ document.addEventListener("DOMContentLoaded", () => {
         furnaceBtn.addEventListener("click", () => openFurnaceDashboardModal());
     }
 });
+
+const HEAT_STAGES=["مرحله اول","مرحله دوم","مرحله سوم","مرحله چهارم","مرحله پنجم"];
+
+function heatStageOptions(kind) {
+    if(kind==="FIRST")return HEAT_STAGES.slice(0,1);
+    if(kind==="SECOND")return HEAT_STAGES.slice(1,2);
+    if(kind==="AGING")return HEAT_STAGES.slice(2);
+    return HEAT_STAGES;
+}
+
+function editStageOptions(record) {
+    const options=heatStageOptions(record.batchKind).map(value=>({value,label:value}));
+    if(!options.some(o=>o.value===record.treatmentStage))
+        options.unshift({value:record.treatmentStage||"",label:(record.treatmentStage||"نامشخص")+" (ثبت قبلی)"});
+    return options;
+}
+
+function syncHeatKind() {
+    const form=document.getElementById("form-add-heat-treatment");
+    const kind=form.querySelector("#heat-log-kind").value;
+    const locked=HeatLogState.lockedBatch;
+    const second=kind==="SECOND"||kind==="AGING";
+    form.querySelectorAll("[data-heat-group]").forEach(b=>{
+        b.disabled=!!locked;
+        b.setAttribute("aria-pressed",String(b.dataset.heatGroup===(second?"SECOND":kind)));
+    });
+    const kindSelect=form.querySelector("#heat-log-kind");
+    kindSelect.closest(".form-group").hidden=!second;
+    kindSelect.disabled=!!locked;
+    const stage=form.querySelector("#heat-log-stage"),last=stage.value;
+    stage.replaceChildren(...heatStageOptions(kind).map(v=>new Option(v,v)));
+    if(kind==="AGING"){
+        stage.prepend(new Option("مرحله قطعه را انتخاب کنید",""));
+        stage.value=HEAT_STAGES.slice(2).includes(last)?last:"";
+    }
+    if(!kind)stage.replaceChildren(new Option("در انتظار تأیید مدیر",""));
+    stage.disabled=kind!=="AGING";
+    fillDispositionSelect(HeatLogState.dispositions);
+}
+
+function heatKindForm() {
+    return `<div class="heat-kind-tabs" role="group" aria-label="گروه کوره">
+        <button type="button" class="btn btn-secondary" data-heat-group="FIRST">کوره مرحله اول</button>
+        <button type="button" class="btn btn-secondary" data-heat-group="SECOND">کوره مرحله دوم</button>
+    </div>
+    <div class="form-group" hidden><label for="heat-log-kind">نوع عملیات کل محموله</label>
+      <select id="heat-log-kind"><option hidden value="FIRST">مرحله اول</option>
+        <option value="SECOND">مرحله دوم عادی</option><option value="AGING">پیرسازی</option></select>
+    </div>`;
+}

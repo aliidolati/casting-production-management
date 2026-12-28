@@ -12,6 +12,9 @@ const {chromium}=require("playwright");
             status:j===0?"PENDING_REVIEW":j===1?"REJECTED":"APPROVED",uts:ys+55,ys,el,hb:80+m*4,q:el/(36-.064*ys),
             melt:{id:"m"+m,code:"MELT-"+(201+m),date:"2026-09-20",furnaceNumber:1,primaryBatch:"INGOT-"+m},
             heat:{id:"h"+h,code:"HT-"+(101+h),date:"2026-09-24",temperature:175,hours:3+h,furnaceSize:"۱ متری",stage:"مرحله دوم"},
+            heatByKind:{FIRST:{batch:{id:"a"+m,code:"FIRST-"+m,date:"2026-09-21"},state:"LINKED"},
+                SECOND:{batch:{id:"b"+h,code:"SECOND-"+h,date:"2026-09-23"},state:"LINKED"},
+                AGING:{batch:null,state:"MISSING"}},
             meltLink:"LINKED",heatLink:"LINKED",chemistry:j%4===0?{date:"2026-09-21",al:92,si:7.2,mg:.55,cu:.02,fe:.14,mn:.01,zn:.01,ti:.07}:null};
     });
     const types={".css":"text/css",".woff2":"font/woff2",".woff":"font/woff",".png":"image/png",".svg":"image/svg+xml",".ttf":"font/ttf"};
@@ -54,6 +57,13 @@ const {chromium}=require("playwright");
         await page.screenshot({path:path.join(out,"melt.png"),fullPage:true});
         await page.locator("#bq-pieces button").first().click();
         assert.match(await page.evaluate(()=>window.lastOpenedPiece),/^synthetic-/);
+        for(const [tab,count] of [["FIRST",4],["SECOND",3],["AGING",0]]){
+            await page.locator(`#bq-tabs [data-mode="${tab}"]`).click();
+            assert.equal(await page.locator("#bq-mean [role=button]").count(),count);
+        }
+        await page.locator('#bq-tabs [data-mode="sequence"]').click();
+        assert.equal(await page.locator("#bq-matrix .bq-cell").count(),12);
+        assert.match(await page.locator("#bq-pieces").innerText(),/MELT-/);
         await page.locator('#bq-tabs [data-mode="heat"]').click();
         assert.equal(await page.locator("#bq-mean [role=button]").count(),3);
         await page.screenshot({path:path.join(out,"heat.png"),fullPage:true});
