@@ -215,7 +215,12 @@ const ProjectAPI = {
 
 const productionLineChangePath = projectId => `/projects/${encodeURIComponent(projectId)}/production-line-changes`;
 
+const effectivenessPath = (project, id) =>
+    `${productionLineChangePath(project)}/${encodeURIComponent(id)}/effectiveness`;
 const ProductionLineChangeAPI = {
+    evaluations: (query, page) => apiRequest(`/change-effectiveness?${trackingQueryString({ query, page })}`),
+    report: (project, id, params) => apiRequest(`${effectivenessPath(project, id)}?${trackingQueryString(params)}`),
+    review: (project, id, body) => apiRequest(effectivenessPath(project, id), "PUT", body),
     list: (projectId, page) => apiRequest(`${productionLineChangePath(projectId)}?${trackingQueryString({ page })}`),
     options: projectId => apiRequest(`${productionLineChangePath(projectId)}/options`),
     create: (projectId, change) => apiRequest(productionLineChangePath(projectId), "POST", change),

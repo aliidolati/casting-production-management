@@ -26,6 +26,7 @@ public class ProductionLineChangeService {
     private static final LocalDate EARLIEST_DATE = LocalDate.of(1000, 1, 1);
     private static final LocalDate LATEST_DATE = LocalDate.of(3798, 12, 31);
 
+    private final tools.jackson.databind.ObjectMapper json;
     private final ProjectRepository projects;
     private final PieceRepository pieces;
     private final UserRepository users;
@@ -36,7 +37,7 @@ public class ProductionLineChangeService {
         var pageRequest = PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 100)));
         return PageResponse.from(
                 changes.findByPiece_PieceDefinition_Project_IdOrderByStartDateDescIdDesc(projectId, pageRequest),
-                ProductionLineChangeService::toRow);
+                this::toRow);
     }
 
     public ProductionLineChangeDto.Options options(UUID projectId) {
@@ -80,6 +81,10 @@ public class ProductionLineChangeService {
             change.setResponsibleName(fullName == null || fullName.isBlank() ? user.getUsername() : fullName);
         }
 
+        // Old clients can still edit the descriptive fields without losing a plan.
+        if (input.plan() != null) {
+            change.setEvaluationPlan(json.writeValueAsString(input.plan()));
+        }
         change.setPiece(piece);
         change.setDescription(input.description().strip());
         change.setStartDate(input.startDate());
@@ -102,12 +107,13 @@ public class ProductionLineChangeService {
         }
     }
 
-    private static ProductionLineChangeDto.Row toRow(ProductionLineChange change) {
+    ProductionLineChangeDto.Row toRow(ProductionLineChange change) {
         var piece = change.getPiece();
         var definition = piece.getPieceDefinition();
         return new ProductionLineChangeDto.Row(change.getId(), change.getVersion(), piece.getId(),
                 piece.getPieceNumber(), definition.getPieceName(), definition.getRowNum(),
                 change.getDescription(), change.getStartDate(), change.getEndDate(),
-                change.getResponsibleId(), change.getResponsibleName());
+                change.getResponsibleId(), change.getResponsibleName(), change.getEvaluationPlan() == null ? null
+                        : json.readValue(change.getEvaluationPlan(), ProductionLineChangeDto.Plan.class));
     }
 }

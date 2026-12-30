@@ -1,5 +1,7 @@
 # Project overview
 
+[Production change effectiveness](PRODUCTION_LINE_CHANGES.md#effectiveness-evaluation-v55) adds before/after analysis and technical review to project history and dashboard reports.
+
 [Batch quality analysis](BATCH_QUALITY_ANALYSIS.md) describes the read-only melt and heat-treatment batch comparisons, descriptive combination matrix and piece drilldown.
 
 [Mechanical similarity](MECHANICAL_SIMILARITY.md) describes the read-only tensile clustering, nearest-piece search and shared-batch report.

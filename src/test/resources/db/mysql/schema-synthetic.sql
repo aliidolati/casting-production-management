@@ -413,6 +413,8 @@ CREATE TABLE `pieces` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `production_line_changes` (
+    evaluation_plan TEXT NULL,
+    evaluation_review TEXT NULL,
     id BINARY(16) NOT NULL,
     version BIGINT NOT NULL,
     piece_id BINARY(16) NOT NULL,

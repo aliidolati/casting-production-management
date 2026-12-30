@@ -127,6 +127,7 @@ const PERMISSION_BUTTONS = [
     { id: "btn-dashboard-spectrometry", permission: "VIEW_SPECTROMETRY" },
     { id: "btn-dashboard-aging-analysis", permission: "VIEW_AGING_ANALYSIS" },
     { id: "btn-dashboard-mechanical-similarity", permission: "VIEW_DASHBOARD" },
+    { id: "btn-change-effectiveness", permission: "VIEW_DASHBOARD" },
     { id: "btn-dashboard-batch-quality", permission: "VIEW_DASHBOARD" },
     { id: "nav-btn-users", permission: "VIEW_USERS" },
     { id: "btn-add-user", adminOnly: true },

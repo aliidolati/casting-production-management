@@ -114,7 +114,8 @@ const ProjectProductionChanges = (() => {
                     <td title="${escapeHtml(change.pieceName)} — ردیف ${formatFaNumber(change.definitionRow)}">
                         <bdi class="production-line-piece-number">${formatFaNumber(change.pieceNumber)}</bdi>
                     </td>
-                    <td class="production-line-description">${escapeHtml(change.description)}</td>
+                    <td class="production-line-description"><span>${escapeHtml(change.description)}</span>${hasPermission("VIEW_DASHBOARD")
+                        ? '<button type="button" class="ef-link" data-analyze>تحلیل اثربخشی</button>' : ""}</td>
                     <td class="production-line-date"><bdi>${faDigits(isoToJalaliString(change.startDate))}</bdi></td>
                     <td class="production-line-date"><bdi>${change.endDate
                         ? faDigits(isoToJalaliString(change.endDate)) : '<span aria-label="بدون تاریخ پایان">—</span>'}</bdi></td>
@@ -131,6 +132,11 @@ const ProjectProductionChanges = (() => {
                 button.addEventListener("click", () => openChangeForm(state, history.items[index]));
             });
 
+            state.body.querySelectorAll("[data-analyze]").forEach((button, index) => {
+                button.onclick = () => ChangeEffectiveness.open(state.projectId, history.items[index].id, () => {
+                    if (expansion === state) loadHistory(state, state.page);
+                });
+            });
             state.page = history.page;
             const pager = state.row.querySelector(".production-line-pages");
             pager.hidden = history.totalPages <= 1;
@@ -175,6 +181,7 @@ const ProjectProductionChanges = (() => {
                             <option value="">انتخاب مسئول</option>
                         </select>
                     </div>
+                    ${ChangeEffectiveness.planForm(change?.plan)}
                 </fieldset>
                 <div class="form-error" role="status">در حال بارگذاری قطعات و کاربران…</div>
                 <div class="form-actions">
@@ -183,6 +190,7 @@ const ProjectProductionChanges = (() => {
                 </div>
             </form>`);
         const form = document.getElementById("production-line-form");
+        ChangeEffectiveness.bindPlan(form);
         const fields = form.querySelector("fieldset");
         const message = form.querySelector(".form-error");
         const submit = form.querySelector('button[type="submit"]');
@@ -252,6 +260,8 @@ const ProjectProductionChanges = (() => {
                 endDate: end,
                 responsibleId: responsible.value,
             };
+            const plan = ChangeEffectiveness.readPlan(form);
+            if (plan) input.plan = plan;
             fields.disabled = true;
             submit.disabled = true;
             try {
