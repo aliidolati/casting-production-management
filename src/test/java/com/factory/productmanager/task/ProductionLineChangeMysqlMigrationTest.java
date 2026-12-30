@@ -32,12 +32,17 @@ class ProductionLineChangeMysqlMigrationTest {
                     """;
             sql.execute(insert.formatted("NULL"));
             ScriptUtils.executeSqlScript(connection, migration);
+            var upgrade = new ClassPathResource("db/migration/V55__change_effectiveness.sql");
+            ScriptUtils.executeSqlScript(connection, upgrade);
+            sql.execute("UPDATE production_line_changes SET evaluation_plan='{}' WHERE evaluation_review IS NULL");
+            ScriptUtils.executeSqlScript(connection, upgrade);
             assertEquals(3819, assertThrows(SQLException.class, () -> sql.execute(insert.formatted("'2026-11-19'"))).getErrorCode());
             try (var rows = sql.executeQuery("""
-                    SELECT piece_number, description FROM production_line_changes plc JOIN pieces p ON p.id = plc.piece_id
+                    SELECT piece_number, description, evaluation_plan FROM production_line_changes plc JOIN pieces p ON p.id = plc.piece_id
                     WHERE end_date IS NULL
                     """)) {
                 assertTrue(rows.next());
+                assertEquals("{}", rows.getString("evaluation_plan"));
                 assertEquals(24, rows.getInt("piece_number"));
                 assertEquals("اصلاح راهگاه", rows.getString("description"));
             }

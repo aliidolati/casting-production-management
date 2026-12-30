@@ -1,6 +1,7 @@
 /* Dashboard presentation: existing report actions and permissions remain authoritative. */
 const ReportHubGroups = [
     { id: "process", title: "تولید و فرایند", description: "سوابق و وضعیت مراحل تولید", icon: "layers", reports: [
+        ["btn-change-effectiveness", "trend", "مقایسه کیفیت قطعات پیش و پس از تغییر"],
         ["occupancy-report", "layers", "توزیع و وضعیت قطعات در مراحل تولید"],
         ["btn-melt-register", "flame", "مشاهده شناسنامه‌ها و سوابق ذوب"],
         ["btn-dashboard-furnaces", "temperature", "سوابق کوره‌ها و عملیات حرارتی"]

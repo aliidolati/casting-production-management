@@ -59,4 +59,10 @@ public class ProductionLineChange {
 
     @Column(name = "responsible_name", nullable = false)
     private String responsibleName;
+
+    @Column(name = "evaluation_plan", columnDefinition = "TEXT")
+    private String evaluationPlan;
+
+    @Column(name = "evaluation_review", columnDefinition = "TEXT")
+    private String evaluationReview;
 }

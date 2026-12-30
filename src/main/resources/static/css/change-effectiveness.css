@@ -1,0 +1,75 @@
+.ef, .ef-plan { color:var(--color-text); font-size:14px; line-height:1.85; overflow-wrap:anywhere }
+.ef { --prior:#587ec8; --later:#129787; display:grid; gap:14px; grid-template-columns:minmax(0,1fr) }
+.ef small,.ef p,.ef-plan small { display:block; font-size:12px; color:var(--color-text-secondary) }
+.ef h3,.ef h4 { font-size:16px; margin:0; color:var(--color-text) }
+.ef header h3 { margin-block:4px; font-size:19px }
+.ef-plan,.ef-block,.ef-summary { border:1px solid var(--color-border); border-radius:14px; background:var(--color-surface); padding:14px; min-width:0 }
+.ef-plan { margin-block:12px }
+.ef-plan input[type=checkbox] { width:auto; accent-color:var(--color-accent) }
+.ef-block summary { cursor:pointer; font-weight:700 }
+.ef-actions,.ef-item { display:flex; align-items:center; flex-wrap:wrap; gap:10px }
+.ef-item { justify-content:space-between; padding-block:10px; border-bottom:1px solid var(--color-border) }
+.ef-fields { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:12px; align-items:end }
+.ef-wide { grid-column:1/-1 }
+.ef [hidden],.ef-plan [hidden] { display:none!important }
+.ef-fields label,.ef-actions label { display:grid; gap:4px; font-size:13px }
+.ef-actions { align-items:end }
+.ef-actions label { flex:1 1 160px }
+.ef-actions input[type=search] { flex:1 1 200px }
+.ef-fields :is(input,select,textarea),.ef-actions :is(input,select) {
+    background:var(--color-surface); color:var(--color-text); font:inherit; width:100%; min-width:0;
+    padding:7px; border-radius:8px; border:1px solid var(--color-border-strong); min-height:40px
+}
+.ef-actions .btn { font-size:13px; padding:9px 12px }
+.ef-record,.ef-link,.ef-value,.ef-key button,.ef-trend button {
+    border:none; background:transparent; cursor:pointer; color:var(--color-accent-text); font:inherit; padding:2px
+}
+.ef-record { display:grid; grid-template-columns:1fr 2fr 1fr; align-items:center; text-align:start; gap:12px;
+    width:100%; padding:12px; color:var(--color-text); border-bottom:1px solid var(--color-border) }
+.ef-record:hover,.ef-value:hover,.ef-link:hover,.ef-key button:hover { background:var(--color-accent-soft); border-radius:6px }
+.ef-link { font-size:13px; font-weight:700; text-decoration:underline; text-underline-offset:4px; display:block }
+.ef-key { font-size:12px; align-items:center }
+.ef-key button { color:var(--color-text); border-inline-start:5px solid var(--prior); padding-inline:8px }
+.ef-key button:nth-child(2) { border-color:var(--later) }
+.ef-summary { display:grid; grid-template-columns:1.65fr repeat(3,1fr); gap:12px; background:var(--color-accent-soft) }
+.ef-summary strong { font-size:21px }
+.ef-summary > div:first-child strong { font-size:17px }
+.ef-caution { padding:10px 14px; border-inline-start:4px solid #e6a139; background:rgba(230,161,57,.09); font-size:13px }
+.ef-caution ul { padding-inline-start:18px; margin:4px 0 }
+.ef-scroll { overflow:auto; max-width:100%; margin-top:12px }
+.ef table { width:100%; min-width:565px; border-collapse:collapse; font-size:13px; text-align:start }
+.ef :is(th,td) { text-align:center; padding:6px; border-bottom:1px solid var(--color-border); width:18% }
+.ef th:first-child { width:28%; text-align:start }
+.ef thead { background:var(--color-surface-hover) }
+.ef-value { font-size:15px; font-weight:700; line-height:1.6; width:100% }
+.ef-value small { font-weight:400; font-size:11px }
+.ef-bars { display:grid; gap:5px }
+.ef-bars i,.ef-trend i { display:block; background:var(--prior); border-radius:3px; height:7px }
+.ef-bars i+i,.ef-trend div+div i { background:var(--later) }
+.ef-trend,.ef-trend > div { display:flex; flex:1; justify-content:center; align-items:stretch }
+.ef-trend div+div { border-left:2px dashed var(--color-text-secondary) }
+.ef-trend button { display:flex; flex-direction:column; justify-content:end; align-items:center; flex:1; min-width:32px; height:132px; font-size:11px; color:var(--color-text) }
+.ef-trend button:hover { background:var(--color-surface-hover) }
+.ef-trend i { width:75%; max-width:34px; flex-shrink:1; min-height:3px }
+.ef-trend i.ef-absent { background:var(--color-text-muted); opacity:.6 }
+.ef [role=alert] { color:var(--color-danger) }
+@media(max-width:720px) {
+    .ef-summary { grid-template-columns:1fr 1fr }
+    .ef-fields,.ef-record { grid-template-columns:minmax(0,1fr) }
+    .ef-block,.ef-plan { padding:10px }
+    .ef header h3 { font-size:16px }
+    .ef-actions label { min-width:0 }
+}
+@media print {
+    body:has(#ef-report) > :not(#modal-overlay),#ef-report .ef-tools,body:has(#ef-report) .modal-header { display:none!important }
+    body:has(#ef-report),body:has(#ef-report) :is(#modal-overlay,#modal-box,#modal-body,#ef-report,.ef-scroll) {
+        display:block!important; position:static!important; max-width:none!important; width:100%!important; padding:0!important;
+        height:auto!important; max-height:none!important; overflow:visible!important; background:white!important;
+        color:#111!important; box-shadow:none!important; transform:none!important; print-color-adjust:exact
+    }
+    #ef-report :is(.ef-block,.ef-summary,tr) { break-inside:avoid; margin-block:10px }
+    #ef-report :is(button,small,p,h3,h4,th,td) { color:#111!important }
+    #ef-report .ef-trend { flex-wrap:wrap }
+    #ef-report .ef-trend > div { flex-wrap:wrap; max-width:50% }
+    #ef-report .ef-trend button { min-width:24px; height:74px }
+}

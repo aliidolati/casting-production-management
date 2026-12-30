@@ -1,5 +1,7 @@
 # Database structure
 
+V55 adds nullable evaluation_plan and evaluation_review TEXT documents to production_line_changes. Apply the standalone migration before rollout. See [change evaluation](PRODUCTION_LINE_CHANGES.md#effectiveness-evaluation-v55).
+
 V54__heat_batch_kind.sql adds heat_treatment_batches.batch_kind as nullable VARCHAR(16). No automatic backfill or new table. The synthetic MySQL schema includes the column. Check the column in the deployment schema before using these mappings. The existing upgrade mechanism is unchanged. See [manager review](OPERATIONAL_CONTROLS.md#heat-stages-and-historical-review-v54).
 
 V53 extends legacy MySQL enum-style checks on `radiography_workflow_events.action` for `RADIOGRAPHY_COURSE_STAMPED` and `RADIOGRAPHY_COURSE_STAMP_REMOVED`. The MySQL startup repair runs the same repeatable script. Existing actions, unrelated checks and rows are preserved. The audit uses the current event columns and requires no backfill.
