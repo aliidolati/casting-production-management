@@ -64,4 +64,31 @@ class BatchQualityIntegrationTest extends TaskTestBase {
         call(get(PATH).param("project","BQ-AMB"),admin).andExpect(status().isOk()).andExpect(jsonPath("$.rows.length()").value(2));
         call(get(PATH).param("from","2026-10-01").param("to","2026-09-01"),admin).andExpect(status().isBadRequest());
     }
+
+    @Test void qualityUsesEachTestsRouteAndEffectiveLimits() throws Exception {
+        var d = new AgingAnalysisFixtureData(em,"ROUTE-TEST","پوسته");
+        var day = LocalDate.of(2026,9,26);
+        var piece = d.piece(false);
+        piece.setLimitOverrides(new TensileLimits(null,BigDecimal.valueOf(235),null,null));
+        var first = d.test(piece,1,day.atTime(10,0),200,false,null);
+        first.setLimitsCaptured(true);
+        first.setLimitSnapshot(new TensileLimits(null,BigDecimal.valueOf(190),null,null));
+        var operation = d.operation(piece,day.plusDays(1),"مرحله دوم","2",null,FurnaceSize.ONE_METER,"SECOND");
+        em.find(PieceHeatTreatment.class,operation).getBatch().setBatchKind(HeatBatchKind.SECOND);
+        d.test(piece,2,day.plusDays(2).atTime(10,0),236,false,null);
+        d.finish();
+        call(get(PATH).param("project","ROUTE-TEST"),admin)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].belowMinimum.YS").value(false))
+                .andExpect(jsonPath("$.rows[0].history.length()").value(0));
+        call(get(PATH).param("project","ROUTE-TEST").param("basis","LAST"),admin)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].belowMinimum.YS").value(true))
+                .andExpect(jsonPath("$.rows[0].belowMinimum.HB").doesNotExist())
+                .andExpect(jsonPath("$.rows[0].history[0].kind").value("SECOND"));
+        call(get("/api/dashboard/tensile-quality-report").param("pieceDefinitionId",piece.getPieceDefinition().getId().toString()),admin)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.points.length()").value(4))
+                .andExpect(jsonPath("$.points[?(@.testIndex == 1)].route.heatByKind.SECOND.state",
+                        org.hamcrest.Matchers.contains("MISSING","MISSING")))
+                .andExpect(jsonPath("$.points[?(@.testIndex == 2)].route.heatByKind.SECOND.state",
+                        org.hamcrest.Matchers.contains("LINKED","LINKED")));
+    }
 }

@@ -54,11 +54,16 @@ public final class AgingPairs {
         candidates.forEach(operation -> operationsPerDay.merge(date(operation), 1, Integer::sum));
         List<Matched> results = new ArrayList<>();
         boolean knownOrder = true;
+        int agingCount = 0;
         for (int i = 0; i < candidates.size(); i++) {
             var operation = candidates.get(i);
             knownOrder = knownOrder && operationsPerDay.get(date(operation)) == 1;
             var stage = resolved.get(operation.getId());
-            results.add(matchOne(operation, stage, knownOrder ? i + 1 : null, possibleVisits.get(operation.getId()),
+            // Number actual aging cycles before applying the report's date and measurement filters.
+            boolean aging = isAging(operation);
+            if (aging) agingCount++;
+            results.add(matchOne(operation, stage, knownOrder ? i + 1 : null,
+                    aging && knownOrder ? agingCount : null, possibleVisits.get(operation.getId()),
                     visitOperations, ordered, possibleVisits, visits, tests, includePrescribed));
         }
         return results;
@@ -115,7 +120,7 @@ public final class AgingPairs {
         return null;
     }
 
-    private static Matched matchOne(PieceHeatTreatment operation, OperationStage stage, Integer round, List<Visit> possible,
+    private static Matched matchOne(PieceHeatTreatment operation, OperationStage stage, Integer round, Integer agingRound, List<Visit> possible,
                                     Map<Visit, List<PieceHeatTreatment>> assigned, List<PieceHeatTreatment> operations,
                                     Map<UUID, List<Visit>> memberships, List<Visit> visits, List<TensileTest> tests,
                                     boolean includePrescribed) {
@@ -164,7 +169,7 @@ public final class AgingPairs {
         if (responsible != null && (reviewer == null || reviewer.isBlank())) reviewer = responsible.getUsername();
         return new Matched(operation, stage, new Row(operation.getId(), piece.getId(), def.getProject().getCode(),
                 def.getPieceName(), piece.getPieceNumber(), piece.getArchivedAt() != null, date(operation), batch.getBatchCode(),
-                stage, isAging(operation) ? OperationKind.AGING : OperationKind.STAGED, round, hours,
+                stage, isAging(operation) ? OperationKind.AGING : OperationKind.STAGED, round, agingRound, hours,
                 actual == null ? DurationSource.PRESCRIBED : DurationSource.RECORDED, actual, requested,
                 batch.getTemperatureC(), prescribed == null ? null : prescribed.getTemperatureC(), batch.getFurnaceSize(),
                 operation.getCreatedBy(), reviewer, info(before), info(after), measurements, null), null);
@@ -214,7 +219,7 @@ public final class AgingPairs {
     }
 
     private static TestInfo info(TensileTest test) {
-        return new TestInfo(test.getId(), test.getTestIndex(), test.getCreatedBy());
+        return new TestInfo(test.getId(), test.getTestIndex(), test.getCreatedBy(), test.getStatus()==null ? null : test.getStatus().name());
     }
 
     private static Map<Metric, Measure> measure(TensileTest before, TensileTest after, BigDecimal hours) {

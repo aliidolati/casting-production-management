@@ -86,6 +86,8 @@ function selectLoginScene(screen) {
 
 function showLoginScreen(message) {
     if (typeof resetTrackingHighlights === "function") resetTrackingHighlights();
+    if(typeof resetQualityRoutes==="function")resetQualityRoutes();
+    document.querySelectorAll("dialog.route-dialog").forEach(d=>d.close());
     if (typeof BatchQuality !== "undefined") BatchQuality.close();
     if (typeof MechanicalSimilarity !== "undefined") MechanicalSimilarity.close();
     if (document.getElementById("spectrometry-section")?.classList.contains("active")) {
@@ -128,6 +130,7 @@ const PERMISSION_BUTTONS = [
     { id: "btn-dashboard-aging-analysis", permission: "VIEW_AGING_ANALYSIS" },
     { id: "btn-dashboard-mechanical-similarity", permission: "VIEW_DASHBOARD" },
     { id: "btn-change-effectiveness", permission: "VIEW_DASHBOARD" },
+    { id: "btn-dashboard-rejections", permission: "VIEW_DASHBOARD" },
     { id: "btn-dashboard-batch-quality", permission: "VIEW_DASHBOARD" },
     { id: "nav-btn-users", permission: "VIEW_USERS" },
     { id: "btn-add-user", adminOnly: true },

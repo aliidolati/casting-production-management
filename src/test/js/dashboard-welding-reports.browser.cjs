@@ -4,7 +4,7 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 
 (async () => {
-    const browser = await chromium.launch({ channel: 'chrome', headless: true });
+    const browser = await chromium.launch({ ...(process.env.CHROME_BIN ? {executablePath:process.env.CHROME_BIN} : {channel:'chrome'}), headless: true });
     const output = path.resolve(__dirname, '../../../target/dashboard-reports-browser');
     fs.mkdirSync(output, { recursive: true });
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
@@ -34,6 +34,11 @@ const { chromium } = require('playwright');
         await page.locator('#app-shell').waitFor({ state: 'visible' });
         await openReport('tensile-quality-report');
         await page.locator('#btn-tensile-quality-export:enabled').waitFor();
+        await page.locator('#qi-color').selectOption('SECOND');
+        await page.locator('#qi-route-legend').getByText('بدون سابقه').waitFor();
+        await page.locator('#qi-color').selectOption('status');
+        await page.locator('#qi-route-legend').getByText('در انتظار').waitFor();
+        await page.locator('#qi-color').selectOption('band');
         const quality = await csv('#btn-tensile-quality-export', 'quality.csv');
         assert.match(quality, /SMOKE-REPORTS/);
         assert.equal(quality.trim().split('\r\n').length, 3);

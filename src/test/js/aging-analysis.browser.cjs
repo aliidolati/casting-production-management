@@ -17,10 +17,15 @@ const { chromium } = require("playwright");
         await page.locator("#btn-dashboard-aging-analysis").click();
         await page.locator("#aging-export:enabled").waitFor();
         assert.equal(await page.locator(".aging-kpi").count(), 8);
+        await page.locator("#aging-breakdown").selectOption("hours");
+        assert.equal(await page.locator("#aging-outcomes tbody tr").count(),3);
+        await page.locator("#aging-breakdown").selectOption("round");
         assert.equal(await page.locator(".aging-chart-svg").count(), 5);
         assert.ok(await page.locator('#aging-table-body tr[data-status="UNUSUAL"]').count() >= 3);
 
         const target = page.locator('article[data-chart="duration"] rect.aging-hit').last();
+        await target.scrollIntoViewIfNeeded();
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
         await target.hover();
         await page.locator("#aging-tooltip").getByText("شماره تست قبل / بعد").waitFor();
         await page.locator("#aging-table-body button[data-detail]").first().click();

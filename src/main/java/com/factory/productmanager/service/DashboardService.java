@@ -89,6 +89,7 @@ public class DashboardService {
     private final RadiographyDefectRepository radiographyDefectRepository;
     private final PieceStageProcessDateRepository pieceStageProcessDateRepository;
     private final TensileTestRepository tensileTestRepository;
+    private final BatchQualityService batchQualityService;
 
     private static final EnumSet<PieceStage> STAGES_EXCLUDED_FROM_STUCK_ALERT =
             EnumSet.of(PieceStage.NOT_STARTED, PieceStage.READY, PieceStage.DELIVERED, PieceStage.SCRAPPED);
@@ -510,9 +511,13 @@ public class DashboardService {
         BigDecimal sumEl = BigDecimal.ZERO;
         int definedQCount = 0;
 
-        for (TensileTestSample sample : tensileTestRepository.findSamplesForQualityReport(
+        var samples = tensileTestRepository.findSamplesForQualityReport(
                 projectId, pieceDefinitionId, noLabelFilter, noLabelFilter ? List.of("") : labels, from, toExclusive
-        )) {
+        );
+        var routes = batchQualityService.routes(samples.stream().map(TensileTestSample::getTensileTest)
+                .map(t -> new BatchQualityService.Target(t.getPiece().getId(), t.getId(), t.getTestIndex(), t.getCreatedAt()))
+                .distinct().toList());
+        for (TensileTestSample sample : samples) {
             if (sample.getEl() == null || sample.getYs() == null) {
                 unplottable++;
                 continue;
@@ -557,7 +562,7 @@ public class DashboardService {
                     test.getStatus(),
                     sample.getUts(),
                     sample.getHb(),
-                    sample.getDescription()
+                    sample.getDescription(), piece.getId(), routes.get(test.getId())
             ));
         }
 

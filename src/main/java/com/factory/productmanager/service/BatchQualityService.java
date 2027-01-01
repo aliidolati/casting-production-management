@@ -3,7 +3,10 @@ package com.factory.productmanager.service;
 import com.factory.productmanager.model.entity.TensileTestStatus;
 import com.factory.productmanager.model.entity.FurnaceSize;
 import com.factory.productmanager.model.entity.HeatBatchKind;
+import com.factory.productmanager.model.entity.TensileLimits;
+import com.factory.productmanager.model.entity.TensileNextStage;
 import jakarta.persistence.EntityManager;
+import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,7 +24,10 @@ public class BatchQualityService {
     public record Row(UUID pieceId, UUID testId, String project, String part, Integer definitionRow,
                       Integer number, Integer testIndex, LocalDateTime recordedAt, String status,
                       Double uts, Double ys, Double el, Double hb, Double q,
-                      Batch melt, Batch heat, String meltLink, String heatLink, Chemistry chemistry, Map<HeatBatchKind, Link> heatByKind) {}
+                      Batch melt, Batch heat, String meltLink, String heatLink, Chemistry chemistry, Map<HeatBatchKind, Link> heatByKind,
+                      TensileNextStage nextStage, Map<String, Boolean> belowMinimum, List<Batch> history) {}
+    record Target(UUID piece, UUID test, int index, LocalDateTime at) {}
+    public record Route(Link melt, Link heat, Map<HeatBatchKind, Link> heatByKind, List<Batch> history) {}
     public record Result(List<Row> rows, boolean chemistryAllowed) {}
     public record Link(Batch batch, String state) {}
     private record Candidate(Batch batch, LocalDateTime recorded) {}
@@ -43,8 +49,9 @@ public class BatchQualityService {
                 +(basis==MechanicalSimilarityService.Basis.LAST_APPROVED?" AND x.status=:approved":"")+")";
         String root=" FROM TensileTest t JOIN t.piece p JOIN p.pieceDefinition d";
         var query=em.createQuery("""
-                SELECT p.id,t.id,d.project.code,d.pieceName,d.rowNum,p.pieceNumber,t.testIndex,t.createdAt,t.status
-                """+root+where+" ORDER BY p.id",Object[].class);
+                SELECT p.id,t.id,d.project.code,d.pieceName,d.rowNum,p.pieceNumber,t.testIndex,t.createdAt,t.status,
+                       disp.nextStage,t.limitsCaptured,t.limitSnapshot,p.limitOverrides,d.minUts,d.minYs,d.minEl,d.minHb
+                """+root+" LEFT JOIN t.disposition disp"+where+" ORDER BY p.id",Object[].class);
         if(project!=null&&!project.isBlank())query.setParameter("project",project.strip().toLowerCase(Locale.ROOT));
         if(part!=null&&!part.isBlank())query.setParameter("part",part.strip().toLowerCase(Locale.ROOT));
         if(from!=null)query.setParameter("from",from.atStartOfDay());
@@ -61,6 +68,33 @@ public class BatchQualityService {
                     SELECT s.tensileTest.id,s.uts,s.ys,s.el,s.hb
                     FROM TensileTestSample s WHERE s.tensileTest.id IN :ids
                     """,Object[].class).setParameter("ids",testIds).getResultList());
+            var routes=routes(chunk.stream().map(t -> new Target((UUID)t[0], (UUID)t[1],
+                    (Integer)t[6], (LocalDateTime)t[7])).toList());
+            var chem=chemistryAllowed?group(em.createQuery("""
+                    SELECT s.piece.id,s.testDate,s.createdAt,s.al,s.si,s.mg,s.cu,s.fe,s.mn,s.zn,s.ti
+                    FROM SpectrometryTest s WHERE s.piece.id IN :ids
+                    """,Object[].class).setParameter("ids",ids).getResultList()):Map.<UUID,List<Object[]>>of();
+            for(var t:chunk){
+                UUID id=(UUID)t[0],testId=(UUID)t[1];
+                LocalDateTime at=(LocalDateTime)t[7];
+                var route=routes.get(testId);
+                var melt=route.melt();
+                var heat=route.heat();
+                var s=samples.getOrDefault(testId,List.of());
+                result.add(new Row(id,testId,(String)t[2],(String)t[3],(Integer)t[4],(Integer)t[5],(Integer)t[6],at,t[8].toString(),
+                        mean(s,1),mean(s,2),mean(s,3),mean(s,4),quality(s),melt.batch(),heat.batch(),melt.state(),heat.state(),
+                        "AMBIGUOUS".equals(melt.state())?null:chemistry(chem.getOrDefault(id,List.of()),at,melt.batch()==null?null:melt.batch().date()),
+                        route.heatByKind(),(TensileNextStage)t[9],belowMinimum(t,s),route.history()));
+            }
+        }
+        return new Result(List.copyOf(result),chemistryAllowed);
+    }
+    // Each Q sample must use its own test boundary, including intermediate retests.
+    Map<UUID,Route> routes(List<Target> targets) {
+        var result=new HashMap<UUID,Route>();
+        for(int start=0;start<targets.size();start+=256) {
+            var chunk=targets.subList(start,Math.min(start+256,targets.size()));
+            var ids=chunk.stream().map(Target::piece).distinct().toList();
             var melts=group(em.createQuery("""
                     SELECT m.piece.id,m.passport.id,m.passport.number,m.passport.meltDate,m.passport.approvedAt,
                            m.passport.furnaceNumber,m.passport.primaryBatch,m.passport.recycledBatch
@@ -72,18 +106,14 @@ public class BatchQualityService {
                            h.batch.furnaceSize,h.batch.temperatureC,h.batch.durationHours,h.treatmentStage,h.batch.batchKind,t.testIndex
                     FROM PieceHeatTreatment h LEFT JOIN h.tensileDisposition d LEFT JOIN d.tensileTest t WHERE h.piece.id IN :ids
                     """,Object[].class).setParameter("ids",ids).getResultList());
-            var chem=chemistryAllowed?group(em.createQuery("""
-                    SELECT s.piece.id,s.testDate,s.createdAt,s.al,s.si,s.mg,s.cu,s.fe,s.mn,s.zn,s.ti
-                    FROM SpectrometryTest s WHERE s.piece.id IN :ids
-                    """,Object[].class).setParameter("ids",ids).getResultList()):Map.<UUID,List<Object[]>>of();
-            for(var t:chunk){
-                UUID id=(UUID)t[0],testId=(UUID)t[1];
-                LocalDateTime at=(LocalDateTime)t[7];
+            for(var target:chunk) {
+                var id=target.piece();
+                var at=target.at();
                 var melt=choose(melts.getOrDefault(id,List.of()).stream().map(a->new Candidate(
                         new Batch((UUID)a[1],(String)a[2],(LocalDate)a[3],(Integer)a[5],null,null,null,(String)a[6],(String)a[7],null,null),
                         (LocalDateTime)a[4])).toList(),at,null);
                 var candidates=heats.getOrDefault(id,List.of()).stream()
-                        .filter(a -> a[10]==null || (Integer)a[10]<(Integer)t[6])
+                        .filter(a -> a[10]==null || (Integer)a[10]<target.index())
                         .map(a -> new Candidate(new Batch((UUID)a[1],(String)a[2],(LocalDate)a[3],null,
                                 a[5]==null?null:((FurnaceSize)a[5]).getLabel(),number(a[6]),number(a[7]),null,null,
                                 HeatStagePolicy.display((HeatBatchKind)a[9],(String)a[8]),(HeatBatchKind)a[9]),(LocalDateTime)a[4])).toList();
@@ -92,13 +122,38 @@ public class BatchQualityService {
                 for(var kind:HeatBatchKind.values()) {
                     byKind.put(kind,heatLink(candidates.stream().filter(c->c.batch().kind()==kind).toList(),at,melt));
                 }
-                var s=samples.getOrDefault(testId,List.of());
-                result.add(new Row(id,testId,(String)t[2],(String)t[3],(Integer)t[4],(Integer)t[5],(Integer)t[6],at,t[8].toString(),
-                        mean(s,1),mean(s,2),mean(s,3),mean(s,4),quality(s),melt.batch(),heat.batch(),melt.state(),heat.state(),
-                        "AMBIGUOUS".equals(melt.state())?null:chemistry(chem.getOrDefault(id,List.of()),at,melt.batch()==null?null:melt.batch().date()),byKind));
+                var history=candidates.stream().map(Candidate::batch)
+                        .filter(b -> b.date()!=null && !b.date().isAfter(at.toLocalDate()))
+                        .filter(b -> melt.batch()==null || !b.date().isBefore(melt.batch().date()))
+                        .sorted(Comparator.comparing(Batch::date).thenComparing(Batch::code)).toList();
+                result.put(target.test(),new Route(melt,heat,byKind,history));
             }
         }
-        return new Result(List.copyOf(result),chemistryAllowed);
+        return result;
+    }
+
+    // Only count an observed failure or a complete set of passing samples in the denominator.
+    private static Map<String,Boolean> belowMinimum(Object[] t,List<Object[]> samples) {
+        var flags=new LinkedHashMap<String,Boolean>();
+        boolean captured=Boolean.TRUE.equals(t[10]);
+        var limits=(TensileLimits)t[captured?11:12];
+        if(limits==null) limits=new TensileLimits();
+        var values=new BigDecimal[]{limits.getMinUts(),limits.getMinYs(),limits.getMinEl(),limits.getMinHb()};
+        var names=List.of("UTS","YS","EL","HB");
+        for(int i=0;i<values.length;i++){
+            var limit=values[i];
+            var base=(BigDecimal)t[13+i];
+            if(!captured && base!=null && (limit==null || base.compareTo(limit)>0))limit=base;
+            if(limit==null || samples.isEmpty())continue;
+            boolean missing=false, failed=false;
+            for(var sample:samples){
+                var value=(BigDecimal)sample[i+1];
+                if(value==null)missing=true;
+                else if(value.compareTo(limit)<0)failed=true;
+            }
+            if(failed || !missing)flags.put(names.get(i),failed);
+        }
+        return flags;
     }
     private static Map<UUID,List<Object[]>> group(List<Object[]> values){
         Map<UUID,List<Object[]>> out=new HashMap<>();

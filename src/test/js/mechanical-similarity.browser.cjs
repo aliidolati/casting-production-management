@@ -25,6 +25,9 @@ const { chromium } = require("playwright");
         await page.route("https://similarity.test/**",async route=>{
             const url=new URL(route.request().url());
             if(url.pathname==="/")return route.fulfill({contentType:"text/html",body:html});
+            if(url.pathname==="/api/batch-quality"){
+                return route.fulfill({json:{rows:rows.map((r,i)=>({...r,melt:{id:"m"+i%3}})),chemistryAllowed:true}});
+            }
             if(url.pathname==="/api/mechanical-similarity"){
                 requests.push(url);
                 const project=url.searchParams.get("project");
@@ -37,7 +40,7 @@ const { chromium } = require("playwright");
             return route.fulfill({status:404,body:""});
         });
         await page.goto("https://similarity.test/");
-        for(const js of ["jalali.js","persian-datepicker.js","api.js","auth.js","app.js","mechanical-similarity-math.js","mechanical-similarity.js"])
+        for(const js of ["jalali.js","persian-datepicker.js","api.js","auth.js","app.js","mechanical-routes.js","mechanical-similarity-math.js","mechanical-similarity.js"])
             await page.addScriptTag({path:path.join(root,"js",js)});
         await page.evaluate(()=>{
             AuthState.user={role:"MANAGER",permissions:[]};
@@ -68,7 +71,7 @@ const { chromium } = require("playwright");
         assert.equal(await page.locator(".ms-group").nth(2).getAttribute("aria-pressed"),"true");
         await page.evaluate(()=>document.fonts.ready);
         await page.screenshot({path:path.join(out,"desktop.png"),fullPage:true});
-        await page.locator("#ms-table tbody button").first().click();
+        await page.locator("#ms-table tbody td:last-child button").first().click();
         assert.match(await page.evaluate(()=>window.lastOpenedPiece),/^synthetic-/);
         await page.locator("#ms-target").selectOption("synthetic-24");
         await page.locator("#ms-search").click();
@@ -80,6 +83,11 @@ const { chromium } = require("playwright");
         assert.ok(csv.startsWith("\ufeff"));
         assert.match(csv,/MELT-/);
         await page.screenshot({path:path.join(out,"similar-pieces.png"),fullPage:true});
+        await page.locator("#ms-route summary").click();
+        await page.locator('#ms-route [value="melt"]').check();
+        await page.locator("#ms-route-search").click();
+        await page.locator("#ms-table th").getByText("ΔYS",{exact:true}).waitFor();
+        assert.equal(await page.locator("#ms-table tbody tr").count(),15);
         await page.locator("#ms-project").fill("P-208");
         await page.locator("#ms-apply").click();
         await page.waitForFunction(()=>document.querySelector("#ms-chart").querySelectorAll("circle").length===12);
