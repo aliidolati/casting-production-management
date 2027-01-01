@@ -50,7 +50,50 @@ const TensileQualityState = {
     platesLoaded: false,
 };
 
+let qualityRequest=0;
+function resetQualityRoutes(){
+    qualityRequest++;
+    Object.assign(TensileQualityState,{points:[],hits:[],stats:null,loadedOnce:false});
+    document.getElementById("qi-route-legend")?.replaceChildren();
+    document.getElementById("tensile-quality-tooltip")?.replaceChildren();
+    const canvas=document.getElementById("tensile-quality-canvas");
+    if(canvas)canvas.width=canvas.width;
+}
+function qiRouteValue(point,key) {
+    const route=point.route;
+    if(key==="status")return MechanicalRoutes.statuses[point.testStatus]||point.testStatus||"نامشخص";
+    const link=key==="melt"||key==="primary"?route?.melt:route?.heatByKind?.[key];
+    if(link?.state==="AMBIGUOUS")return "انتساب مبهم";
+    return (key==="primary"?link?.batch?.primaryBatch:link?.batch?.code)||"بدون سابقه";
+}
+function qiColors(points,palette){
+    const key=document.getElementById("qi-color")?.value||"band";
+    const legend=document.getElementById("qi-route-legend");
+    legend?.replaceChildren();
+    const base=document.getElementById("tensile-quality-legend");
+    if(base)base.hidden=key!=="band";
+    if(key==="band")return p=>palette.bands[p.band]||palette.bands.UNDEFINED;
+    const names=[...new Set(TensileQualityState.points.map(p=>qiRouteValue(p,key)))].sort();
+    const visible=new Set(points.map(p=>qiRouteValue(p,key)));
+    const colors=new Map();
+    names.forEach((label,i)=>{
+        const color=label==="بدون سابقه"?"#87929e":label==="انتساب مبهم"?"#a07b49":
+            key==="status"?({"تأییدشده":"#16a34a","مردود":"#dc4444"}[label]||"#d08b11"):
+            "hsl("+((208+i*137.508)%360)+" 68% 48%)";
+        colors.set(label,color);
+        if(!visible.has(label))return;
+        const item=document.createElement("span"),dot=document.createElement("i");
+        dot.style.backgroundColor=color;item.append(dot,label);legend?.append(item);
+    });
+    return p=>colors.get(qiRouteValue(p,key));
+}
+function qiPath(point) {
+    return (point.route?.history||[]).map(b=>b.code+" ("+(b.stage||"تعیین‌نشده")+")").join(" ← ")||"—";
+}
+
 function initTensileQualityReportUi() {
+    document.getElementById("qi-color")?.addEventListener("change",applyTensileQualityView);
+    document.getElementById("qi-excel")?.addEventListener("click",()=>exportTensileQualityCsv(true));
     const dateFromInput = document.getElementById("tensile-quality-date-from");
     const dateToInput = document.getElementById("tensile-quality-date-to");
     if (dateFromInput && typeof attachPersianDatePicker === "function") {
@@ -98,6 +141,7 @@ function initTensileQualityReportUi() {
 
     const canvas = document.getElementById("tensile-quality-canvas");
     canvas?.addEventListener("mousemove", onTensileQualityHover);
+    canvas?.addEventListener("click",onTensileQualityHover);
     canvas?.addEventListener("mouseleave", hideTensileQualityTooltip);
     const redrawIfVisible = () => {
         const panel = document.getElementById("dashboard-tab-tensile-quality-report");
@@ -192,6 +236,7 @@ function setTensileQualityError(message) {
 }
 
 async function runTensileQualityReport() {
+    const token=++qualityRequest;
     setTensileQualityError("");
     TensileQualityState.points = [];
     const exportBtn = document.getElementById("btn-tensile-quality-export");
@@ -215,6 +260,7 @@ async function runTensileQualityReport() {
             dateFrom,
             dateTo,
         });
+        if(token!==qualityRequest || !hasPermission("VIEW_DASHBOARD"))return;
         TensileQualityState.points = report.points || [];
         TensileQualityState.stats = report.stats || null;
         if (exportBtn) exportBtn.disabled = !TensileQualityState.points.length;
@@ -227,7 +273,7 @@ async function runTensileQualityReport() {
     }
 }
 
-function exportTensileQualityCsv() {
+function exportTensileQualityCsv(excel=false) {
     const domain = tensileQualityDomain();
     const error = tensileQualityRangeError(domain);
     if (error) {
@@ -240,6 +286,13 @@ function exportTensileQualityCsv() {
         : TensileQualityState.points;
     if (!points.length) {
         showToast("داده‌ای برای خروجی وجود ندارد", "error");
+        return;
+    }
+    if(excel===true){
+        if(!hasPermission("VIEW_DASHBOARD"))return;
+        const keys=["melt","primary","FIRST","SECOND","AGING","status"];
+        MechanicalRoutes.excel("quality-index",{"نمونه‌ها":[["پروژه","قطعه","شماره","تست","پلیت","YS","UTS","EL","HB","Q","ذوب","شمش","اول","دوم","پیرسازی","وضعیت","مسیر کامل"],
+            ...points.map(p=>[p.projectCode,p.pieceName,p.pieceNumber,p.testIndex,p.sampleLabel,p.ys,p.uts,p.el,p.hb,p.q,...keys.map(k=>qiRouteValue(p,k)),qiPath(p)])]});
         return;
     }
     const lines = [["کد پروژه", "نام قطعه", "شماره قطعه", "شماره تست پلیت", "YS", "EL", "Q", "گروه Q"].join(",")];
@@ -547,6 +600,7 @@ function drawTensileQualityChart(visiblePoints) {
 
     const order = { UNDEFINED: 0, RED: 1, YELLOW: 2, GREEN: 3 };
     const plotted = visiblePoints || TensileQualityState.points;
+    const colorFor=qiColors(plotted,palette);
     const sorted = [...plotted].sort(
         (a, b) => (order[a.band] ?? 0) - (order[b.band] ?? 0)
     );
@@ -555,7 +609,7 @@ function drawTensileQualityChart(visiblePoints) {
         const x = xToPx(Number(point.ys));
         const y = yToPx(Number(point.el));
         ctx.beginPath();
-        ctx.fillStyle = palette.bands[point.band] || palette.bands.UNDEFINED;
+        ctx.fillStyle = colorFor(point);
         ctx.strokeStyle = palette.pointStroke;
         ctx.lineWidth = 1.5;
         ctx.setLineDash([]);
@@ -597,6 +651,9 @@ function onTensileQualityHover(event) {
         return;
     }
     const point = best.point;
+    if(event.type==="click" && point.pieceId && hasPermission("VIEW_DASHBOARD")){
+        hideTensileQualityTooltip();openPieceProfile(point.pieceId);return;
+    }
     const value = (number, unit) => number == null ? "—" : `${formatQiNumber(number, 2)}${unit}`;
     const label = point.sampleLabel ? escapeHtml(point.sampleLabel) : "بدون شماره";
     const status = typeof TENSILE_STATUS_LABELS === "undefined" ? null : TENSILE_STATUS_LABELS[point.testStatus];
@@ -606,6 +663,8 @@ function onTensileQualityHover(event) {
         <div>نام کابین: <bdi>${escapeHtml(point.pieceName || "—")}</bdi></div>
         <div>شماره کابین: <bdi>${formatQiNumber(point.pieceNumber, 0)}</bdi></div>
         <div>شماره آزمون: <bdi>${formatQiNumber(point.testIndex, 0)}</bdi></div>
+        <div>ذوب و شمش اولیه · <bdi>${escapeHtml(qiRouteValue(point,"melt"))} / ${escapeHtml(qiRouteValue(point,"primary"))}</bdi></div>
+        <div>مسیر حرارتی · ${escapeHtml(qiPath(point))}</div>
         <div>پلیت: <bdi>${label}</bdi></div>
         <div>تاریخ ثبت: <bdi>${point.testedAt ? escapeHtml(formatDateTime(point.testedAt)) : "—"}</bdi></div>
         <div>وضعیت آزمون: ${escapeHtml(status || point.testStatus || "—")}</div>

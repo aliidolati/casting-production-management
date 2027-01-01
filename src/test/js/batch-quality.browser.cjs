@@ -9,11 +9,11 @@ const {chromium}=require("playwright");
         const m=Math.floor(i/12),h=i%3,j=i%12;
         const ys=208+m*15+h*8+(j%4)*3,el=4+h*.5+(j%4)*.25;
         return {pieceId:"synthetic-"+i,testId:"test-"+i,project:m===3?"P-208":"P-104",part:"پوسته آزمایشی",definitionRow:1,number:101+i,testIndex:1,recordedAt:"2026-09-26T10:00:00",
-            status:j===0?"PENDING_REVIEW":j===1?"REJECTED":"APPROVED",uts:ys+55,ys,el,hb:80+m*4,q:el/(36-.064*ys),
+            nextStage:j===1?"AGING":"APPROVED",status:j===0?"PENDING_REVIEW":j===1?"REJECTED":"APPROVED",uts:ys+55,ys,el,hb:80+m*4,q:el/(36-.064*ys),
             melt:{id:"m"+m,code:"MELT-"+(201+m),date:"2026-09-20",furnaceNumber:1,primaryBatch:"INGOT-"+m},
             heat:{id:"h"+h,code:"HT-"+(101+h),date:"2026-09-24",temperature:175,hours:3+h,furnaceSize:"۱ متری",stage:"مرحله دوم"},
             heatByKind:{FIRST:{batch:{id:"a"+m,code:"FIRST-"+m,date:"2026-09-21"},state:"LINKED"},
-                SECOND:{batch:{id:"b"+h,code:"SECOND-"+h,date:"2026-09-23"},state:"LINKED"},
+                SECOND:{batch:{id:"b"+h,code:"SECOND-"+h,temperature:175,hours:3+h,date:"2026-09-23"},state:"LINKED"},
                 AGING:{batch:null,state:"MISSING"}},
             meltLink:"LINKED",heatLink:"LINKED",chemistry:j%4===0?{date:"2026-09-21",al:92,si:7.2,mg:.55,cu:.02,fe:.14,mn:.01,zn:.01,ti:.07}:null};
     });
@@ -35,7 +35,7 @@ const {chromium}=require("playwright");
             return route.fulfill({status:404,body:""});
         });
         await page.goto("https://batch.test/");
-        for(const js of ["jalali.js","persian-datepicker.js","api.js","auth.js","app.js","batch-quality-math.js","batch-quality.js"])
+        for(const js of ["jalali.js","persian-datepicker.js","api.js","auth.js","app.js","mechanical-routes.js","batch-quality-math.js","batch-quality.js"])
             await page.addScriptTag({path:path.join(root,"js",js)});
         await page.evaluate(()=>{
             AuthState.user={role:"MANAGER",permissions:[]};
@@ -55,8 +55,29 @@ const {chromium}=require("playwright");
         assert.equal(await page.locator("#bq-pieces tbody tr").count(),12);
         await page.evaluate(()=>document.fonts.ready);
         await page.screenshot({path:path.join(out,"melt.png"),fullPage:true});
-        await page.locator("#bq-pieces button").first().click();
+        await page.locator("#bq-pieces td:last-child button").first().click();
         assert.match(await page.evaluate(()=>window.lastOpenedPiece),/^synthetic-/);
+        await page.locator("#bq-pieces .route-code").first().click();
+        assert.match(await page.locator(".route-dialog").innerText(),/FIRST-/);
+        await page.locator(".route-dialog button").click();
+        await page.locator('#bq-tabs [data-mode="allRoutes"]').click();
+        assert.equal(await page.locator("#bq-pieces tbody tr").count(),48);
+        await page.locator('#bq-tabs [data-mode="triple"]').click();
+        assert.equal(await page.locator("#bq-matrix .bq-cell").count(),12);
+        await page.locator("#bq-metric").selectOption("agingRate");
+        assert.equal(await page.locator("#bq-matrix .bq-cell").count(),12);
+        await page.locator('#bq-route-fields [data-field="FIRST"] summary').click();
+        for(const code of ["FIRST-0","FIRST-1"])await page.locator('#bq-route-fields [value="'+code+'"]').check();
+        assert.equal(await page.locator("#bq-matrix .bq-cell").count(),6);
+        await page.locator("#bq-cycle").selectOption("SECOND");
+        await page.locator("#bq-h0").fill("5");
+        assert.equal(await page.locator("#bq-matrix .bq-cell").count(),2);
+        const workbook=page.waitForEvent("download");
+        await page.locator("#bq-excel").click();
+        const xml=fs.readFileSync(await (await workbook).path(),"utf8");
+        assert.match(xml,/FIRST-1/);assert.doesNotMatch(xml,/FIRST-2/);
+        await page.locator("#bq-reset-route").click();
+        await page.locator("#bq-metric").selectOption("ys");
         for(const [tab,count] of [["FIRST",4],["SECOND",3],["AGING",0]]){
             await page.locator(`#bq-tabs [data-mode="${tab}"]`).click();
             assert.equal(await page.locator("#bq-mean [role=button]").count(),count);
@@ -86,6 +107,14 @@ const {chromium}=require("playwright");
         await page.screenshot({path:path.join(out,"mobile.png"),fullPage:true});
         await page.locator("#bq-back").click();
         assert.equal(await page.locator("#batch-quality-section").evaluate(e=>e.classList.contains("active")),false);
+        await page.evaluate(()=>document.getElementById("btn-dashboard-rejections").click());
+        await page.locator("#bq-risk-table tbody tr").first().waitFor();
+        assert.equal(await page.locator("#bq-tabs").isVisible(),false);
+        assert.match(await page.locator("#bq-risk-table tbody tr").first().innerText(),/SECOND-1/);
+        assert.ok(await page.locator("#bq-risk-table .elevated").count()>0);
+        assert.ok(await page.locator("#batch-quality-section").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+        await page.screenshot({path:path.join(out,"risk.png"),fullPage:true});
+        await page.locator("#bq-back").click();
         assert.deepEqual(errors,[]);
         console.log("Batch quality browser passed: all modes, metric charts, filters, details, CSV, mobile.");
     }finally{await browser.close();}

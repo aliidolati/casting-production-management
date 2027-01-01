@@ -71,6 +71,8 @@ const AgingAnalysis = (() => {
     }
 
     function close() {
+        byId("outcomes")?.replaceChildren();
+        if(byId("excel"))byId("excel").onclick=null;
         requestId++;
         tableRequest++;
         comparisonRequest++;
@@ -209,7 +211,44 @@ const AgingAnalysis = (() => {
         }
     }
 
+    function renderOutcomes(){
+        const picker=byId("breakdown"),key=picker.value;
+        const rows=state.summary?.outcomes||[];
+        const groups=MechanicalRoutes.outcomes(key==="agingRound"?rows.filter(r=>r.kind==="AGING"):rows,key);
+        const label=picker.selectedOptions[0].textContent;
+        const metrics=["YS","UTS","EL","Q"],metric=state.filters.metric;
+        const header=[label,"نوبت‌ها","تأیید","تعیین‌تکلیف","موفقیت",...metrics.flatMap(k=>[k+" قبل",k+" بعد","Δ"+k,"n "+k])];
+        const values=groups.map(g=>[g.label??"نامشخص",g.count,g.approved,g.decided,MechanicalRoutes.pct(g.approved,g.decided),
+            ...metrics.flatMap(k=>["before","after","delta","n"].map(f=>g.metrics[k][f]))]);
+        const root=byId("outcomes");
+        root.replaceChildren();
+        const t=document.createElement("table"),h=t.createTHead().insertRow();
+        for(const s of [label,"نوبت‌ها","موفقیت بعد از عملیات",metric+" قبل",metric+" بعد","Δ"+metric,"n معتبر","اندازه تغییر"]){
+            const cell=document.createElement("th");cell.textContent=s;h.append(cell);
+        }
+        const max=groups.reduce((m,g)=>Math.max(m,Math.abs(g.metrics[metric].delta||0)),0);
+        const body=t.createTBody();
+        for(const g of groups){
+            const row=body.insertRow(),m=g.metrics[metric];
+            const success=MechanicalRoutes.pct(g.approved,g.decided)+" ("+num(g.approved)+" از "+num(g.decided)+")";
+            for(const v of [g.label??"نامشخص",num(g.count),success,num(m.before),num(m.after),delta(m.delta),num(m.n)])
+                row.insertCell().textContent=v;
+            const cell=row.insertCell();
+            if(m.delta!=null){
+                const bar=document.createElement("i");bar.className="route-bar";
+                bar.style.width=(max?Math.abs(m.delta)/max*110:0)+"px";
+                if(m.delta<0)bar.style.background="var(--color-warning,#cd821c)";
+                cell.append(bar,m.delta<0?"کاهش":m.delta>0?"افزایش":"ثابت");
+            }
+        }
+        if(groups.length)root.append(t);else root.textContent="جفت آزمون معتبری یافت نشد.";
+        byId("excel").disabled=!groups.length;
+        byId("excel").onclick=()=>{if(isOpen())MechanicalRoutes.excel("aging",{"نتایج":[header,...values]});};
+        picker.onchange=renderOutcomes;
+    }
+
     function render() {
+        renderOutcomes();
         const { cards, excluded, scatter, insufficient, firstUnusual } = state.summary;
         const values = [
             ["قطعات یکتا",cards.pieces,"قطعه"],["نوبت‌های معتبر",cards.operations,"نوبت"],["میانگین مدت عملیات",cards.meanHours,"ساعت"],
@@ -331,8 +370,8 @@ const AgingAnalysis = (() => {
             const point = event.target.closest("[data-point]");
             return point ? chartRows.get(host)?.[Number(point.dataset.point)] : null;
         }
-        for (const type of ["pointerover","focusin"]) {
-            host.addEventListener(type,event=>{const row=rowAt(event);if (row) showTip(row,event.target);});
+        for (const type of ["pointerover","focusin","pointermove"]) {
+            host.addEventListener(type,event=>{const row=rowAt(event);if (row && (type!=="pointermove" || byId("tooltip").hidden)) showTip(row,event.target);});
         }
         for (const type of ["pointerout","focusout"]) host.addEventListener(type,hideTip);
         host.addEventListener("click",event=>{

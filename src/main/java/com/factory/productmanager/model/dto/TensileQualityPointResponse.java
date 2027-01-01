@@ -26,4 +26,6 @@ public class TensileQualityPointResponse {
     private BigDecimal uts;
     private BigDecimal hb;
     private String sampleDescription;
+    private UUID pieceId;
+    private com.factory.productmanager.service.BatchQualityService.Route route;
 }

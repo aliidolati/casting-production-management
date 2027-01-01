@@ -45,7 +45,9 @@ public class AgingAnalysisService {
                 AgingStatistics.boxes(metricRows, filters.getMetric(), filters.getGroupBy()), report.excluded(),
                 (int) sorted.stream().filter(row -> row.flag().status() == Status.INSUFFICIENT).count(),
                 sorted.stream().filter(row -> row.flag().status() == Status.UNUSUAL).map(Row::date).min(Comparator.naturalOrder()).orElse(null),
-                page(sorted, 0, size), sorted(metricRows, Sort.DATE, false).stream().limit(6).toList());
+                page(sorted, 0, size), sorted(metricRows, Sort.DATE, false).stream().limit(6).toList(),
+                sorted.stream().map(r -> new Outcome(r.round(), r.agingRound(), r.operationKind(), r.batchCode(), r.temperature(), r.recordedHours(),
+                        r.afterTest().status(), r.measures())).toList());
     }
 
     public PageResponse<Row> rows(Filters filters, int page, int size, Sort sort, boolean ascending, boolean measuredOnly) {

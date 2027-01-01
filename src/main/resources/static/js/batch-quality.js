@@ -14,12 +14,108 @@ const BatchQuality=(()=>{
         const heat=link(row,phase);
         return {...row,heat:heat.batch,heatLink:heat.state};
     }
+    const R=MechanicalRoutes;
+    const matrices={
+        sequence:["FIRST","SECOND","مرحله اول","مرحله دوم"],
+        agingPair:["SECOND","AGING","مرحله دوم","پیرسازی"],
+        triple:["FIRST","SECOND","ذوب و مرحله اول","مرحله دوم"]
+    };
+    let riskOnly=false,risks=[],riskPage=0;
+    const routeControls=["t0","t1","h0","h1"];
+    function filters(saved={}){
+        const root=by("route-fields");root.replaceChildren();
+        for(const [key,title] of Object.entries(R.fields)){
+            if(riskOnly && key==="status")continue;
+            const box=document.createElement("details"),summary=document.createElement("summary");
+            const search=document.createElement("input"),list=document.createElement("div");
+            search.type="search";search.placeholder="جست‌وجو در "+title;search.setAttribute("aria-label",search.placeholder);
+            list.className="route-list";box.dataset.field=key;
+            const choices=new Set(rows.map(r=>R.value(r,key)).filter(Boolean));
+            for(const val of [...choices].sort((a,b)=>a.localeCompare(b,"fa",{numeric:true}))){
+                const label=document.createElement("label"),input=document.createElement("input");
+                label.className="bq-check";input.type="checkbox";input.value=val;input.checked=!!saved[key]?.has(val);
+                label.append(input,key==="status"?states[val]||val:val);list.append(label);
+            }
+            function caption(){
+                const selected=[...list.querySelectorAll("input:checked")];
+                summary.textContent=title+" · "+(selected.length===1?selected[0].parentElement.textContent:selected.length?n(selected.length):"همه");
+            }
+            search.oninput=()=>{for(const label of list.children)label.hidden=!label.textContent.toLowerCase().includes(search.value.trim().toLowerCase());};
+            list.onchange=()=>{caption();rebuild();};caption();
+            box.append(summary,search,list);root.append(box);
+        }
+    }
+    const selections=()=>Object.fromEntries([...by("route-fields").children].map(box=>[box.dataset.field,
+        new Set([...box.querySelectorAll("input:checked")].map(i=>i.value))]));
+    function filtered(){
+        const sets=selections(),bounds=routeControls.map(k=>by(k).value===""?null:by(k).valueAsNumber);
+        const invalid=routeControls.some(k=>!by(k).validity.valid)||[0,2].some(i=>bounds[i]!=null&&bounds[i+1]!=null&&bounds[i]>bounds[i+1]);
+        const result=invalid?[]:rows.filter(r=>R.fits(r,sets,by("cycle").value,bounds));
+        by("filter-note").textContent=invalid?"بازه دما یا مدت معتبر نیست.":n(result.length)+" قطعه از "+n(rows.length)+" قطعه مطابق فیلترهای مسیر";
+        return result;
+    }
+    function resetRoute(){
+        for(const k of [...routeControls,"cycle"])by(k).value="";
+        filters();rebuild();
+    }
+    function enhance(g){
+        const decided=g.rows.filter(r=>r.nextStage);
+        g.aging=decided.filter(r=>r.nextStage==="AGING").length;
+        g.rework=decided.filter(r=>r.nextStage==="RE_OPERATION").length;
+        g.props.approval=BatchQualityMath.stats(g.rows.filter(r=>["APPROVED","REJECTED"].includes(r.status)).map(r=>r.status==="APPROVED"?100:0));
+        g.props.agingRate=BatchQualityMath.stats(decided.map(r=>r.nextStage==="AGING"?100:0));
+        return g;
+    }
+    const riskHeader=["عامل","شناسه","مردود","تعیین‌تکلیف","مردودی گروه","مردود سایر","تعداد سایر","مردودی سایر","اختلاف (واحد درصد)"];
+    const riskValues=g=>[g.title,g.code,g.failed,g.count,R.pct(g.failed,g.count),g.rest,g.other,R.pct(g.rest,g.other),g.gap];
+    function riskTable(){
+        const root=by("risk-table"),items=risks.slice(riskPage*chartSize,(riskPage+1)*chartSize);
+        table(root,[...riskHeader,"قطعات"],items.map(g=>({g,values:riskValues(g).map(v=>Number.isFinite(v)?n(v):v)})),
+            item=>button(selected===item.g?"منتخب":"مشاهده",()=>{selected=item.g;tablePage=0;riskTable();detail();}));
+        [...root.querySelectorAll("tbody tr")].forEach((tr,i)=>tr.cells[8].classList.toggle("elevated",items[i].gap>0));
+        if(!items.length)root.textContent="دو گروه با تعداد کافی برای مقایسه پیدا نشد. حداقل تعداد یا فیلترها را بررسی کنید.";
+        pagination(by("risk-pager"),riskPage,risks.length,chartSize,p=>{riskPage=p;riskTable();});
+        by("risk-excel").disabled=!risks.length;
+    }
+    const performanceHeader=["بچ","قطعات","دما °C","مدت h","UTS","YS","EL","HB","Q","تجویز پیرسازی","عملیات مجدد","n معتبر","میانگین","میانه","SD","تأیید / تعیین‌تکلیف"];
+    const performance=g=>[label(g),g.count,g.heat?.temperature,g.heat?.hours,...BatchQualityMath.metrics.map(k=>g.props[k].mean),
+        g.aging,g.rework,g.props[metric].n,g.props[metric].mean,g.props[metric].median,g.props[metric].sd,percent(g.rate)];
+    function workbook(){
+        if(!hasPermission("VIEW_DASHBOARD"))return;
+        const source=r=>r.original||r;
+        const items=riskOnly?population:groups.flatMap(g=>g.rows).map(source);
+        const sheets=riskOnly?{"مقایسه":[riskHeader,...risks.map(riskValues)]}:
+            {"عملکرد":[[...performanceHeader,"پارامتر منتخب"],...sorted().map(g=>[...performance(g),by("metric").selectedOptions[0].textContent])]};
+        const elements=chemistryAllowed?["al","si","mg","cu","fe","mn","zn","ti"]:[];
+        sheets["مسیر قطعات"]=[["پروژه","قطعه","ردیف","شماره","تست","تاریخ","وضعیت","ذوب",...Object.values(phaseLabels),"تمام کوره‌ها","تجویز","UTS","YS","EL","HB","Q",...elements],
+            ...items.map(r=>[r.project,r.part,r.definitionRow,r.number,r.testIndex,day(r.recordedAt),states[r.status],r.melt?.code||links[r.meltLink],
+            ...codes(r),r.history?.map(b=>b.code).join(" / "),r.nextStage,...BatchQualityMath.metrics.map(k=>r[k]),...elements.map(k=>r.chemistry?.[k])])];
+        R.excel(riskOnly?"rejections":"batch-quality",sheets);
+    }
+    function showHistory(items){
+        [...by("pieces").querySelectorAll("tbody tr")].forEach((tr,i)=>{
+            const r=items[i];
+            Object.keys(phaseLabels).forEach((k,j)=>{
+                const b=R.batch(r,k);
+                if(b)tr.cells[12+j].replaceChildren(R.cycleButton(b));
+            });
+            if(r.heat)tr.cells[15].replaceChildren(R.cycleButton(r.heat));
+            if(r.history?.length)tr.cells[17].replaceChildren(...r.history.map(R.cycleButton));
+            if(chemistryAllowed && r.chemistry)tr.cells[18].textContent=Object.entries(r.chemistry)
+                .filter(([k,v])=>k!=="date" && Number.isFinite(v)).map(([k,v])=>k.toUpperCase()+" "+n(v)).join(" · ")||"—";
+        });
+    }
     function projectRow(r) {
-        if(tab==="sequence"){
-            const first=link(r,"FIRST"),second=link(r,"SECOND");
-            const reversed=first.batch && second.batch && first.batch.date>second.batch.date;
-            return {...r,sourceMelt:r.melt,sourceMeltLink:r.meltLink,
-                melt:reversed?null:first.batch,meltLink:reversed?"AMBIGUOUS":first.state,
+        if(matrices[tab]){
+            const [left,right]=matrices[tab],first=link(r,left),second=link(r,right);
+            let axis=first.batch,state=first.state;
+            if(tab==="triple"){
+                if(!r.melt){axis=null;state=r.meltLink;}
+                else if(axis)axis={...axis,id:r.melt.id+":"+axis.id,code:r.melt.code+" / "+axis.code};
+            }
+            const reversed=axis && second.batch && axis.date>second.batch.date;
+            return {...r,original:r,sourceMelt:r.melt,sourceMeltLink:r.meltLink,
+                melt:reversed?null:axis,meltLink:reversed?"AMBIGUOUS":state,
                 heat:second.batch,heatLink:second.state};
         }
         if(phaseLabels[tab])return selectPhase(r,tab);
@@ -28,7 +124,7 @@ const BatchQuality=(()=>{
     }
     function stageOptions(){
         const stage=by("stage"),previous=stage.value;
-        stage.parentElement.hidden=!!phaseLabels[tab]||tab==="sequence";
+        stage.parentElement.hidden=!!phaseLabels[tab]||!!matrices[tab];
         stage.replaceChildren(new Option("همه مراحل (آخرین کوره)",""));
         if(tab==="pair"){
             for(const [key,name] of Object.entries(phaseLabels))stage.append(new Option(name,key));
@@ -38,16 +134,21 @@ const BatchQuality=(()=>{
         if([...stage.options].some(o=>o.value===previous))stage.value=previous;
     }
     const pageSize=50,chartSize=12,matrixSize=8;
-    const label=g=>[g.melt?.code,g.heat?.code].filter(Boolean).join(" / ");
-    const unit=k=>k==="uts"||k==="ys"?"MPa":k==="el"?"%":k==="hb"?"HB":"Q";
+    const label=g=>g.title?g.title+" / "+g.code:[g.melt?.code,g.heat?.code].filter(Boolean).join(" / ");
+    const unit=k=>k==="uts"||k==="ys"?"MPa":["el","approval","agingRate"].includes(k)?"%":k==="hb"?"HB":"Q";
     function clear(){
-        rows=[];population=[];groups=[];selected=null;tablePage=groupPage=meltPage=heatPage=0;chemistryAllowed=false;busy=false;
-        for(const id of ["overview","mean","box","matrix","group-table","detail","pieces","pager","group-pager","matrix-pager","coverage"])by(id)?.replaceChildren();
+        rows=[];population=[];groups=[];selected=null;risks=[];by("excel").disabled=by("risk-excel").disabled=true;if(by("route-excel"))by("route-excel").disabled=true;tablePage=groupPage=meltPage=heatPage=0;chemistryAllowed=false;busy=false;
+        for(const id of ["route-fields","risk-table","risk-pager","filter-note","overview","mean","box","matrix","group-table","detail","pieces","pager","group-pager","matrix-pager","coverage"])by(id)?.replaceChildren();
         by("status").textContent="";by("chart-note").textContent="";by("matrix-legend").textContent="";by("csv").disabled=true;
     }
-    function close(){request++;clear();by("project").value="";by("part").value="";by("stage").replaceChildren(new Option("همه مراحل",""));}
-    function open(){
+    function close(){request++;clear();for(const k of [...routeControls,"cycle"])by(k).value="";by("project").value="";by("part").value="";by("stage").replaceChildren(new Option("همه مراحل",""));}
+    function open(rejections=false){
         if(!hasPermission("VIEW_DASHBOARD"))return;
+        riskOnly=rejections===true;
+        document.getElementById("batch-quality-section").classList.toggle("risk-only",riskOnly);
+        by("risk").hidden=!riskOnly;
+        by("title").textContent=riskOnly?"ریشه‌یابی مردودی خواص مکانیکی":"تحلیل کیفیت بچ‌ها";
+
         showSection("batch-quality-section");setActiveNavButton("dashboard");load();
     }
     function iso(id){
@@ -56,13 +157,13 @@ const BatchQuality=(()=>{
         return jalaliToGregorian(p.jy,p.jm,p.jd).map((v,i)=>String(v).padStart(i?2:4,"0")).join("-");
     }
     async function load(){
-        const token=++request;clear();busy=true;by("status").textContent="در حال دریافت داده‌ها…";
+        const saved=selections(),token=++request;clear();busy=true;by("status").textContent="در حال دریافت داده‌ها…";
         try{
             basis=by("basis").value;
             const data=await BatchQualityAPI.report({basis,project:by("project").value.trim(),part:by("part").value.trim(),from:iso("from"),to:iso("to"),archived:by("archived").checked});
             if(token!==request||!hasPermission("VIEW_DASHBOARD"))return;
             rows=data.rows||[];chemistryAllowed=data.chemistryAllowed;busy=false;
-            stageOptions();
+            filters(saved);stageOptions();
             by("status").textContent=n(rows.length)+" قطعه دارای آزمون منتخب";rebuild();
         }catch(e){if(token===request){busy=false;by("status").textContent=e.message||"خطا در دریافت گزارش";}}
     }
@@ -77,10 +178,24 @@ const BatchQuality=(()=>{
     function rebuild(){
         if(busy)return;
         metric=by("metric").value;const min=Number(by("min").value);
-        mode=tab==="sequence"?"pair":phaseLabels[tab]?"heat":tab;
-        population=rows.map(projectRow);
+        mode=matrices[tab]?"pair":phaseLabels[tab]?"heat":tab;
+        const source=filtered();
+        document.getElementById("batch-quality-section").classList.toggle("all-routes",!riskOnly && tab==="allRoutes");
+        by("route-excel").hidden=riskOnly || tab!=="allRoutes";
+        by("route-excel").disabled=!source.length;
+        if(riskOnly){
+            population=source;riskPage=tablePage=0;
+            risks=R.risk(source,Math.max(1,Math.ceil(Number(by("risk-min").value)||1)));
+            selected=risks[0]||null;riskTable();detail();return;
+        }
+        if(tab==="allRoutes"){
+            population=source;
+            groups=source.length?[enhance({key:"allRoutes",title:"مسیر تولید",code:"همه قطعات",rows:source,...BatchQualityMath.summarize(source)})]:[];
+            selected="allRoutes";tablePage=0;render();return;
+        }
+        population=source.map(projectRow);
         if((tab==="heat"||tab==="melt") && by("stage").value)population=population.filter(r=>r.heat?.stage===by("stage").value);
-        groups=BatchQualityMath.group(population,mode).filter(g=>g.props[metric].n>=min);
+        groups=BatchQualityMath.group(population,mode).map(enhance).filter(g=>g.props[metric].n>=min);
         selected=sorted()[0]?.key||null;groupPage=tablePage=meltPage=heatPage=0;
         render();
     }
@@ -92,15 +207,17 @@ const BatchQuality=(()=>{
             d.innerHTML="<span>"+esc(name)+"</span><strong>"+esc(value)+"</strong>"+(hint?"<small>"+esc(hint)+"</small>":"");root.append(d);
         }
     }
-    function current(){return groups.find(g=>g.key===selected);}
+    function current(){return riskOnly?(selected?enhance({...selected,...BatchQualityMath.summarize(selected.rows)}):null):groups.find(g=>g.key===selected);}
     function render(){
         document.querySelectorAll("#bq-tabs button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===tab)));
         by("charts").hidden=mode==="pair";by("pair-panel").hidden=mode!=="pair";
+        if(tab==="allRoutes"){detail();return;}
         const linked=population.filter(r=>mode==="pair"?r.melt&&r.heat:r[mode]);
-        const visible=groups.flatMap(g=>g.rows),summary=BatchQualityMath.summarize(visible);
+        const visible=groups.flatMap(g=>g.rows),summary=enhance({...BatchQualityMath.summarize(visible),rows:visible});
+        by("excel").disabled=!groups.length;
         cards(by("overview"),[["قطعات دارای آزمون",n(population.length)],["انتساب معتبر",n(linked.length),percent(population.length?linked.length/population.length:null)+" از جامعه"],
             [mode==="pair"?"ترکیب‌های قابل نمایش":"بچ‌های قابل نمایش",n(groups.length)],
-            ["میانگین "+metric.toUpperCase(),n(summary.props[metric].mean),n(summary.props[metric].n)+" اندازه‌گیری"],
+            ["میانگین "+by("metric").selectedOptions[0].textContent,n(summary.props[metric].mean),n(summary.props[metric].n)+" اندازه‌گیری"],
             [basis==="FIRST"?"تأیید کشش اول":"تأیید آزمون منتخب",percent(summary.rate),n(summary.approved)+" از "+n(summary.approved+summary.rejected)+" تعیین‌تکلیف‌شده"]]);
         const missing=population.filter(r=>mode==="pair"?r.meltLink==="MISSING"||r.heatLink==="MISSING":r[mode+"Link"]==="MISSING").length;
         const ambiguous=population.filter(r=>mode==="pair"?r.meltLink==="AMBIGUOUS"||r.heatLink==="AMBIGUOUS":r[mode+"Link"]==="AMBIGUOUS").length;
@@ -153,13 +270,13 @@ const BatchQuality=(()=>{
     }
     function matrix(){
         const root=by("matrix");root.replaceChildren();
-        by("matrix-title").textContent=tab==="sequence"?"ماتریس ترکیب کوره‌های مرحله اول و دوم":"ماتریس ترکیب شناسنامه ذوب و بچ عملیات حرارتی";
+        by("matrix-title").textContent=matrices[tab]?"ماتریس ترکیب "+matrices[tab].slice(2).join(" و "):"ماتریس ترکیب شناسنامه ذوب و بچ عملیات حرارتی";
         const melts=[...new Map(groups.map(g=>[g.melt.id,g.melt])).values()].sort((a,b)=>a.code.localeCompare(b.code));
         const heats=[...new Map(groups.map(g=>[g.heat.id,g.heat])).values()].sort((a,b)=>a.code.localeCompare(b.code));
         const m=melts.slice(meltPage*matrixSize,(meltPage+1)*matrixSize),h=heats.slice(heatPage*matrixSize,(heatPage+1)*matrixSize);
         const map=new Map(groups.map(g=>[g.key,g])),values=groups.map(g=>g.props[metric].mean).filter(Number.isFinite);
         const lo=values.length?Math.min(...values):0,hi=values.length?Math.max(...values):1;
-        const table=document.createElement("table"),head=table.createTHead().insertRow();head.append(Object.assign(document.createElement("th"),{textContent:tab==="sequence"?"اول / دوم":"ذوب / کوره"}));
+        const table=document.createElement("table"),head=table.createTHead().insertRow();head.append(Object.assign(document.createElement("th"),{textContent:matrices[tab]?matrices[tab].slice(2).join(" / "):"ذوب / کوره"}));
         for(const x of h)head.append(Object.assign(document.createElement("th"),{textContent:x.code}));
         const body=table.createTBody();
         for(const x of m){
@@ -173,7 +290,7 @@ const BatchQuality=(()=>{
         }
         root.append(table);by("matrix-legend").textContent=values.length?"کم‌رنگ: "+n(lo)+" · پررنگ: "+n(hi)+" "+unit(metric)+"؛ شدت رنگ به معنی پذیرش یا رد نیست.":"ترکیب دارای داده یافت نشد.";
         const p=by("matrix-pager");p.replaceChildren();
-        for(const [name,pg,total,fn] of [[tab==="sequence"?"مرحله اول":"ذوب",meltPage,melts.length,v=>meltPage=v],[tab==="sequence"?"مرحله دوم":"کوره",heatPage,heats.length,v=>heatPage=v]]){
+        for(const [name,pg,total,fn] of [[matrices[tab]?matrices[tab][2]:"ذوب",meltPage,melts.length,v=>meltPage=v],[matrices[tab]?matrices[tab][3]:"کوره",heatPage,heats.length,v=>heatPage=v]]){
             const d=document.createElement("div");d.className="bq-pager";d.append(name);const nav=document.createElement("div");nav.className="bq-pager";pagination(nav,pg,total,matrixSize,v=>{fn(v);matrix();});d.append(nav);p.append(d);
         }
     }
@@ -186,18 +303,27 @@ const BatchQuality=(()=>{
     }
     function groupTable(){
         const all=sorted(),items=all.slice(groupPage*chartSize,(groupPage+1)*chartSize);
-        table(by("group-table"),["بچ","قطعات","n معتبر","میانگین","میانه","SD","تأیید / تعیین‌تکلیف","جزئیات"],items.map(g=>({g,values:[label(g),n(g.count),n(g.props[metric].n),n(g.props[metric].mean),n(g.props[metric].median),n(g.props[metric].sd),percent(g.rate)]})),item=>button(item.g.key===selected?"انتخاب‌شده":"مشاهده",()=>select(item.g.key)));
+        table(by("group-table"),[...performanceHeader,"جزئیات"],items.map(g=>({g,values:performance(g).map(v=>typeof v==="string"?v:n(v))})),
+            item=>button(item.g.key===selected?"انتخاب‌شده":"مشاهده",()=>select(item.g.key)));
         pagination(by("group-pager"),groupPage,all.length,chartSize,p=>{groupPage=p;if(mode!=="pair")charts();groupTable();});
     }
     function detail(){
+        by("pieces").closest(".bq-panel").querySelector("h3").textContent=riskOnly?"قطعات عامل منتخب":tab==="allRoutes"?"مسیر تمام قطعات فیلترشده":"جزئیات قطعات بچ منتخب";
         const g=current(),root=by("detail");root.replaceChildren();by("pieces").replaceChildren();by("pager").replaceChildren();by("csv").disabled=!g;
         if(!g){root.textContent="بچی مطابق فیلترها یافت نشد.";return;}
         const h=document.createElement("h3");h.textContent="شناسنامه تحلیلی "+label(g);root.append(h);
         const desc=document.createElement("p");desc.className="bq-muted";
-        desc.textContent=[tab==="sequence"?"مرحله اول "+day(g.melt.date)+" · دما "+n(g.melt.temperature)+" °C · مدت "+n(g.melt.hours)+" ساعت":g.melt?"ذوب: "+day(g.melt.date)+" · کوره "+n(g.melt.furnaceNumber)+" · بچ شمش "+(g.melt.primaryBatch||"—")+" · بچ برگشتی "+(g.melt.recycledBatch||"—"):null,
+        desc.textContent=[!riskOnly&&matrices[tab]?matrices[tab][2]+" "+day(g.melt.date)+" · دما "+n(g.melt.temperature)+" °C · مدت "+n(g.melt.hours)+" ساعت":g.melt?"ذوب: "+day(g.melt.date)+" · کوره "+n(g.melt.furnaceNumber)+" · بچ شمش "+(g.melt.primaryBatch||"—")+" · بچ برگشتی "+(g.melt.recycledBatch||"—"):null,
             g.heat?"عملیات حرارتی: "+day(g.heat.date)+" · "+(g.heat.furnaceSize||"—")+" · دما "+n(g.heat.temperature)+" °C · مدت "+n(g.heat.hours)+" ساعت":null].filter(Boolean).join(" | ");root.append(desc);
         const d=document.createElement("div");d.className="bq-kpis";cards(d,[["قطعات دارای آزمون",n(g.count)],...BatchQualityMath.metrics.map(k=>["میانگین "+k.toUpperCase(),n(g.props[k].mean),"n="+n(g.props[k].n)]),
             ["تأیید",n(g.approved)],["مردود",n(g.rejected)],["سایر وضعیت‌ها",n(g.other)],["نرخ تأیید تعیین‌تکلیف‌شده",percent(g.rate)]]);root.append(d);
+        const failures=document.createElement("div");failures.className="bq-kpis";
+        cards(failures,[...["UTS","YS","EL","HB"].map(k=>{
+            const valid=g.rows.filter(r=>typeof r.belowMinimum?.[k]==="boolean");
+            const failed=valid.filter(r=>r.belowMinimum[k]).length;
+            return ["زیر حد "+k,R.pct(failed,valid.length),n(failed)+" از "+n(valid.length)+" قابل ارزیابی"];
+        }),["تجویز پیرسازی",n(g.aging)],["تجویز عملیات مجدد",n(g.rework)]]);
+        root.append(failures);
         const bar=document.createElement("div");bar.className="bq-statusbar";
         for(const [status,count,color] of [["تأیید",g.approved,"var(--color-success)"],["مردود",g.rejected,"var(--color-danger)"],["سایر",g.other,"var(--color-border-strong)"]]){
             const span=document.createElement("span");span.style.width=count/g.count*100+"%";span.style.background=color;span.title=status+": "+n(count);bar.append(span);}
@@ -207,20 +333,29 @@ const BatchQuality=(()=>{
             const chem=document.createElement("div");chem.className="bq-kpis";cards(chem,Object.entries(c.props).map(([k,s])=>[k.toUpperCase()+" (%)",n(s.mean),"n="+n(s.n)]));root.append(chem);
         }
         const note=document.createElement("p");note.className="bq-muted";note.textContent="نتیجه آماری، رتبه کیفی یا اثبات علت و معلول نیست؛ مقایسه پروژه‌ها و مراحل مشابه اهمیت دارد.";root.append(note);
-        const items=g.rows.slice(tablePage*pageSize,(tablePage+1)*pageSize);
-        table(by("pieces"),["پروژه","نام قطعه","ردیف","شماره","آزمون","UTS","YS","EL","HB","Q","وضعیت","ذوب","مرحله اول","مرحله دوم عادی","پیرسازی","کوره منتخب","مرحله حرارتی","پروفایل"],
-            items.map(r=>({r,values:[r.project,r.part,n(r.definitionRow),n(r.number),n(r.testIndex)+" · "+day(r.recordedAt),...BatchQualityMath.metrics.map(k=>n(r[k])),states[r.status]||r.status,(tab==="sequence"?r.sourceMelt:r.melt)?.code||links[tab==="sequence"?r.sourceMeltLink:r.meltLink],...codes(r),r.heat?.code||links[r.heatLink],r.heat?.stage||"—"]})),item=>button("پروفایل",()=>openPieceProfile(item.r.pieceId)));
+        const items=g.rows.slice(tablePage*pageSize,(tablePage+1)*pageSize).map(r=>r.original||r);
+        table(by("pieces"),["پروژه","نام قطعه","ردیف","شماره","آزمون","UTS","YS","EL","HB","Q","وضعیت","ذوب","مرحله اول","مرحله دوم عادی","پیرسازی","کوره منتخب","مرحله حرارتی","مسیر کامل کوره‌ها",...(chemistryAllowed?["کوانتومتری (%)"]:[]),"پروفایل"],
+            items.map(r=>({r,values:[r.project,r.part,n(r.definitionRow),n(r.number),n(r.testIndex)+" · "+day(r.recordedAt),...BatchQualityMath.metrics.map(k=>n(r[k])),states[r.status]||r.status,r.melt?.code||links[r.meltLink],...codes(r),r.heat?.code||links[r.heatLink],r.heat?.stage||"—","—",...(chemistryAllowed?["—"]:[])]})),item=>button("پروفایل",()=>openPieceProfile(item.r.pieceId)));
+        showHistory(items);
         pagination(by("pager"),tablePage,g.rows.length,pageSize,p=>{tablePage=p;detail();});
     }
     function csv(){
         const g=current();if(!g||!hasPermission("VIEW_DASHBOARD"))return;
         const quote=v=>{let s=String(v??"");if(/^\s*[=+@-]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
         const header=["project","part","definitionRow","pieceNumber","testIndex","recordedAt",...BatchQualityMath.metrics,"status","melt","first","second","aging","heat","heatStage","meltLink","heatLink"];
-        const data=[header,...g.rows.map(r=>[r.project,r.part,r.definitionRow,r.number,r.testIndex,r.recordedAt,...BatchQualityMath.metrics.map(k=>r[k]),r.status,(tab==="sequence"?r.sourceMelt:r.melt)?.code,...codes(r),r.heat?.code,r.heat?.stage,tab==="sequence"?r.sourceMeltLink:r.meltLink,r.heatLink])].map(a=>a.map(quote).join(",")).join("\r\n");
+        const data=[header,...g.rows.map(r=>r.original||r).map(r=>[r.project,r.part,r.definitionRow,r.number,r.testIndex,r.recordedAt,...BatchQualityMath.metrics.map(k=>r[k]),r.status,r.melt?.code,...codes(r),r.heat?.code,r.heat?.stage,r.meltLink,r.heatLink])].map(a=>a.map(quote).join(",")).join("\r\n");
         const url=URL.createObjectURL(new Blob(["\uFEFF",data],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=url;a.download="batch-quality.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     function init(){
         attachPersianDatePicker(by("from"),{editable:true});attachPersianDatePicker(by("to"),{editable:true});
+        const routeExcel=button("خروجی Excel",workbook);
+        routeExcel.id="bq-route-excel";routeExcel.hidden=true;
+        by("csv").before(routeExcel);
+        by("reset-route").onclick=resetRoute;
+        by("excel").onclick=by("risk-excel").onclick=workbook;
+        by("cycle").onchange=rebuild;
+        for(const k of [...routeControls,"risk-min"])by(k).oninput=rebuild;
+        document.getElementById("btn-dashboard-rejections").onclick=()=>open(true);
         by("apply").onclick=load;by("metric").onchange=rebuild;by("min").onchange=rebuild;by("stage").onchange=rebuild;by("sort").onchange=()=>{groupPage=0;render();};
         by("tabs").addEventListener("click",e=>{const btn=e.target.closest("button[data-mode]");if(btn){tab=btn.dataset.mode;stageOptions();rebuild();}});
         by("csv").onclick=csv;by("back").onclick=()=>document.getElementById("nav-btn-dashboard").click();

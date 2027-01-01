@@ -101,17 +101,17 @@ public final class AgingAnalysisDto {
     public record Choice(String value, String label) {}
     public record Measure(BigDecimal before, BigDecimal after, BigDecimal delta, BigDecimal rate,
                           int beforeCount, int afterCount) {}
-    public record TestInfo(UUID id, int number, String recorder) {}
+    public record TestInfo(UUID id, int number, String recorder, String status) {}
     public record Flag(Status status, String reason, int referenceCount, Double low, Double high) {}
     public record Row(UUID operationId, UUID pieceId, String projectCode, String partName, int pieceNumber,
                       boolean archived, LocalDate date, String batchCode, OperationStage stage,
-                      OperationKind operationKind, Integer round, BigDecimal hours, DurationSource durationSource,
+                      OperationKind operationKind, Integer round, Integer agingRound, BigDecimal hours, DurationSource durationSource,
                       BigDecimal recordedHours, BigDecimal prescribedHours, BigDecimal temperature,
                       BigDecimal prescribedTemperature, FurnaceSize furnace, String heatRecorder, String reviewer,
                       TestInfo beforeTest, TestInfo afterTest, Map<Metric, Measure> measures, Flag flag) {
         public Row withFlag(Flag newFlag) {
             return new Row(operationId, pieceId, projectCode, partName, pieceNumber, archived, date, batchCode,
-                    stage, operationKind, round, hours, durationSource, recordedHours, prescribedHours,
+                    stage, operationKind, round, agingRound, hours, durationSource, recordedHours, prescribedHours,
                     temperature, prescribedTemperature, furnace, heatRecorder, reviewer, beforeTest, afterTest,
                     measures, newFlag);
         }
@@ -131,5 +131,7 @@ public final class AgingAnalysisDto {
     public record Box(String group, int count, double low, double q1, double median, double q3, double high) {}
     public record Summary(Cards cards, Scatter scatter, List<TimeBucket> history, List<HistogramBin> histogram,
                           List<Box> boxes, Map<Exclusion, Integer> excluded, int insufficient, LocalDate firstUnusual,
-                          PageResponse<Row> firstPage, List<Row> comparisons) {}
+                          PageResponse<Row> firstPage, List<Row> comparisons, List<Outcome> outcomes) {}
+    public record Outcome(Integer round, Integer agingRound, OperationKind kind, String batch, BigDecimal temperature, BigDecimal hours,
+                          String status, Map<Metric,Measure> measures) {}
 }

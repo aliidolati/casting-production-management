@@ -16,6 +16,7 @@ const ReportHubGroups = [
         ["btn-dashboard-spectrometry", "flask", "ثبت و تحلیل ترکیب شیمیایی"],
         ["btn-dashboard-aging-analysis", "scatter", "تحلیل تغییر خواص پس از پیرسازی"],
         ["btn-dashboard-mechanical-similarity", "scatter", "خوشه‌بندی خواص، قطعات مشابه و سوابق مشترک بچ‌ها"],
+        ["btn-dashboard-rejections", "scan", "مقایسه مردودی ذوب، کوره‌ها و بچ شمش با سایر قطعات"],
         ["btn-dashboard-batch-quality", "layers", "مقایسه کیفیت و یکنواختی بچ‌های ذوب و عملیات حرارتی"]
     ] },
     { id: "scrap", title: "اسقاط و ضایعات", description: "سوابق قطعات اسقاط‌شده", icon: "archive", reports: [

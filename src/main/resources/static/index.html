@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="css/spectrometry.css?v=2">
     <link rel="stylesheet" href="css/aging-analysis.css?v=1">
     <link rel="stylesheet" href="css/mechanical-similarity.css?v=2">
+    <link rel="stylesheet" href="css/mechanical-routes.css?v=1">
     <link rel="stylesheet" href="css/batch-quality.css?v=1">
     <link rel="stylesheet" href="css/heat-review.css?v=1">
     <link rel="stylesheet" href="css/change-effectiveness.css?v=20261230">
@@ -1037,6 +1038,7 @@
                     <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-aging-analysis">تحلیل پیرسازی</button>
                     <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-mechanical-similarity">تحلیل شباهت خواص مکانیکی</button>
                     <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-batch-quality">تحلیل کیفیت بچ‌ها</button>
+                    <button type="button" class="dashboard-report-link hidden" id="btn-dashboard-rejections">ریشه‌یابی مردودی خواص مکانیکی</button>
                                     </div>
                     <p id="report-hub-empty" role="status" hidden>گزارشی مطابق جست‌وجو و دسته‌بندی انتخاب‌شده یافت نشد.</p>
                 </div>
@@ -1541,6 +1543,14 @@
                 </div>
                 <div class="form-error" id="tensile-quality-error"></div>
                 <div class="tensile-quality-stats" id="tensile-quality-stats"></div>
+                <div class="route-tools">
+                    <label>رنگ نقاط بر اساس <select id="qi-color">
+                    <option value="band">بازه Q</option><option value="melt">شماره ذوب</option><option value="FIRST">مرحله اول</option>
+                    <option value="SECOND">مرحله دوم عادی</option><option value="AGING">پیرسازی</option>
+                    <option value="primary">بچ شمش اولیه</option><option value="status">وضعیت آزمون</option></select></label>
+                    <button type="button" class="btn btn-secondary btn-sm" id="qi-excel">خروجی Excel</button>
+                </div>
+                <div class="route-legend" id="qi-route-legend"></div>
                 <div class="tensile-quality-legend" id="tensile-quality-legend">
                     <span class="tensile-quality-legend-item"><i class="tensile-quality-swatch" data-band="GREEN"></i>Q &gt; 0.25</span>
                     <span class="tensile-quality-legend-item"><i class="tensile-quality-swatch" data-band="YELLOW"></i>Q = 0.25</span>
@@ -1674,7 +1684,7 @@
             <div class="bq-panel">
                 <h3>جامعه آماری</h3>
                 <div class="bq-filters">
-                    <label>کد پروژه<input type="search" id="bq-project" maxlength="255" placeholder="همه پروژه‌ها"></label>
+                    <label>کد پروژه برای دریافت داده<input type="search" id="bq-project" maxlength="255" placeholder="همه پروژه‌ها"></label>
                     <label>نام دقیق قطعه<input type="search" id="bq-part" maxlength="255" placeholder="همه قطعات"></label>
                     <label>از تاریخ ثبت آزمون<input type="text" id="bq-from"></label>
                     <label>تا تاریخ ثبت آزمون<input type="text" id="bq-to"></label>
@@ -1682,8 +1692,29 @@
                     <label class="bq-check"><input type="checkbox" id="bq-archived" checked>شامل قطعات بایگانی</label>
                     <button type="button" id="bq-apply" class="btn btn-primary">تحلیل داده‌ها</button>
                 </div>
-                <p class="bq-muted">فیلتر تاریخ بر آزمون منتخب اعمال می‌شود. در هر مرحله آخرین عملیات تأییدشده تا روز آزمون بر اساس تاریخ واقعی کوره لحاظ می‌شود. موارد هم‌تاریخ مبهم‌اند. عملیات تجویزشده از خود آزمون حذف می‌شود. کوره‌های تعیین‌نشده فقط در نمای کلی قابل مشاهده‌اند.</p>
+                <p class="bq-muted">فیلتر تاریخ بر آزمون منتخب اعمال می‌شود. در هر مرحله آخرین عملیات تأییدشده تا روز آزمون بر اساس تاریخ واقعی کوره لحاظ می‌شود. موارد هم‌تاریخ مبهم‌اند. عملیات تجویزشده از خود آزمون حذف می‌شود. مسیر همه قطعات شامل سوابق نامشخص هم هست. ترتیب کوره‌های هم‌روز قطعی نیست.</p>
                 <p id="bq-status" role="status" aria-live="polite"></p>
+            </div>
+            <div class="bq-panel">
+                <div class="bq-actions"><h3>فیلتر مسیر تولید</h3>
+                    <button type="button" id="bq-reset-route" class="btn btn-secondary btn-sm">پاک کردن فیلتر مسیر</button></div>
+                <p class="bq-muted">در هر کادر چند گزینه انتخاب کنید. شرایط کادرها هم‌زمان اعمال می‌شوند. دما و مدت باید مربوط به یک سیکل باشند.</p>
+                <div id="bq-route-fields" class="route-fields"></div>
+                <div class="bq-filters">
+                    <label>سیکل برای دما و مدت<select id="bq-cycle"><option value="">هر مرحله تأییدشده</option><option value="FIRST">اول</option><option value="SECOND">دوم عادی</option><option value="AGING">پیرسازی</option></select></label>
+                    <label>از دما (°C)<input id="bq-t0" type="number" step="any"></label>
+                    <label>تا دما (°C)<input id="bq-t1" type="number" step="any"></label>
+                    <label>از مدت (ساعت)<input id="bq-h0" type="number" min="0" step="any"></label>
+                    <label>تا مدت (ساعت)<input id="bq-h1" type="number" min="0" step="any"></label>
+                </div>
+                <p id="bq-filter-note" class="bq-muted" role="status"></p>
+            </div>
+            <div class="bq-panel" id="bq-risk" hidden>
+                <div class="bq-actions"><h3>مقایسه مردودی با سایر قطعات</h3>
+                    <label>حداقل تعداد در هر گروه<input type="number" min="1" step="1" id="bq-risk-min" value="5"></label>
+                    <button type="button" id="bq-risk-excel" class="btn btn-secondary btn-sm">خروجی Excel</button></div>
+                <p class="bq-muted">برای هر عامل، فقط قطعات دارای انتساب معتبر و آزمون تأییدشده یا مردود مقایسه می‌شوند. اختلاف مثبت یعنی مردودی بیشتر از سایر قطعات همان جامعه. برای مقایسه معتبر پروژه و نوع قطعه مشابه انتخاب کنید. این اختلاف به‌تنهایی علت مردودی را مشخص نمی‌کند.</p>
+                <div class="bq-scroll" id="bq-risk-table"></div><div class="bq-pager" id="bq-risk-pager"></div>
             </div>
             <div class="bq-tabs" id="bq-tabs" role="group" aria-label="نوع تحلیل بچ">
                 <button type="button" class="btn btn-secondary" data-mode="melt" aria-pressed="true"><i class="fi fi-rr-flame" aria-hidden="true"></i> بچ‌های ذوب</button>
@@ -1692,11 +1723,14 @@
                 <button type="button" class="btn btn-secondary" data-mode="SECOND" aria-pressed="false">مرحله دوم عادی</button>
                 <button type="button" class="btn btn-secondary" data-mode="AGING" aria-pressed="false">پیرسازی</button>
                 <button type="button" class="btn btn-secondary" data-mode="sequence" aria-pressed="false">ترکیب مرحله اول و دوم</button>
+                <button type="button" class="btn btn-secondary" data-mode="agingPair" aria-pressed="false">مرحله دوم و پیرسازی</button>
+                <button type="button" class="btn btn-secondary" data-mode="allRoutes" aria-pressed="false">مسیر همه قطعات</button>
+                <button type="button" class="btn btn-secondary" data-mode="triple" aria-pressed="false">ذوب، مرحله اول و دوم</button>
                 <button type="button" class="btn btn-secondary" data-mode="pair" aria-pressed="false"><i class="fi fi-rr-apps" aria-hidden="true"></i> ترکیب ذوب و عملیات حرارتی</button>
             </div>
-            <div class="bq-panel">
+            <div class="bq-panel" id="bq-settings">
                 <div class="bq-filters">
-                    <label>پارامتر تحلیل<select id="bq-metric"><option value="ys">YS (MPa)</option><option value="uts">UTS (MPa)</option><option value="el">EL (%)</option><option value="hb">HB</option><option value="q">Q</option></select></label>
+                    <label>پارامتر تحلیل<select id="bq-metric"><option value="ys">YS (MPa)</option><option value="uts">UTS (MPa)</option><option value="el">EL (%)</option><option value="hb">HB</option><option value="q">Q</option><option value="approval">درصد تأیید</option><option value="agingRate">درصد تجویز پیرسازی</option></select></label>
                     <label>حداقل تعداد قطعه دارای پارامتر<select id="bq-min"><option value="0">همه بچ‌ها</option><option value="1" selected>۱</option><option value="3">۳</option><option value="5">۵</option><option value="10">۱۰</option><option value="20">۲۰</option></select></label>
                     <label>مرحله عملیات حرارتی<select id="bq-stage"><option value="">همه مراحل</option></select></label>
                     <label>مرتب‌سازی نزولی<select id="bq-sort"><option value="count">تعداد قطعات</option><option value="mean">میانگین</option><option value="sd">انحراف معیار</option><option value="median">میانه</option></select></label>
@@ -1715,12 +1749,13 @@
             </div>
             <div class="bq-panel" id="bq-pair-panel" hidden>
                 <h3 id="bq-matrix-title">ماتریس ترکیب شناسنامه ذوب و بچ عملیات حرارتی</h3>
-                <p class="bq-muted">هر خانه شامل میانگین و تعداد اندازه‌گیری معتبر است. خانه خالی یعنی داده منطبق با فیلتر موجود نیست. این ماتریس توصیفی است و اثر علّی یا اثر متقابل آماری را اثبات نمی‌کند.</p>
+                <p class="bq-muted">هر خانه میانگین یا درصد و تعداد داده معتبر را نشان می‌دهد. خانه خالی یعنی داده منطبق با فیلتر موجود نیست. این ماتریس توصیفی است و اثر علّی یا اثر متقابل آماری را اثبات نمی‌کند.</p>
                 <div class="bq-scroll" id="bq-matrix"></div>
                 <p id="bq-matrix-legend" class="bq-muted"></p><div id="bq-matrix-pager" class="bq-actions"></div>
             </div>
             <div class="bq-panel">
-                <h3>فهرست بچ‌ها</h3>
+                <div class="bq-actions"><h3>مقایسه عملکرد بچ‌ها</h3><button type="button" id="bq-excel" class="btn btn-secondary btn-sm">خروجی Excel</button></div>
+                <p class="bq-muted">درصد تأیید از آزمون‌های تأییدشده و مردود است. درصد تجویز پیرسازی از آزمون‌های دارای تصمیم ثبت‌شده محاسبه می‌شود.</p>
                 <div class="bq-scroll" id="bq-group-table"></div><div class="bq-pager" id="bq-group-pager"></div>
             </div>
             <div class="bq-panel" id="bq-detail"></div>
@@ -1778,6 +1813,22 @@
                     <label>تلرانس HB<input type="number" step="any" min="0.01" value="5" id="ms-tol-hb"></label></div>
                     <button type="button" class="btn btn-primary" id="ms-search">جست‌وجوی مشابه‌ها</button>
                 </div>
+                <details id="ms-route" class="route-disclosure">
+                    <summary>جست‌وجو براساس شرایط تولید قطعه مرجع</summary>
+                    <p class="ms-muted">قطعه مرجع را از فهرست بالا انتخاب کنید. تمام شرط‌های انتخابی باید برقرار باشند. آخرین بچ معتبر هر مرحله تا تاریخ تست مبناست.</p>
+                    <div class="route-tools">
+                        <label><input type="checkbox" value="melt"> ذوب مشترک</label>
+                        <label><input type="checkbox" value="FIRST"> مرحله اول</label>
+                        <label><input type="checkbox" value="SECOND"> مرحله دوم</label>
+                        <label><input type="checkbox" value="AGING"> پیرسازی</label>
+                        <label><input type="checkbox" value="cycle"> سیکل مشابه</label>
+                        <label>مرحله سیکل<select id="ms-phase"><option value="FIRST">اول</option><option value="SECOND">دوم</option><option value="AGING">پیرسازی</option></select></label>
+                        <label>تلرانس دما (°C)<input type="number" id="ms-temperature" min="0" step="any" value="5"></label>
+                        <label>تلرانس مدت (ساعت)<input type="number" id="ms-hours" min="0" step="any" value="0.5"></label>
+                        <label id="ms-elements" hidden><input type="checkbox" value="chemistry"> ترکیب مشابه · تلرانس هر ۸ عنصر (واحد درصد)<input type="number" min="0" step="any" id="ms-chemistry" value="0.05"></label>
+                        <button type="button" class="btn btn-primary" id="ms-route-search">مقایسه مسیر تولید</button>
+                    </div>
+                </details>
                 <p class="ms-muted" id="ms-targets"></p><p id="ms-search-status" aria-live="polite"></p>
             </div>
             <div class="ms-panel">
@@ -1786,7 +1837,7 @@
                 <div id="ms-common" class="ms-common"></div>
             </div>
             <div class="ms-panel">
-                <div class="ms-actions"><h3>قطعات عضو گروه یا نتایج مشابه</h3><button type="button" class="btn btn-secondary btn-sm" id="ms-csv">خروجی CSV</button></div>
+                <div class="ms-actions"><h3>قطعات عضو گروه یا نتایج مشابه</h3><button type="button" class="btn btn-secondary btn-sm" id="ms-csv">خروجی CSV</button><button type="button" id="ms-excel" class="btn btn-secondary btn-sm">خروجی Excel</button></div>
                 <div class="ms-table-wrap"><table id="ms-table"></table></div>
                 <div id="ms-pager" class="ms-actions"></div>
             </div>
@@ -1819,7 +1870,7 @@
                 <details class="aging-disclosure">
                     <summary>فیلترهای پیشرفته</summary>
                     <div class="aging-field-grid">
-                        <label>نوع عملیات<select name="operationKind"><option value="">همه عملیات</option><option value="AGING">پیرسازی تجویزشده</option><option value="STAGED">عملیات مرحله‌ای</option></select></label>
+                        <label>نوع عملیات<select name="operationKind"><option value="">همه عملیات</option><option value="AGING">پیرسازی</option><option value="STAGED">عملیات مرحله‌ای</option></select></label>
                         <label>دمای ثبت‌شده (°C)<input name="temperature" inputmode="decimal"></label>
                         <label>کوره<select name="furnace"><option value="">همه کوره‌ها</option></select></label>
                         <label>شماره نوبت<input name="round" inputmode="numeric"></label>
@@ -1851,6 +1902,13 @@
             <p class="form-hint" id="aging-loading" role="status" hidden>در حال آماده‌سازی گزارش…</p>
             <div id="aging-results" hidden>
                 <section id="aging-cards" class="aging-cards" aria-label="آمار گزارش"></section>
+                <section class="aging-card route-outcomes">
+                    <div class="route-tools"><h3>اثربخشی نوبت‌های عملیات</h3>
+                        <label>تفکیک بر اساس <select id="aging-breakdown"><option value="agingRound">نوبت پیرسازی</option><option value="round">نوبت عملیات</option><option value="batch">بچ کوره</option><option value="temperature">دمای ثبت‌شده (°C)</option><option value="hours">مدت ثبت‌شده (ساعت)</option></select></label>
+                        <button type="button" class="btn btn-secondary btn-sm" id="aging-excel">خروجی Excel</button></div>
+                    <p class="form-hint">هر ردیف بر اساس جفت آزمون معتبر قبل و بعد از عملیات است. موفقیت، سهم تأیید در آزمون‌های تأییدشده و مردود بعد از عملیات است. در نمای نوبت پیرسازی فقط سیکل‌های پیرسازی لحاظ می‌شوند.</p>
+                    <div id="aging-outcomes"></div>
+                </section>
                 <details id="aging-exclusions" class="aging-card aging-disclosure" hidden>
                     <summary id="aging-exclusion-title"></summary>
                     <ul id="aging-exclusion-list"></ul>
@@ -2463,11 +2521,11 @@
     <script src="js/persian-datepicker.js?v=20261115-tracking-shot"></script>
     <script src="js/api.js?v=20261230-effect"></script>
 
-    <script src="js/auth.js?v=20261230-effect"></script>
+    <script src="js/auth.js?v=20270101-routes"></script>
 
     <script src="js/app.js?v=20261211-tracking-highlights"></script>
     <script src="js/dashboard.js?v=20261218-workspace-1"></script>
-    <script src="js/dashboard-experience.js?v=20261230-effect"></script>
+    <script src="js/dashboard-experience.js?v=20270101-routes"></script>
     <script src="js/change-effectiveness.js?v=20261230"></script>
     <script src="js/production-line-changes.js?v=20261230-effect"></script>
     <script src="js/projects.js?v=20261128-production-line-changes"></script>
@@ -2489,16 +2547,17 @@
     <script src="js/tensile.js?v=20261218-workspace-2"></script>
 
     <script src="js/record-edit.js?v=20261102-integrated"></script>
-    <script src="js/tensile-quality-report.js?v=20261114-reports"></script>
+    <script src="js/mechanical-routes.js?v=1"></script>
+    <script src="js/tensile-quality-report.js?v=20270101-routes"></script>
     <script src="js/tensile-trend-report.js?v=20261129-q-trend"></script>
     <script src="js/spectrometry-charts.js?v=2"></script>
     <script src="js/spectrometry.js?v=2"></script>
     <script src="js/aging-charts.js?v=1"></script>
-    <script src="js/aging-analysis.js?v=1"></script>
+    <script src="js/aging-analysis.js?v=20270101-routes"></script>
     <script src="js/mechanical-similarity-math.js?v=2"></script>
-    <script src="js/mechanical-similarity.js?v=20261227-heat-stage"></script>
+    <script src="js/mechanical-similarity.js?v=20270101-routes"></script>
     <script src="js/batch-quality-math.js?v=1"></script>
-    <script src="js/batch-quality.js?v=20261227-heat-stage"></script>
+    <script src="js/batch-quality.js?v=20270101-routes"></script>
     <script src="js/production-flow.js?v=20261218-workspace-2"></script>
     <script src="js/piece-workspace.js?v=20261218-workspace-2"></script>
     <script src="js/tracking.js?v=20261221-highlights"></script>
